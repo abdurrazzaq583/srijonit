@@ -36,6 +36,8 @@ cd "C:\Users\HJ\Documents\MEGA\HT Docs\hotspot-ap-manager"
 node src/server.js
 ```
 
+or simply double-click **`start.bat`** (it finds Node.js, starts the server and opens the browser).
+
 Open <http://localhost:3000> — default login **admin / admin123** (change it in Settings).
 
 Optional environment variables:
@@ -88,6 +90,19 @@ settings (branding, portal rules, admin credentials)
 ```
 
 Database file: `data/app.db` (SQLite, WAL mode). Delete the folder to reset.
+If you run the app 24/7 inside a cloud-synced folder, point `DATA_DIR` somewhere local
+(e.g. `C:\Users\HJ\AppData\Local\hotspot-data`) so the sync client never copies an open
+database.
+
+## Tests
+
+```powershell
+node --test
+```
+
+Nine tests run without any hardware: a fake RouterOS server verifies the API protocol
+(modern + legacy login, sentence parsing, errors), and the sync pipeline is exercised
+end-to-end (AP discovery, lease → device → session persistence, offline detection).
 
 ## Project layout
 

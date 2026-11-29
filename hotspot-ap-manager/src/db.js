@@ -152,6 +152,13 @@ CREATE TABLE IF NOT EXISTS orders (
   expires_at TEXT
 );
 
+CREATE TABLE IF NOT EXISTS web_sessions (
+  token    TEXT PRIMARY KEY,
+  username TEXT NOT NULL,
+  expires  INTEGER NOT NULL,
+  created  TEXT DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS settings (
   key   TEXT PRIMARY KEY,
   value TEXT

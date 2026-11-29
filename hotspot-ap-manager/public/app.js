@@ -11,7 +11,8 @@ const App = (() => {
     active: [],
     packages: [],
     settings: null,
-    clientFilter: { tab: 'all', q: '', router: '' },
+    clientFilter: { tab: 'all', q: '', router: '', ap: '' },
+    apFilterName: '',
     apQuery: '',
     trackQuery: '',
     eventType: '',
@@ -188,6 +189,7 @@ const App = (() => {
           </div>
           <div style="margin-left:auto">${statusBadge(r.status)}</div>
         </div>
+        ${r.demo ? '<div class="chip" style="align-self:flex-start">demo data</div>' : ''}
         <div class="rc-metrics">
           <div class="rc-metric"><div class="k">APs</div><div class="v">${r.ap_online}/${r.ap_total}</div></div>
           <div class="rc-metric"><div class="k">Clients</div><div class="v">${r.clients_online}</div></div>
@@ -218,7 +220,7 @@ const App = (() => {
     const max = Math.max(...aps.map((a) => a.clients || 0), 1);
     $('topAps').innerHTML = aps
       .map(
-        (a) => `<div style="padding:8px 0">
+        (a) => `<div style="padding:8px 0;cursor:pointer" onclick="App.viewApClients(${a.id})">
           <div class="flex items-center gap-2">
             <span class="dot online"></span>
             <div style="font-weight:600;font-size:12.5px" class="truncate">${esc(a.name)}</div>
@@ -276,13 +278,10 @@ const App = (() => {
           .map(
             (a) => `<tr>
         <td><div style="font-weight:600">${esc(a.name)}</div><div class="small dim mono">${esc(a.mac || '—')}</div></td>
-        <td>${esc(a.router_name)}</td>
-        <td>${esc(a.location || a.router_location || '—')}</td>
-        <td class="mono small">${esc(a.interface || '—')}</td>
-        <td class="small">${esc(a.model || '—')}</td>
+        <td><div class="cell-name">${esc(a.router_name)}</div><div class="small dim cell-name">${esc(a.location || a.router_location || '—')}</div></td>
+        <td><div class="mono small">${esc(a.interface || '—')}</div><div class="small dim">${esc(a.model || '—')}</div></td>
         <td class="right"><span class="badge dynamic">${a.clients}</span></td>
         <td>${statusBadge(a.status)}</td>
-        <td class="small muted">${a.last_seen ? ago(a.last_seen) : '—'}</td>
         <td class="right nowrap">
           <button class="btn btn-sm" onclick="App.viewApClients(${a.id})"><svg><use href="#i-eye"/></svg></button>
           <button class="btn btn-sm" onclick="App.openApForm(${a.id})"><svg><use href="#i-edit"/></svg></button>
@@ -291,7 +290,7 @@ const App = (() => {
       </tr>`
           )
           .join('')
-      : `<tr><td colspan="9" class="empty">No access points match.</td></tr>`;
+      : `<tr><td colspan="6" class="empty">No access points match.</td></tr>`;
   }
 
   // --------------------------------------------------------------- clients
@@ -300,6 +299,7 @@ const App = (() => {
     const f = state.clientFilter;
     const params = new URLSearchParams();
     if (f.router) params.set('router_id', f.router);
+    if (f.ap) params.set('ap_id', f.ap);
     if (f.q) params.set('q', f.q);
     if (f.tab === 'static' || f.tab === 'dynamic') params.set('type', f.tab);
     if (f.tab === 'bound') params.set('online', '1');
@@ -310,15 +310,22 @@ const App = (() => {
 
   function renderClients(data) {
     $('clientCount').textContent = `${data.rows.length} of ${data.total} leases shown`;
+    const chip = $('apFilterChip');
+    if (state.clientFilter.ap) {
+      chip.textContent = `AP: ${state.apFilterName || data.rows[0]?.ap_name || 'filtered'} ✕`;
+      chip.classList.remove('hidden');
+    } else {
+      chip.classList.add('hidden');
+    }
     const routerFilter = $('clientRouterFilter');
     if (routerFilter.options.length <= 1 && state.routers.length) {
       routerFilter.innerHTML =
         '<option value="">All routers</option>' +
         state.routers.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
-      routerFilter.value = state.clientFilter.router;
     }
+    routerFilter.value = state.clientFilter.router || '';
     if (!data.rows.length) {
-      $('clientTable').innerHTML = `<tr><td colspan="12" class="empty">No DHCP clients match this filter.</td></tr>`;
+      $('clientTable').innerHTML = `<tr><td colspan="11" class="empty">No DHCP clients match this filter.</td></tr>`;
       return;
     }
     $('clientTable').innerHTML = data.rows
@@ -327,14 +334,13 @@ const App = (() => {
         return `<tr style="cursor:pointer" onclick="App.openDevice('${esc(c.mac)}')">
         <td class="mono">${esc(c.ip || '—')}</td>
         <td class="mono">${esc(c.mac)}</td>
-        <td><div style="font-weight:600">${esc(c.hostname || c.label || '—')}</div>${c.label && c.hostname ? `<div class="small dim">${esc(c.label)}</div>` : ''}</td>
-        <td class="mono small dim">${esc(c.device_version || '—')}</td>
-        <td class="small"><span class="chip">${esc(c.device_type || 'Unknown')}</span></td>
-        <td class="mono small">${esc(c.router_name || '—')}</td>
-        <td class="mono small">${esc(c.ap_name || '—')}</td>
+        <td><div class="cell-name" style="font-weight:600">${esc(c.hostname || c.label || '—')}</div>${c.label && c.hostname ? `<div class="small dim">${esc(c.label)}</div>` : ''}</td>
+        <td class="mono small"><div class="cell-name">${esc(c.ap_name || '—')}</div><div class="dim" style="font-size:10.5px">${esc(c.router_name || '')}</div></td>
         <td><span class="badge ${c.lease_type === 'static' ? 'static' : 'dynamic'}">${c.lease_type === 'static' ? 'Static' : 'Dynamic'}</span></td>
         <td><span class="badge ${leaseState}">${leaseState}</span></td>
         <td class="small muted nowrap">${c.last_seen ? ago(c.last_seen) : '—'}</td>
+        <td class="small"><span class="chip">${esc(c.device_type || 'Unknown')}</span></td>
+        <td class="mono small dim hide-md">${esc(c.device_version || '—')}</td>
         <td class="small truncate" style="max-width:160px">${esc(c.comment || '')}</td>
         <td class="right"><button class="btn btn-sm btn-ghost"><svg><use href="#i-eye"/></svg></button></td>
       </tr>`;
@@ -406,9 +412,8 @@ const App = (() => {
             (d) => `<tr style="cursor:pointer" onclick="App.openDevice('${esc(d.mac)}')">
           <td><div style="font-weight:600">${esc(d.hostname || d.label || '—')}</div><div class="small dim mono">${esc(d.ip || '')}</div></td>
           <td class="mono small">${esc(d.mac)}</td>
-          <td class="small"><span class="chip">${esc(d.device_type || 'Unknown')}</span></td>
-          <td class="small">${esc(d.vendor || '—')}</td>
-          <td class="small">${esc(d.ap_name || '—')}</td>
+          <td class="small"><span class="chip">${esc(d.device_type || 'Unknown')}</span><div class="small dim" style="margin-top:2px">${esc(d.vendor || '—')}</div></td>
+          <td class="small cell-name">${esc(d.ap_name || '—')}</td>
           <td class="right mono">${d.sessions}</td>
           <td class="small muted">${d.first_seen ? ago(d.first_seen) : '—'}</td>
           <td class="small muted">${d.last_seen ? ago(d.last_seen) : '—'}</td>
@@ -416,7 +421,7 @@ const App = (() => {
         </tr>`
           )
           .join('')
-      : `<tr><td colspan="9" class="empty">No devices tracked yet.</td></tr>`;
+      : `<tr><td colspan="8" class="empty">No devices tracked yet.</td></tr>`;
   }
 
   // -------------------------------------------------------------- billing
@@ -434,10 +439,12 @@ const App = (() => {
       ? packages
           .map(
             (p) => `<div class="card pkg" style="background:rgba(255,255,255,0.02)">
-          ${p.popular ? '<span class="ribbon">Popular</span>' : ''}
-          <div>
-            <div style="font-weight:700">${esc(p.name)}</div>
-            <div class="small dim">${esc(p.description || '')}</div>
+          <div class="flex items-center gap-2">
+            <div style="min-width:0">
+              <div style="font-weight:700">${esc(p.name)}</div>
+              <div class="small dim">${esc(p.description || '')}</div>
+            </div>
+            ${p.popular ? '<span class="ribbon" style="position:static;margin-left:auto">Popular</span>' : ''}
           </div>
           <div class="price">৳${fmtNum(p.price)} <small>/ ${esc(p.duration)}</small></div>
           <div class="flex gap-2" style="flex-wrap:wrap">
@@ -707,12 +714,24 @@ const App = (() => {
   }
 
   function viewRouterClients(id) {
-    navigate('clients', { clientFilter: { router: String(id), q: '', tab: 'all' } });
+    navigate('clients', { clientFilter: { router: String(id), ap: '', q: '', tab: 'all' } });
   }
 
-  function viewApClients(id) {
-    const ap = state.aps.find((a) => a.id === id);
-    navigate('clients', { clientFilter: { router: ap ? String(ap.router_id) : '', q: ap ? ap.name : '', tab: 'all' } });
+  async function viewApClients(id) {
+    let ap = state.aps.find((a) => a.id === id);
+    if (!ap) {
+      const all = await api('/api/aps');
+      state.aps = all;
+      ap = all.find((a) => a.id === id);
+    }
+    state.apFilterName = ap ? ap.name : '';
+    navigate('clients', { clientFilter: { router: '', ap: String(id), q: '', tab: 'all' } });
+  }
+
+  function clearApFilter() {
+    state.clientFilter.ap = '';
+    state.apFilterName = '';
+    loadClients();
   }
 
   // ------------------------------------------------------- device drawer
@@ -896,7 +915,8 @@ const App = (() => {
 
     $('globalSearch').addEventListener('keydown', (e) => {
       if (e.key !== 'Enter') return;
-      navigate('clients', { clientFilter: { q: e.target.value.trim(), tab: 'all', router: '' } });
+      navigate('clients', { clientFilter: { q: e.target.value.trim(), tab: 'all', router: '', ap: '' } });
+      state.apFilterName = '';
       $('clientSearch').value = e.target.value.trim();
     });
 
@@ -919,8 +939,12 @@ const App = (() => {
 
     $('clientRouterFilter').addEventListener('change', (e) => {
       state.clientFilter.router = e.target.value;
+      state.clientFilter.ap = '';
+      state.apFilterName = '';
       loadClients();
     });
+
+    $('apFilterChip').addEventListener('click', clearApFilter);
 
     $('clientRefresh').addEventListener('click', loadClients);
 
@@ -970,9 +994,7 @@ const App = (() => {
         if (state.editingRouter) {
           result = await api(`/api/routers/${state.editingRouter}/test`, { method: 'POST' });
         } else {
-          const r = await api('/api/routers', { method: 'POST', body: { ...data, sync_now: false } });
-          state.editingRouter = r.id;
-          result = await api(`/api/routers/${r.id}/test`, { method: 'POST' });
+          result = await api('/api/routers/test', { method: 'POST', body: data });
         }
         box.innerHTML = result.ok
           ? `<span style="color:var(--green)">✓ Connected — ${esc(result.identity || 'router')} · RouterOS ${esc(result.version || '?')} · ${result.latency} ms</span>`
@@ -1106,6 +1128,7 @@ const App = (() => {
     deletePkg,
     viewRouterClients,
     viewApClients,
+    clearApFilter,
     openDevice,
     activatePackage,
     navigate

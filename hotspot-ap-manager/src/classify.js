@@ -535,7 +535,9 @@ function brandFromHostname(hostname) {
 }
 
 /**
- * Returns { device_type, os, vendor } from hostname + MAC.
+ * Returns { device_type, os, vendor } from hostname + MAC + DHCP vendor class.
+ * Hostname hints win over the DHCP vendor class when they clearly name a
+ * router model (e.g. a TL-WR840N that reports "MSFT 5.0").
  */
 function classify(hostname, mac, version) {
   const h = String(hostname || '').toLowerCase();
@@ -545,39 +547,43 @@ function classify(hostname, mac, version) {
   let device_type = 'Unknown device';
   let os = '';
 
-  if (/^android-dhcp/.test(v) || /^android-dhcp/.test(h) || h.startsWith('android-')) {
+  const isRouterName = /deco|tl-wr|archer|tenda|totolink|dlink|d-link|huawei-|cpe|ont|router|wifi-router/.test(h);
+  const isIotName = /esp|sonoff|tuya|shelly|smart-?(plug|bulb|camera)|ipc/.test(h);
+  const isAppleName = /iphone|ipad|ipod|macbook|imac/.test(h);
+  const isWindowsName = /desktop-|laptop-|^win-|-pc$/.test(h);
+
+  if (h.startsWith('android-dhcp') || /^android-dhcp/.test(v)) {
     device_type = 'Android phone';
     os = 'Android';
-  } else if (/^msft/.test(v) || h.includes('msft') || h.includes('desktop-') || h.includes('laptop-') || h.includes('win-')) {
+  } else if (isAppleName) {
+    if (h.includes('ipad')) {
+      device_type = 'iPad';
+      os = 'iPadOS';
+    } else if (h.includes('ipod')) {
+      device_type = 'iPod';
+      os = 'iOS';
+    } else if (h.includes('macbook') || h.includes('imac')) {
+      device_type = 'Mac';
+      os = 'macOS';
+    } else {
+      device_type = 'iPhone';
+      os = 'iOS';
+    }
+  } else if (isRouterName || /^udhcp/.test(v) || v.includes('openwrt')) {
+    device_type = 'Router / AP';
+    os = 'Embedded';
+  } else if (isIotName) {
+    device_type = 'IoT device';
+    os = 'Embedded';
+  } else if (isWindowsName || /^msft/.test(v) || h.includes('msft')) {
     device_type = 'Windows PC';
     os = 'Windows';
   } else if (v.includes('dslforum') || h.includes('dslforum')) {
     device_type = 'Smart TV / Android box';
     os = 'Android TV';
-  } else if (v.includes('udhcp') || h.includes('udhcp') || h.includes('openwrt') || h.includes('linux')) {
+  } else if (v.includes('udhcp') || h.includes('udhcp') || h.includes('linux')) {
     device_type = 'Router / CPE';
     os = 'Linux';
-  } else if (h.includes('iphone')) {
-    device_type = 'iPhone';
-    os = 'iOS';
-  } else if (h.includes('ipad')) {
-    device_type = 'iPad';
-    os = 'iPadOS';
-  } else if (h.includes('macbook') || h.includes('imac') || h.includes('mac-')) {
-    device_type = 'Mac';
-    os = 'macOS';
-  } else if (h.includes('dslforum')) {
-    device_type = 'Smart TV / Android box';
-    os = 'Android TV';
-  } else if (h.includes('udhcp') || h.includes('openwrt') || h.includes('linux')) {
-    device_type = 'Router / CPE';
-    os = 'Linux';
-  } else if (/deco|tl-wr|archer|tenda|totolink|dlink|d-link|huawei-|cpe|ont|router/.test(h)) {
-    device_type = 'Router / AP';
-    os = 'Embedded';
-  } else if (/esp|sonoff|tuya|shelly|smart|bulb|plug|camera|ipc/.test(h)) {
-    device_type = 'IoT device';
-    os = 'Embedded';
   } else if (brand) {
     device_type = /ipad|ipod/.test(brand.toLowerCase()) ? 'Tablet' : 'Android phone';
     os = 'Android';
@@ -587,9 +593,9 @@ function classify(hostname, mac, version) {
   } else if (vendor === 'Samsung') {
     device_type = 'Samsung device';
     os = 'Android';
-  } else if (/redmi|realme|oppo|honor|oneplus|infinix|tecno|vivo|xiaomi|poco|nokia|symphony|walton|itel|lava/.test(h)) {
-    device_type = 'Android phone';
-    os = 'Android';
+  } else if (vendor === 'TP-Link' || vendor === 'MikroTik' || vendor === 'Ubiquiti') {
+    device_type = 'Network device';
+    os = 'Embedded';
   }
 
   return { device_type, os, vendor: vendor || brand || 'Unknown vendor' };

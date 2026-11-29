@@ -149,8 +149,8 @@
           <div class="table-wrap" style="border:none">
             <table>
               <thead><tr>
-                <th>Access Point</th><th>Router</th><th>Location</th><th>Interface</th>
-                <th>Model</th><th class="right">Clients</th><th>Status</th><th>Last seen</th><th class="right">Actions</th>
+                <th>Access Point</th><th>Router / Location</th><th>Interface / Model</th>
+                <th class="right">Clients</th><th>Status</th><th class="right">Actions</th>
               </tr></thead>
               <tbody id="apTable"></tbody>
             </table>
@@ -177,15 +177,16 @@
           <div class="table-wrap" style="border:none">
             <table>
               <thead><tr>
-                <th>IP Address</th><th>MAC Address</th><th>Device Name</th><th>Device Version</th><th>Device Type</th>
-                <th>Router</th><th>Port / AP</th><th>Type</th><th>Status</th>
-                <th>Last Seen</th><th>Comment</th><th class="right"></th>
+                <th>IP Address</th><th>MAC Address</th><th>Device Name</th><th>Port / AP</th>
+                <th>Type</th><th>Status</th><th>Last Seen</th>
+                <th>Device Type</th><th class="hide-md">Version</th><th>Comment</th><th class="right"></th>
               </tr></thead>
               <tbody id="clientTable"></tbody>
             </table>
           </div>
           <div class="flex items-center gap-2" style="padding:10px 14px;border-top:1px solid var(--line-soft)">
             <span class="small muted" id="clientCount">—</span>
+            <button class="chip hidden" id="apFilterChip" title="Clear AP filter" style="cursor:pointer"></button>
           </div>
         </div>
       </section>
@@ -218,7 +219,7 @@
           <div class="table-wrap" style="max-height:560px">
             <table>
               <thead><tr>
-                <th>Device</th><th>MAC</th><th>Type</th><th>Vendor</th><th>Last AP</th>
+                <th>Device</th><th>MAC</th><th>Type / Vendor</th><th>Last AP</th>
                 <th class="right">Sessions</th><th>First seen</th><th>Last seen</th><th>State</th>
               </tr></thead>
               <tbody id="trackTable"></tbody>

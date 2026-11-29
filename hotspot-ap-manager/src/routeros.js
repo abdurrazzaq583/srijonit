@@ -67,6 +67,7 @@ class RouterOSConnection extends EventEmitter {
     this.buffer = Buffer.alloc(0);
     this.pending = null;
     this.closed = false;
+    this.queue = Promise.resolve();
 
     socket.on('data', (chunk) => this._onData(chunk));
     socket.on('error', (err) => this._fail(err));
@@ -186,33 +187,44 @@ class RouterOSConnection extends EventEmitter {
     if (pending) pending.reject(err);
   }
 
+  /**
+   * Queue a command. RouterOS allows only one outstanding command per
+   * connection, so calls are serialised — callers may still use Promise.all.
+   */
   send(words) {
-    return new Promise((resolve, reject) => {
-      if (this.closed) return reject(new Error('Connection is closed'));
-      if (this.pending) return reject(new Error('RouterOS client is busy'));
-      const timer = setTimeout(() => {
-        this.pending = null;
-        reject(new Error('Timeout waiting for router reply'));
-      }, this.options.timeout);
-      this.pending = {
-        rows: [],
-        resolve: (value) => {
+    const run = () =>
+      new Promise((resolve, reject) => {
+        if (this.closed) return reject(new Error('Connection is closed'));
+        if (this.pending) return reject(new Error('RouterOS client is busy'));
+        const timer = setTimeout(() => {
+          this.pending = null;
+          reject(new Error('Timeout waiting for router reply'));
+        }, this.options.timeout);
+        this.pending = {
+          rows: [],
+          resolve: (value) => {
+            clearTimeout(timer);
+            resolve(value);
+          },
+          reject: (err) => {
+            clearTimeout(timer);
+            reject(err);
+          }
+        };
+        try {
+          this.socket.write(encodeSentence(words));
+        } catch (err) {
           clearTimeout(timer);
-          resolve(value);
-        },
-        reject: (err) => {
-          clearTimeout(timer);
+          this.pending = null;
           reject(err);
         }
-      };
-      try {
-        this.socket.write(encodeSentence(words));
-      } catch (err) {
-        clearTimeout(timer);
-        this.pending = null;
-        reject(err);
-      }
-    });
+      });
+    const next = this.queue.then(run, run);
+    this.queue = next.then(
+      () => undefined,
+      () => undefined
+    );
+    return next;
   }
 
   async login() {

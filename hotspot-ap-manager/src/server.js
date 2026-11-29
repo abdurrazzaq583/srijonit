@@ -80,9 +80,36 @@ function parseCookies(req) {
 
 // ------------------------------------------------------------------- auth
 
-const sessions = new Map();
 const SESSION_TTL = 7 * 24 * 60 * 60 * 1000;
 const loginAttempts = new Map();
+
+// Sessions survive restarts: only the hash of the cookie token is stored.
+function hashToken(token) {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+function createSession(username) {
+  const token = crypto.randomBytes(32).toString('hex');
+  db.run('INSERT INTO web_sessions (token, username, expires) VALUES (?, ?, ?)', hashToken(token), username, Date.now() + SESSION_TTL);
+  return token;
+}
+
+function readSession(token) {
+  if (!token) return null;
+  const row = db.get('SELECT * FROM web_sessions WHERE token = ?', hashToken(token));
+  if (!row) return null;
+  if (row.expires < Date.now()) {
+    db.run('DELETE FROM web_sessions WHERE token = ?', row.token);
+    return null;
+  }
+  return row.username;
+}
+
+function destroySession(token) {
+  if (token) db.run('DELETE FROM web_sessions WHERE token = ?', hashToken(token));
+}
+
+db.run('DELETE FROM web_sessions WHERE expires < ?', Date.now());
 
 function verifyPassword(username, password) {
   const auth = db.getSetting('auth');
@@ -98,13 +125,7 @@ function currentUser(req) {
   if (AUTH_DISABLED) return 'admin';
   const token = parseCookies(req).hs_session;
   if (!token) return null;
-  const entry = sessions.get(token);
-  if (!entry) return null;
-  if (entry.expires < Date.now()) {
-    sessions.delete(token);
-    return null;
-  }
-  return entry.username;
+  return readSession(token);
 }
 
 // ------------------------------------------------------------------ helpers
@@ -221,8 +242,7 @@ const server = http.createServer(async (req, res) => {
         return send(res, 401, { error: 'Invalid username or password' });
       }
       loginAttempts.delete(key);
-      const token = crypto.randomBytes(32).toString('hex');
-      sessions.set(token, { username: body.username, expires: Date.now() + SESSION_TTL });
+      const token = createSession(body.username);
       return send(res, 200, { ok: true, user: body.username }, {
         'Set-Cookie': `hs_session=${token}; HttpOnly; Path=/; Max-Age=${SESSION_TTL / 1000}; SameSite=Lax`
       });
@@ -233,7 +253,7 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === '/api/logout' && method === 'POST') {
     const token = parseCookies(req).hs_session;
-    if (token) sessions.delete(token);
+    destroySession(token);
     return send(res, 200, { ok: true }, { 'Set-Cookie': 'hs_session=; HttpOnly; Path=/; Max-Age=0' });
   }
 
@@ -389,8 +409,21 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true });
     }
 
-    const routerAction = pathname.match(/^\/api\/routers\/(\d+)\/(test|sync)$/);
-    if (routerAction) {
+    // Test an unsaved router configuration (no side effects).
+    if (pathname === '/api/routers/test' && method === 'POST') {
+      const body = await readJson(req);
+      if (!body.host) return send(res, 400, { ok: false, error: 'IP/host is required' });
+      if (/^offline\./i.test(body.host)) {
+        return send(res, 200, { ok: false, error: 'connect ETIMEDOUT ' + body.host });
+      }
+      try {
+        return send(res, 200, await testConnection(body));
+      } catch (err) {
+        return send(res, 200, { ok: false, error: err.message });
+      }
+    }
+
+    const routerAction = pathname.match(/^\/api\/routers\/(\d+)\/(test|sync)$/);    if (routerAction) {
       const id = Number(routerAction[1]);
       const row = db.get('SELECT * FROM routers WHERE id = ?', id);
       if (!row) return send(res, 404, { error: 'Router not found' });

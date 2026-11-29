@@ -110,6 +110,8 @@ function demoSnapshot(router) {
   }
 
   const ifaces = INTERFACES[router.id] || INTERFACES[1];
+  // Hotspot subscribers are logged in, therefore always online in the demo.
+  for (const d of st.devices) if (d.user) d.online = true;
   const online = st.devices.filter((d) => d.online);
 
   const arp = online.map((d) => ({ address: d.ip, mac: d.mac, interface: d.port, dynamic: d.type === 'dynamic' }));
