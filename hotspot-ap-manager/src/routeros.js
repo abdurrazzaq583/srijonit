@@ -287,6 +287,10 @@ async function readOptional(conn, path) {
   }
 }
 
+function routerBool(value) {
+  return value === true || ['true', 'yes', '1'].includes(String(value || '').toLowerCase());
+}
+
 /**
  * Collect a full, read-only snapshot of a router.
  */
@@ -355,10 +359,10 @@ async function snapshot(conn) {
       vrf: a.vrf || a['routing-table'] || a['routing-table-name'] || '',
       hostname: a['host-name'] || a.hostname || '',
       status: a.status || '',
-      complete: a.complete === 'true' || a.complete === 'yes',
-      dynamic: a.dynamic === 'true',
-      invalid: a.invalid === 'true',
-      published: a.published === 'true'
+      complete: routerBool(a.complete),
+      dynamic: routerBool(a.dynamic),
+      invalid: routerBool(a.invalid),
+      published: routerBool(a.published)
     })),
     activeUsers: active.map((u) => ({
       user: u.user || '',

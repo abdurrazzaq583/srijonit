@@ -157,6 +157,8 @@ const App = (() => {
     $('pageSub').textContent = sub;
     $('sidebar').classList.remove('open');
     requestAnimationFrame(syncClientStickyScroll);
+    requestAnimationFrame(syncApStickyScroll);
+    requestAnimationFrame(syncStickyTableHead);
     if (page === 'dashboard') loadDashboard();
     if (page === 'aps') loadAps();
     if (page === 'clients') loadClients();
@@ -166,6 +168,53 @@ const App = (() => {
     if (page === 'billing') loadBilling();
     if (page === 'events') loadEvents();
     if (page === 'settings') loadSettings();
+  }
+
+  function syncStickyTableHead() {
+    let holder = $('stickyTableHead');
+    if (!holder) {
+      holder = document.createElement('div');
+      holder.id = 'stickyTableHead';
+      holder.className = 'sticky-table-head';
+      holder.innerHTML = '<div class="sticky-table-head-scroll"><table><thead></thead></table></div>';
+      document.querySelector('.main').appendChild(holder);
+    }
+    const page = state.page;
+    const section = $(`page-${page}`);
+    const tools = section && section.querySelector('.page-sticky-tools');
+    const wrap = section && section.querySelector('.table-wrap');
+    const table = wrap && wrap.querySelector('table');
+    const head = table && table.querySelector('thead');
+    if (!section || section.classList.contains('hidden') || !tools || !wrap || !table || !head) {
+      holder.classList.remove('visible');
+      return;
+    }
+    if (!wrap.dataset.stickyHeadBound) {
+      wrap.addEventListener('scroll', () => requestAnimationFrame(syncStickyTableHead), { passive: true });
+      wrap.dataset.stickyHeadBound = '1';
+    }
+    const toolsRect = tools.getBoundingClientRect();
+    const wrapRect = wrap.getBoundingClientRect();
+    const headRect = head.getBoundingClientRect();
+    const headerHeight = Math.ceil(headRect.height || 36);
+    if (headRect.top >= toolsRect.bottom - 1 || headRect.bottom <= toolsRect.bottom || wrapRect.bottom <= toolsRect.bottom + headerHeight) {
+      holder.classList.remove('visible');
+      return;
+    }
+    const cloneTable = holder.querySelector('table');
+    const cloneHead = holder.querySelector('thead');
+    cloneHead.innerHTML = head.innerHTML;
+    cloneTable.style.width = `${table.scrollWidth}px`;
+    cloneTable.style.transform = `translateX(-${wrap.scrollLeft}px)`;
+    [...head.querySelectorAll('th')].forEach((th, index) => {
+      const clone = cloneHead.querySelectorAll('th')[index];
+      if (clone) clone.style.width = `${th.getBoundingClientRect().width}px`;
+    });
+    holder.style.left = `${wrapRect.left}px`;
+    holder.style.top = `${toolsRect.bottom}px`;
+    holder.style.width = `${wrap.clientWidth}px`;
+    holder.style.height = `${headerHeight}px`;
+    holder.classList.add('visible');
   }
 
   // -------------------------------------------------------------- dashboard
@@ -352,6 +401,8 @@ const App = (() => {
           })
           .join('')
       : `<tr><td colspan="15" class="empty">No access points match.</td></tr>`;
+    requestAnimationFrame(syncApStickyScroll);
+    requestAnimationFrame(syncStickyTableHead);
   }
 
   // --------------------------------------------------------------- clients
@@ -395,6 +446,7 @@ const App = (() => {
           </tr>`;
         }).join('')
       : '<tr><td colspan="10" class="empty">No ARP entries yet. Sync a MikroTik router to load its IP → ARP list.</td></tr>';
+    requestAnimationFrame(syncStickyTableHead);
   }
 
   function syncClientStickyScroll() {
@@ -421,6 +473,42 @@ const App = (() => {
     if (!sticky.dataset.scrollBound) {
       sticky.addEventListener('scroll', () => {
         const currentWrap = document.querySelector('#page-clients .table-wrap');
+        if (currentWrap && Math.abs(currentWrap.scrollLeft - sticky.scrollLeft) > 1) currentWrap.scrollLeft = sticky.scrollLeft;
+      }, { passive: true });
+      sticky.dataset.scrollBound = '1';
+    }
+    if (!wrap.dataset.stickyScrollBound) {
+      wrap.addEventListener('scroll', () => {
+        if (Math.abs(sticky.scrollLeft - wrap.scrollLeft) > 1) sticky.scrollLeft = wrap.scrollLeft;
+      }, { passive: true });
+      wrap.dataset.stickyScrollBound = '1';
+    }
+  }
+
+  function syncApStickyScroll() {
+    const sticky = $('apStickyScroll');
+    const inner = $('apStickyScrollInner');
+    const wrap = document.querySelector('#page-aps .table-wrap');
+    const table = wrap && wrap.querySelector('table');
+    if (!sticky || !inner || !wrap || !table) return;
+
+    const active = state.page === 'aps' && !$('page-aps').classList.contains('hidden');
+    const overflow = table.scrollWidth > wrap.clientWidth + 2;
+    if (!active || !overflow) {
+      sticky.classList.remove('visible');
+      return;
+    }
+
+    const rect = wrap.getBoundingClientRect();
+    sticky.style.left = `${Math.max(0, rect.left)}px`;
+    sticky.style.width = `${Math.max(0, rect.width)}px`;
+    inner.style.width = `${table.scrollWidth}px`;
+    sticky.classList.add('visible');
+    if (Math.abs(sticky.scrollLeft - wrap.scrollLeft) > 1) sticky.scrollLeft = wrap.scrollLeft;
+
+    if (!sticky.dataset.scrollBound) {
+      sticky.addEventListener('scroll', () => {
+        const currentWrap = document.querySelector('#page-aps .table-wrap');
         if (currentWrap && Math.abs(currentWrap.scrollLeft - sticky.scrollLeft) > 1) currentWrap.scrollLeft = sticky.scrollLeft;
       }, { passive: true });
       sticky.dataset.scrollBound = '1';
@@ -466,6 +554,7 @@ const App = (() => {
     if (!data.rows.length) {
       $('clientTable').innerHTML = `<tr><td colspan="22" class="empty">No clients match this filter.</td></tr>`;
       requestAnimationFrame(syncClientStickyScroll);
+      requestAnimationFrame(syncStickyTableHead);
       return;
     }
     $('clientTable').innerHTML = data.rows
@@ -499,6 +588,7 @@ const App = (() => {
       })
       .join('');
     requestAnimationFrame(syncClientStickyScroll);
+    requestAnimationFrame(syncStickyTableHead);
   }
 
   // ---------------------------------------------------------- active users
@@ -538,6 +628,7 @@ const App = (() => {
           )
           .join('')
       : `<tr><td colspan="9" class="empty">No active hotspot logins right now.</td></tr>`;
+    requestAnimationFrame(syncStickyTableHead);
   }
 
   // ------------------------------------------------------------- tracking
@@ -575,6 +666,7 @@ const App = (() => {
           )
           .join('')
       : `<tr><td colspan="8" class="empty">No devices tracked yet.</td></tr>`;
+    requestAnimationFrame(syncStickyTableHead);
   }
 
   // -------------------------------------------------------------- billing
@@ -1402,6 +1494,9 @@ const App = (() => {
     applyTheme(localStorage.getItem('hs_theme') || 'dark');
     bind();
     window.addEventListener('resize', syncClientStickyScroll);
+    window.addEventListener('resize', syncApStickyScroll);
+    window.addEventListener('resize', () => requestAnimationFrame(syncStickyTableHead));
+    window.addEventListener('scroll', () => requestAnimationFrame(syncStickyTableHead), { passive: true });
     boot();
   });
 

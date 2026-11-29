@@ -144,6 +144,7 @@
 
       <!-- ----------------------------------------------------- access points -->
       <section id="page-aps" class="hidden">
+        <div class="page-sticky-tools">
         <div class="flex items-center gap-2 mb-3" style="flex-wrap:wrap">
           <div class="tabs" id="apFilters">
             <button class="tab active" data-ap-filter="all">All</button>
@@ -160,6 +161,7 @@
           <button class="btn" onclick="App.syncAll()"><svg><use href="#i-refresh"/></svg> Sync APs from MikroTik</button>
           <button class="btn" onclick="App.openApForm()"><svg><use href="#i-plus"/></svg> Add Access Point</button>
           <button class="btn btn-primary" onclick="App.openRouterForm()"><svg><use href="#i-plus"/></svg> Add MikroTik</button>
+        </div>
         </div>
         <div class="card" style="padding:0">
           <div class="table-wrap" style="border:none">
@@ -179,8 +181,13 @@
         </div>
       </section>
 
+      <div id="apStickyScroll" class="ap-sticky-scroll" aria-label="Scroll Access Points table horizontally">
+        <div id="apStickyScrollInner"></div>
+      </div>
+
       <!-- -------------------------------------------------------- dhcp clients -->
       <section id="page-clients" class="hidden">
+        <div class="page-sticky-tools">
         <div class="flex items-center gap-2 mb-3" style="flex-wrap:wrap">
           <div class="tabs" id="clientTabs">
             <button class="tab active" data-filter="all">All</button>
@@ -193,6 +200,7 @@
           <select id="clientRouterFilter" style="width:auto;min-width:160px"><option value="">All routers</option></select>
           <button class="btn" id="clientRefresh"><svg><use href="#i-refresh"/></svg> Refresh</button>
           <a class="btn" href="/api/export/clients.csv"><svg><use href="#i-down"/></svg> CSV</a>
+        </div>
         </div>
         <div class="card" style="padding:0">
           <div class="table-wrap" style="border:none">
@@ -221,11 +229,13 @@
 
       <!-- ----------------------------------------------------------- ARP list -->
       <section id="page-arp" class="hidden">
+        <div class="page-sticky-tools">
         <div class="flex items-center gap-2 mb-3" style="flex-wrap:wrap">
-          <div class="search"><svg><use href="#i-search"/></svg><input id="arpSearch" placeholder="IP, MAC, interface, Hotspot user…" /></div>
+          <div class="search"><svg><use href="#i-search"/></svg><input id="arpSearch" placeholder="IP, MAC, host, VRF, Hotspot user…" /></div>
           <select id="arpRouterFilter" style="width:auto;min-width:180px"><option value="">All MikroTik routers</option></select>
           <div class="spacer" style="flex:1"></div>
           <button class="btn" onclick="App.syncAll()"><svg><use href="#i-refresh"/></svg> Sync from MikroTik</button>
+        </div>
         </div>
         <div class="card" style="padding:0">
           <div class="table-wrap" style="border:none">
@@ -246,7 +256,9 @@
 
       <!-- ------------------------------------------------------- active users -->
       <section id="page-active" class="hidden">
+        <div class="page-sticky-tools">
         <div class="grid grid-4 mb-3" id="activeStats"></div>
+        </div>
         <div class="card" style="padding:0">
           <div class="table-wrap" style="border:none">
             <table>
@@ -262,14 +274,16 @@
 
       <!-- ---------------------------------------------------- device tracking -->
       <section id="page-tracking" class="hidden">
+        <div class="page-sticky-tools">
         <div class="grid grid-4 mb-3" id="trackStats"></div>
+        <div class="flex items-center gap-2 mb-3" style="flex-wrap:wrap">
+          <div class="search"><svg><use href="#i-search"/></svg><input id="trackSearch" placeholder="MAC, IP, hostname…" /></div>
+          <div class="spacer" style="flex:1"></div>
+          <span class="small dim">Click a device to see its full connection history</span>
+        </div>
+        </div>
         <div class="card">
-          <div class="flex items-center gap-2 mb-3" style="flex-wrap:wrap">
-            <div class="search"><svg><use href="#i-search"/></svg><input id="trackSearch" placeholder="MAC, IP, hostname…" /></div>
-            <div class="spacer" style="flex:1"></div>
-            <span class="small dim">Click a device to see its full connection history</span>
-          </div>
-          <div class="table-wrap" style="max-height:560px">
+          <div class="table-wrap" style="border:none">
             <table>
               <thead><tr>
                 <th>Device</th><th>MAC</th><th>Type / Vendor</th><th>Last AP</th>

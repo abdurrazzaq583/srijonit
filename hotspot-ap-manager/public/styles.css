@@ -139,6 +139,29 @@ button { font-family: inherit; }
 }
 
 .content { padding: 22px 24px 48px; max-width: 1600px; width: 100%; }
+.page-sticky-tools {
+  position: sticky;
+  top: 64px;
+  z-index: 24;
+  background: var(--bg);
+  padding-top: 4px;
+  padding-bottom: 2px;
+}
+.sticky-table-head {
+  display: none;
+  position: fixed;
+  z-index: 26;
+  overflow: hidden;
+  background: #0c1626;
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 5px 14px rgba(0,0,0,.28);
+}
+.sticky-table-head.visible { display: block; }
+.sticky-table-head-scroll { overflow: hidden; width: 100%; }
+.sticky-table-head table { table-layout: fixed; border-collapse: collapse; }
+.sticky-table-head th { height: 36px; padding: 10px 12px; }
+html[data-theme="light"] .page-sticky-tools { background: var(--bg); }
+html[data-theme="light"] .sticky-table-head { background: #f1f5fb; }
 
 /* ----------------------------------------------------------------- cards */
 
@@ -237,7 +260,8 @@ select { cursor: pointer; }
 /* ----------------------------------------------------------------- table */
 
 .table-wrap { overflow: auto; border-radius: 12px; border: 1px solid var(--line-soft); }
-.client-sticky-scroll {
+.client-sticky-scroll,
+.ap-sticky-scroll {
   display: none;
   position: fixed;
   bottom: 0;
@@ -251,8 +275,10 @@ select { cursor: pointer; }
   border-radius: 8px 8px 0 0;
   box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.28);
 }
-.client-sticky-scroll.visible { display: block; }
-#clientStickyScrollInner { height: 1px; }
+.client-sticky-scroll.visible,
+.ap-sticky-scroll.visible { display: block; }
+#clientStickyScrollInner,
+#apStickyScrollInner { height: 1px; }
 table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 thead th {
   text-align: left;

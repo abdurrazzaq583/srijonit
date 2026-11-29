@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Static frontend reference for a MikroTik hotspot and access point manager">
+  <title>Hotspot Command — Frontend Reference</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#dashboard" aria-label="Hotspot Command home">
+        <span class="brand-mark">HS</span><span><strong>Hotspot Command</strong><small>AP &amp; Billing Manager</small></span>
+      </a>
+      <nav class="menu" aria-label="Main menu">
+        <p class="menu-label">Monitoring</p>
+        <button class="nav-link active" data-page="dashboard"><span>▦</span>Dashboard</button>
+        <button class="nav-link" data-page="aps"><span>⌁</span>Access Points <b>14</b></button>
+        <button class="nav-link" data-page="clients"><span>▯</span>DHCP Clients <b>243</b></button>
+        <button class="nav-link" data-page="arp"><span>⌕</span>IP / ARP List <b>79</b></button>
+        <button class="nav-link" data-page="active"><span>♙</span>Active Users <b>46</b></button>
+        <button class="nav-link" data-page="tracking"><span>◎</span>Device Tracking</button>
+        <p class="menu-label">Business</p>
+        <button class="nav-link" data-page="billing"><span>▱</span>Billing &amp; Portal</button>
+        <button class="nav-link" data-page="events"><span>♧</span>Events</button>
+        <p class="menu-label">System</p>
+        <button class="nav-link" data-page="settings"><span>⚙</span>Settings</button>
+      </nav>
+      <footer class="sidebar-foot"><i></i> Demo data · no router connected<br><small>Reference UI only</small></footer>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" id="menuToggle" aria-label="Toggle menu">☰</button>
+        <div class="page-heading"><h1 id="pageTitle">Dashboard</h1><p id="pageSubtitle">Network overview and service health</p></div>
+        <div class="top-actions">
+          <label class="global-search"><span>⌕</span><input id="globalSearch" placeholder="Search MAC, IP, device, user…"></label>
+          <button class="icon-button" id="themeToggle" title="Toggle theme">◐</button>
+          <button class="button" id="syncButton">↻ <span>Sync all</span></button>
+          <span class="avatar">A</span>
+        </div>
+      </header>
+      <section class="page-content" id="pageContent" aria-live="polite"></section>
+    </main>
+  </div>
+
+  <dialog id="detailsDialog" class="details-dialog">
+    <form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form>
+    <div id="dialogContent"></div>
+  </dialog>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js" defer></script>
+</body>
+</html>

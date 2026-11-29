@@ -6,6 +6,8 @@ Node.js + SQLite, **zero npm dependencies** (only Node built-ins).
 > Demo data is seeded on first start, so the dashboard works immediately without any
 > router. Add your real MikroTik devices with **+ Add MikroTik**.
 
+Developer handoff: see [`docs/DEVELOPER_GUIDE_BN.md`](docs/DEVELOPER_GUIDE_BN.md) for the menu-to-API map, data model, sync behavior and AP client visibility limits. A standalone HTML/CSS/JavaScript UI reference is in [`docs/frontend-reference/`](docs/frontend-reference/).
+
 ---
 
 ## What it does
