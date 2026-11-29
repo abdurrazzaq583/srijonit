@@ -89,6 +89,34 @@ function applySnapshot(router, snap) {
     router.id
   );
 
+  // Keep the latest RouterOS /ip arp snapshot for the dedicated ARP list.
+  const hostnameByMac = new Map();
+  for (const row of [...(snap.hosts || []), ...(snap.leases || [])]) {
+    const mac = (row.mac || '').toUpperCase();
+    if (mac && row.hostname) hostnameByMac.set(mac, row.hostname);
+  }
+  db.transaction(() => {
+    db.run('DELETE FROM arp_entries WHERE router_id = ?', router.id);
+    for (const entry of snap.arp || []) {
+      db.run(
+        `INSERT INTO arp_entries (router_id, address, mac, interface, vrf, hostname, status, complete, dynamic, invalid, published, last_seen)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        router.id,
+        entry.address || '',
+        (entry.mac || '').toUpperCase(),
+        entry.interface || '',
+        entry.vrf || '',
+        entry.hostname || hostnameByMac.get((entry.mac || '').toUpperCase()) || '',
+        entry.status || '',
+        Boolean(entry.complete),
+        Boolean(entry.dynamic),
+        Boolean(entry.invalid),
+        Boolean(entry.published),
+        now
+      );
+    }
+  });
+
   // ---- Access points ----
   // DHCP hostnames can suggest that a lease belongs to an AP, but a MAC vendor
   // alone cannot distinguish an AP from a phone or laptop made by that vendor.
@@ -227,7 +255,8 @@ function applySnapshot(router, snap) {
       status: 'bound',
       dynamic: true,
       comment: '',
-      version: ''
+      version: '',
+      wifiOnly: true
     });
     leaseMacs.add(mac);
   }
@@ -309,6 +338,18 @@ function applySnapshot(router, snap) {
       }
     }
 
+    if (!lease.wifiOnly) {
+      db.run(
+        `UPDATE devices SET dhcp_client_id = ?, dhcp_server = ?, dhcp_routes = ?,
+           dhcp_active_address = ?, dhcp_active_mac = ?, dhcp_active_hostname = ?,
+           dhcp_active_class_id = ?, dhcp_bridge = ?, dhcp_expires_after = ?, dhcp_status = ?
+         WHERE mac = ?`,
+        lease.clientId || '', lease.server || '', lease.routes || '', lease.activeAddress || '',
+        lease.activeMac || '', lease.activeHostname || '', lease.activeClassId || '', lease.bridge || '',
+        lease.expiresAfter || '', lease.status || '', mac
+      );
+    }
+
     // ---- Session tracking ----
     const open = db.get('SELECT * FROM sessions WHERE mac = ? AND ended_at IS NULL ORDER BY id DESC LIMIT 1', mac);
     const bytesIn = (host && host.bytesIn) || 0;
@@ -364,8 +405,8 @@ function applySnapshot(router, snap) {
   for (const u of snap.activeUsers || []) {
     let apId = apMap.get(u.interface) || null;
     if (!apId && u.mac) {
-      const dev = db.get('SELECT ap_id FROM devices WHERE mac = ? AND router_id = ?', u.mac, router.id);
-      if (dev && dev.ap_id) apId = dev.ap_id;
+      const dev = db.get('SELECT ap_id, linked_ap_id FROM devices WHERE mac = ? AND router_id = ?', u.mac, router.id);
+      if (dev) apId = dev.ap_id || dev.linked_ap_id || null;
     }
     db.run(
       `INSERT INTO hotspot_users (router_id, ap_id, username, mac, address, uptime, bytes_in, bytes_out, login_by, started_at, updated_at)
@@ -394,13 +435,18 @@ function applySnapshot(router, snap) {
   }
 
   // ---- AP client counters / status ----
+  const connectionCounts = new Map(
+    db.all('SELECT ap_id, COUNT(*) AS count FROM hotspot_users WHERE router_id = ? AND ap_id IS NOT NULL GROUP BY ap_id', router.id)
+      .map((row) => [row.ap_id, Number(row.count) || 0])
+  );
   for (const ap of db.all('SELECT * FROM aps WHERE router_id = ?', router.id)) {
     const clients = perAp.get(ap.id) || 0;
+    const connections = connectionCounts.get(ap.id) || 0;
     const prevStatus = ap.status;
     let status = ap.status;
     const ifaceInfo = (snap.interfaces || []).find((i) => i.name === ap.interface);
     if (ifaceInfo) status = ifaceInfo.disabled ? 'disabled' : ifaceInfo.running ? 'online' : 'offline';
-    db.run('UPDATE aps SET clients = ?, status = ?, last_seen = ? WHERE id = ?', clients, status, now, ap.id);
+    db.run('UPDATE aps SET clients = ?, connections = ?, status = ?, last_seen = ? WHERE id = ?', clients, connections, status, now, ap.id);
     if (prevStatus !== status && (status === 'offline' || prevStatus === 'offline')) {
       addEvent(router.id, ap.id, status === 'online' ? 'ap-online' : 'ap-offline', ap.mac || '', `${ap.name} is ${status}`);
     }

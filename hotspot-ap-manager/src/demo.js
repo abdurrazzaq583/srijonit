@@ -114,7 +114,7 @@ function demoSnapshot(router) {
   for (const d of st.devices) if (d.user) d.online = true;
   const online = st.devices.filter((d) => d.online);
 
-  const arp = online.map((d) => ({ address: d.ip, mac: d.mac, interface: d.port, dynamic: d.type === 'dynamic' }));
+  const arp = online.map((d) => ({ address: d.ip, mac: d.mac, interface: d.port, dynamic: d.type === 'dynamic', invalid: false, published: false }));
 
   const leases = st.devices.map((d) => ({
     address: d.ip,

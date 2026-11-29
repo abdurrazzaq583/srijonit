@@ -331,6 +331,13 @@ async function snapshot(conn) {
     leases: leases.map((l) => ({
       address: l.address || '',
       mac: (l['mac-address'] || '').toUpperCase(),
+      clientId: l['client-id'] || '',
+      routes: l.routes || '',
+      activeAddress: l['active-address'] || '',
+      activeMac: (l['active-mac-address'] || '').toUpperCase(),
+      activeHostname: l['active-host-name'] || '',
+      activeClassId: l['active-class-id'] || '',
+      bridge: l['bridge-port'] || l.bridge || '',
       hostname: l['host-name'] || l.comment || '',
       version: '',
       server: l.server || '',
@@ -345,7 +352,13 @@ async function snapshot(conn) {
       address: a.address || '',
       mac: (a['mac-address'] || '').toUpperCase(),
       interface: a.interface || '',
-      dynamic: a.dynamic === 'true'
+      vrf: a.vrf || a['routing-table'] || a['routing-table-name'] || '',
+      hostname: a['host-name'] || a.hostname || '',
+      status: a.status || '',
+      complete: a.complete === 'true' || a.complete === 'yes',
+      dynamic: a.dynamic === 'true',
+      invalid: a.invalid === 'true',
+      published: a.published === 'true'
     })),
     activeUsers: active.map((u) => ({
       user: u.user || '',

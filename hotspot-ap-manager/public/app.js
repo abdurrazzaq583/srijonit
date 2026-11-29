@@ -8,12 +8,16 @@ const App = (() => {
     routers: [],
     aps: [],
     clients: [],
+    arpRows: [],
     active: [],
     packages: [],
     settings: null,
     clientFilter: { tab: 'all', q: '', router: '', ap: '' },
     apFilterName: '',
     apQuery: '',
+    apFilter: 'all',
+    arpQuery: '',
+    arpRouter: '',
     trackQuery: '',
     eventType: '',
     editingRouter: null,
@@ -67,6 +71,31 @@ const App = (() => {
     return Number(n || 0).toLocaleString();
   }
 
+  function apAdminUrl(value) {
+    const host = String(value || '').trim();
+    const parts = host.split('.');
+    if (parts.length !== 4 || !parts.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255)) return '';
+    const [a, b] = parts.map(Number);
+    const privateAddress = a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+    return privateAddress ? `http://${host}/` : '';
+  }
+
+  function apAlerts(ap) {
+    const alerts = [];
+    const status = String(ap.status || '').toLowerCase();
+    const dhcp = String(ap.dhcp_status || '').toLowerCase();
+    if (status === 'offline' || status === 'disabled') alerts.push(status === 'offline' ? 'Offline' : 'Disabled');
+    if (dhcp && dhcp !== 'bound') alerts.push('DHCP issue');
+    if ((Number(ap.bytes_in) || 0) + (Number(ap.bytes_out) || 0) === 0) alerts.push('No traffic data');
+    if (!(Number(ap.monthly_fee) > 0)) alerts.push('Billing missing');
+    return alerts;
+  }
+
+  function phoneFromHotspot(username) {
+    const match = String(username || '').match(/(?:\+?88)?01[3-9]\d{8}/);
+    return match ? match[0] : '';
+  }
+
   function statusBadge(status) {
     const s = String(status || 'unknown').toLowerCase();
     const label = s === 'online' ? 'Online' : s === 'offline' ? 'Offline' : s === 'disabled' ? 'Disabled' : 'Unknown';
@@ -107,7 +136,8 @@ const App = (() => {
   const PAGE_META = {
     dashboard: ['Dashboard', 'Network overview — routers, access points and live clients'],
     aps: ['Access Points', 'Every AP under every MikroTik, with online/offline state and client counts'],
-    clients: ['DHCP Clients', 'Lease table pulled from MikroTik DHCP — bound, static and dynamic clients'],
+    clients: ['DHCP Clients', 'MikroTik-style lease details combined with Hotspot users, device details and phone numbers'],
+    arp: ['IP / ARP List', 'MikroTik IP → ARP table with Hotspot usernames'],
     active: ['Active Users', 'Hotspot logins currently online, with traffic counters'],
     tracking: ['Device Tracking', 'Full history: which device used which AP, and when'],
     billing: ['Billing & Portal', 'Packages, automatic portal offers and activations'],
@@ -126,9 +156,11 @@ const App = (() => {
     $('pageTitle').textContent = title;
     $('pageSub').textContent = sub;
     $('sidebar').classList.remove('open');
+    requestAnimationFrame(syncClientStickyScroll);
     if (page === 'dashboard') loadDashboard();
     if (page === 'aps') loadAps();
     if (page === 'clients') loadClients();
+    if (page === 'arp') loadArp();
     if (page === 'active') loadActive();
     if (page === 'tracking') loadTracking();
     if (page === 'billing') loadBilling();
@@ -270,33 +302,136 @@ const App = (() => {
     const rows = await api('/api/aps');
     state.aps = rows;
     const q = state.apQuery.toLowerCase();
-    const filtered = q
-      ? rows.filter((a) => `${a.name} ${a.location} ${a.router_name} ${a.interface} ${a.mac} ${a.ip} ${a.model} ${a.vendor}`.toLowerCase().includes(q))
-      : rows;
+    document.querySelectorAll('#apFilters .tab').forEach((tab) => tab.classList.toggle('active', tab.dataset.apFilter === state.apFilter));
+    const filtered = rows.filter((a) => {
+      const textMatch = !q || `${a.name} ${a.location} ${a.router_name} ${a.interface} ${a.mac} ${a.ip} ${a.model} ${a.vendor} ${a.ssid}`.toLowerCase().includes(q);
+      if (!textMatch) return false;
+      const alerts = apAlerts(a);
+      if (state.apFilter === 'offline') return String(a.status).toLowerCase() === 'offline';
+      if (state.apFilter === 'dhcp') return Boolean(a.dhcp_status) && String(a.dhcp_status).toLowerCase() !== 'bound';
+      if (state.apFilter === 'silent') return alerts.includes('No traffic data');
+      if (state.apFilter === 'billing') return alerts.includes('Billing missing');
+      if (state.apFilter === 'alert') return alerts.length > 0;
+      return true;
+    });
     $('apTable').innerHTML = filtered.length
       ? filtered
-          .map(
-            (a) => `<tr>
-        <td><div style="font-weight:600">${esc(a.name)}</div><div class="small dim mono">${esc(a.mac || '—')}</div></td>
-        <td><div class="cell-name">${esc(a.router_name)}</div><div class="small dim cell-name">${esc(a.location || a.router_location || '—')}</div></td>
-        <td class="mono small">${esc(a.ip || '—')}</td>
-        <td><div class="small">${esc(a.model || '—')}</div><div class="small dim">${esc(a.vendor || '')}</div></td>
+          .map((a) => {
+            const linkedOnline = Number(a.linked_online_clients || 0);
+            const connected = Number(a.clients || 0) + linkedOnline;
+            const countHelp = `${Number(a.clients || 0)} detected by MikroTik; ${linkedOnline} online device${linkedOnline === 1 ? '' : 's'} manually linked`;
+            const adminUrl = apAdminUrl(a.ip);
+            const ipCell = a.ip
+              ? `${adminUrl ? `<a href="${esc(adminUrl)}" target="_blank" rel="noopener noreferrer" title="Open AP admin page (reachable only on the same network or VPN)">${esc(a.ip)} ↗</a>` : `<span class="mono small">${esc(a.ip)}</span>`}<div class="small dim mono">${esc(a.mac || '—')}</div>`
+              : `<span class="dim">—</span><div class="small dim mono">${esc(a.mac || '—')}</div>`;
+            const alerts = apAlerts(a);
+            const alertCell = alerts.length
+              ? alerts.map((label) => `<span class="badge ${label === 'Offline' || label === 'Disabled' ? 'offline' : 'offered'}">${esc(label)}</span>`).join(' ')
+              : '<span class="dim">—</span>';
+            return `<tr>
+        <td><div style="font-weight:600">${esc(a.name)}</div></td>
+        <td><div class="cell-name">${esc(a.router_name)}</div></td>
+        <td><span class="chip">${a.auto ? 'Auto · DHCP' : 'Manual'}</span></td>
+        <td>${ipCell}</td>
+        <td><div class="small">${esc(a.model || '—')}</div><div class="small dim">${esc(a.ssid ? `SSID: ${a.ssid}` : (a.vendor || ''))}</div></td>
+        <td>${statusBadge(a.status)}</td>
         <td><span class="badge ${a.dhcp_status === 'bound' ? 'online' : 'offline'}">${esc(a.dhcp_status || '—')}</span><div class="small dim" style="margin-top:2px">${a.last_seen ? ago(a.last_seen) : '—'}</div></td>
         <td class="mono small">${esc(a.uptime || '—')}</td>
-        <td class="right mono small">${fmtBytes(a.bytes_in)} / ${fmtBytes(a.bytes_out)}</td>
-        <td class="right"><span class="badge dynamic">${a.linked_clients || 0}</span></td>
-        <td>${statusBadge(a.status)}</td>
+        <td class="right mono small">${fmtBytes(a.bytes_out)}<div class="small dim">in ${fmtBytes(a.bytes_in)}</div></td>
+        <td class="right mono small">${fmtNum(a.connections || 0)}</td>
+        <td class="right"><button class="btn btn-sm ${connected ? 'btn-primary' : ''}" ${connected ? '' : 'disabled'} title="${esc(countHelp)}" onclick="App.viewApClients(${a.id})">${fmtNum(connected)}</button></td>
+        <td class="small">${esc(a.location || a.router_location || '—')}</td>
+        <td>${alertCell}</td>
+        <td class="right mono small">${Number(a.monthly_fee) > 0 ? `৳${fmtNum(a.monthly_fee)}` : '—'}</td>
         <td class="right nowrap">
+          <button class="btn btn-sm" onclick="App.viewApClients(${a.id})">Details</button>
           <button class="btn btn-sm" onclick="App.openApForm(${a.id})"><svg><use href="#i-edit"/></svg></button>
           <button class="btn btn-sm btn-danger" onclick="App.deleteAp(${a.id})"><svg><use href="#i-trash"/></svg></button>
         </td>
-      </tr>`
-          )
+      </tr>`;
+          })
           .join('')
-      : `<tr><td colspan="10" class="empty">No access points match.</td></tr>`;
+      : `<tr><td colspan="15" class="empty">No access points match.</td></tr>`;
   }
 
   // --------------------------------------------------------------- clients
+
+  async function loadArp() {
+    if (!state.routers.length) state.routers = await api('/api/routers');
+    const routerSelect = $('arpRouterFilter');
+    if (routerSelect.options.length <= 1 && state.routers.length) {
+      routerSelect.innerHTML = '<option value="">All MikroTik routers</option>' +
+        state.routers.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
+    }
+    routerSelect.value = state.arpRouter;
+    const params = new URLSearchParams();
+    if (state.arpQuery) params.set('q', state.arpQuery);
+    if (state.arpRouter) params.set('router_id', state.arpRouter);
+    const rows = await api(`/api/arp?${params.toString()}`);
+    state.arpRows = rows;
+    $('navArp').textContent = fmtNum(rows.length);
+    $('arpCount').textContent = `${fmtNum(rows.length)} ARP entries`;
+    $('arpTable').innerHTML = rows.length
+      ? rows.map((r) => {
+          const flags = [r.dynamic ? 'D' : '', r.published ? 'P' : '', r.invalid ? 'I' : ''].filter(Boolean).join('');
+          const status = String(r.status || '').trim() || (r.invalid ? 'Invalid' : !r.mac ? 'Incomplete' : r.complete ? 'Reachable' : r.dynamic ? 'Dynamic' : 'Static');
+          const statusKey = status.toLowerCase();
+          const statusClass = r.invalid || /invalid|incomplete|failed|unreachable/.test(statusKey)
+            ? 'offline'
+            : r.dynamic || r.complete || /reachable|complete|bound/.test(statusKey)
+              ? 'online'
+              : statusKey === 'static' ? 'static' : 'waiting';
+          return `<tr>
+            <td class="mono"><span class="chip">${esc(flags || '—')}</span></td>
+            <td class="mono">${esc(r.address || '—')}</td>
+            <td class="mono">${esc(r.mac || '—')}</td>
+            <td class="mono small">${esc(r.interface || '—')}</td>
+            <td class="mono small">${esc(r.vrf || '—')}</td>
+            <td>${esc(r.resolved_hostname || r.hostname || '—')}</td>
+            <td><span class="badge ${statusClass}">${esc(status)}</span></td>
+            <td>${esc(r.hotspot_username || '—')}</td>
+            <td><div class="small">${esc(r.router_name)}</div>${r.router_status !== 'online' ? '<div class="small dim">Router offline · showing last sync</div>' : ''}</td>
+            <td class="small muted nowrap">${r.last_seen ? ago(r.last_seen) : ago(r.last_sync)}</td>
+          </tr>`;
+        }).join('')
+      : '<tr><td colspan="10" class="empty">No ARP entries yet. Sync a MikroTik router to load its IP → ARP list.</td></tr>';
+  }
+
+  function syncClientStickyScroll() {
+    const sticky = $('clientStickyScroll');
+    const inner = $('clientStickyScrollInner');
+    const wrap = document.querySelector('#page-clients .table-wrap');
+    const table = wrap && wrap.querySelector('table');
+    if (!sticky || !inner || !wrap || !table) return;
+
+    const active = state.page === 'clients' && !$('page-clients').classList.contains('hidden');
+    const overflow = table.scrollWidth > wrap.clientWidth + 2;
+    if (!active || !overflow) {
+      sticky.classList.remove('visible');
+      return;
+    }
+
+    const rect = wrap.getBoundingClientRect();
+    sticky.style.left = `${Math.max(0, rect.left)}px`;
+    sticky.style.width = `${Math.max(0, rect.width)}px`;
+    inner.style.width = `${table.scrollWidth}px`;
+    sticky.classList.add('visible');
+    if (Math.abs(sticky.scrollLeft - wrap.scrollLeft) > 1) sticky.scrollLeft = wrap.scrollLeft;
+
+    if (!sticky.dataset.scrollBound) {
+      sticky.addEventListener('scroll', () => {
+        const currentWrap = document.querySelector('#page-clients .table-wrap');
+        if (currentWrap && Math.abs(currentWrap.scrollLeft - sticky.scrollLeft) > 1) currentWrap.scrollLeft = sticky.scrollLeft;
+      }, { passive: true });
+      sticky.dataset.scrollBound = '1';
+    }
+    if (!wrap.dataset.stickyScrollBound) {
+      wrap.addEventListener('scroll', () => {
+        if (Math.abs(sticky.scrollLeft - wrap.scrollLeft) > 1) sticky.scrollLeft = wrap.scrollLeft;
+      }, { passive: true });
+      wrap.dataset.stickyScrollBound = '1';
+    }
+  }
 
   async function loadClients() {
     const f = state.clientFilter;
@@ -327,29 +462,43 @@ const App = (() => {
         state.routers.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
     }
     routerFilter.value = state.clientFilter.router || '';
+    document.querySelectorAll('#clientTabs .tab').forEach((tab) => tab.classList.toggle('active', tab.dataset.filter === state.clientFilter.tab));
     if (!data.rows.length) {
-      $('clientTable').innerHTML = `<tr><td colspan="12" class="empty">No connected devices match this filter.</td></tr>`;
+      $('clientTable').innerHTML = `<tr><td colspan="22" class="empty">No clients match this filter.</td></tr>`;
+      requestAnimationFrame(syncClientStickyScroll);
       return;
     }
     $('clientTable').innerHTML = data.rows
       .map((c) => {
         const leaseState = c.online ? 'bound' : 'waiting';
+        const phone = c.phone || phoneFromHotspot(c.hotspot_username);
         return `<tr style="cursor:pointer" onclick="App.openDevice('${esc(c.mac)}')">
         <td class="mono">${esc(c.ip || '—')}</td>
         <td class="mono">${esc(c.mac)}</td>
+        <td class="mono small">${esc(c.dhcp_client_id || '—')}</td>
+        <td class="mono small">${esc(c.dhcp_server || '—')}</td>
+        <td class="mono small">${esc(c.dhcp_routes || '—')}</td>
+        <td class="mono">${esc(c.dhcp_active_address || '—')}</td>
+        <td class="mono small">${esc(c.dhcp_active_mac || '—')}</td>
         <td><div class="cell-name" style="font-weight:600">${esc(c.hostname || c.label || '—')}</div>${c.label && c.hostname ? `<div class="small dim">${esc(c.label)}</div>` : ''}</td>
-        <td class="mono small"><div class="cell-name">${esc(c.linked_ap_name || c.ap_name || '—')}</div><div class="dim" style="font-size:10.5px">${esc(c.router_name || '')}${c.linked_ap_name ? ' · manual link' : ''}</div></td>
+        <td class="small">${esc(c.dhcp_active_hostname || '—')}</td>
+        <td class="mono small">${esc(c.dhcp_active_class_id || '—')}</td>
+        <td class="mono small">${esc(c.dhcp_bridge || '—')}</td>
         <td class="small">${esc(c.hotspot_username || '—')}</td>
+        <td class="mono small">${esc(phone || '—')}</td>
+        <td class="small"><div class="cell-name">${esc(c.router_name || '—')}</div><div class="dim">${esc(c.linked_ap_name || c.ap_name || '—')}${c.linked_ap_name ? ' · manual link' : ''}</div></td>
         <td><span class="badge ${c.lease_type === 'static' ? 'static' : 'dynamic'}">${c.lease_type === 'static' ? 'Static' : 'Dynamic'}</span></td>
-        <td><span class="badge ${leaseState}">${leaseState}</span></td>
+        <td><span class="badge ${leaseState}">${esc(c.dhcp_status || leaseState)}</span></td>
+        <td class="mono small">${esc(c.dhcp_expires_after || '—')}</td>
         <td class="small muted nowrap">${c.last_seen ? ago(c.last_seen) : '—'}</td>
-        <td class="small"><span class="chip">${esc(c.device_type || 'Unknown')}</span></td>
+        <td class="small"><span class="chip">${esc(c.device_type || 'Unknown')}</span><div class="dim">${esc(c.os || '')}</div></td>
         <td class="mono small dim hide-md">${esc(c.device_version || '—')}</td>
         <td class="small truncate" style="max-width:160px">${esc(c.comment || '')}</td>
         <td class="right"><button class="btn btn-sm btn-ghost"><svg><use href="#i-eye"/></svg></button></td>
       </tr>`;
       })
       .join('');
+    requestAnimationFrame(syncClientStickyScroll);
   }
 
   // ---------------------------------------------------------- active users
@@ -670,9 +819,11 @@ const App = (() => {
         $('af_mac').value = ap.mac;
         $('af_ip').value = ap.ip;
         $('af_ssid').value = ap.ssid;
+        $('af_monthly_fee').value = Number(ap.monthly_fee) || 0;
       }
     } else {
       ['af_name', 'af_location', 'af_model', 'af_mac', 'af_ip', 'af_ssid'].forEach((k) => ($(k).value = ''));
+      $('af_monthly_fee').value = 0;
       const firstRouter = routers[0] ? routers[0].id : null;
       if (firstRouter) {
         $('af_router').value = firstRouter;
@@ -764,7 +915,7 @@ const App = (() => {
       ap = all.find((a) => a.id === id);
     }
     state.apFilterName = ap ? ap.name : '';
-    navigate('clients', { clientFilter: { router: '', ap: String(id), q: '', tab: 'all' } });
+    navigate('clients', { clientFilter: { router: '', ap: String(id), q: '', tab: 'bound' } });
   }
 
   function clearApFilter() {
@@ -801,6 +952,15 @@ const App = (() => {
         <div class="k">First seen</div><div class="v">${d.first_seen ? new Date(parseTs(d.first_seen)).toLocaleString() : '—'}</div>
         <div class="k">Last seen</div><div class="v">${d.last_seen ? new Date(parseTs(d.last_seen)).toLocaleString() : '—'}</div>
         <div class="k">Sessions</div><div class="v">${d.sessions}</div>
+      </div>
+
+      <div class="card mt-3" style="background:rgba(255,255,255,0.02)">
+        <div class="small" style="font-weight:700;margin-bottom:8px">Phone number</div>
+        <div class="flex gap-2">
+          <input id="drawerPhone" class="mono" value="${esc(d.phone || phoneFromHotspot(d.hotspot_username))}" placeholder="01XXXXXXXXX" />
+          <button class="btn btn-primary btn-sm" onclick="App.savePhone('${esc(d.mac)}')">Save phone</button>
+        </div>
+        <div class="small dim" style="margin-top:6px">Auto-filled only when the Hotspot username looks like a Bangladesh mobile number; otherwise enter it manually.</div>
       </div>
 
       <div class="card mt-3" style="background:rgba(255,255,255,0.02)">
@@ -874,6 +1034,18 @@ const App = (() => {
     }
   }
 
+  async function savePhone(mac) {
+    try {
+      const phone = $('drawerPhone').value.trim();
+      await api(`/api/clients/${encodeURIComponent(mac)}`, { method: 'PUT', body: { phone } });
+      toast('Phone number saved');
+      await openDevice(mac);
+      if (state.page === 'clients') loadClients();
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+  }
+
   async function activatePackage(mac) {
     const packageId = Number($('drawerPkg').value);
     if (!packageId) return toast('Create a package first', 'err');
@@ -941,6 +1113,7 @@ const App = (() => {
         refreshTimer = setTimeout(() => {
           if (state.page === 'dashboard') loadDashboard();
           if (state.page === 'aps') loadAps();
+          if (state.page === 'arp') loadArp();
           if (state.page === 'active') loadActive();
         }, 900);
       });
@@ -1040,8 +1213,28 @@ const App = (() => {
 
     $('clientRefresh').addEventListener('click', loadClients);
 
+    let arpSearchTimer = null;
+    $('arpSearch').addEventListener('input', (e) => {
+      clearTimeout(arpSearchTimer);
+      arpSearchTimer = setTimeout(() => {
+        state.arpQuery = e.target.value.trim();
+        loadArp();
+      }, 250);
+    });
+    $('arpRouterFilter').addEventListener('change', (e) => {
+      state.arpRouter = e.target.value;
+      loadArp();
+    });
+
     $('apSearch').addEventListener('input', (e) => {
       state.apQuery = e.target.value;
+      loadAps();
+    });
+
+    $('apFilters').addEventListener('click', (e) => {
+      const tab = e.target.closest('[data-ap-filter]');
+      if (!tab) return;
+      state.apFilter = tab.dataset.apFilter;
       loadAps();
     });
 
@@ -1107,7 +1300,8 @@ const App = (() => {
         model: $('af_model').value.trim(),
         mac: $('af_mac').value.trim(),
         ip: $('af_ip').value.trim(),
-        ssid: $('af_ssid').value.trim()
+        ssid: $('af_ssid').value.trim(),
+        monthly_fee: Number($('af_monthly_fee').value) || 0
       };
       if (!body.name) return toast('AP name is required', 'err');
       try {
@@ -1207,6 +1401,7 @@ const App = (() => {
   document.addEventListener('DOMContentLoaded', () => {
     applyTheme(localStorage.getItem('hs_theme') || 'dark');
     bind();
+    window.addEventListener('resize', syncClientStickyScroll);
     boot();
   });
 
@@ -1223,6 +1418,7 @@ const App = (() => {
     viewApClients,
     clearApFilter,
     saveLinkedAp,
+    savePhone,
     openDevice,
     activatePackage,
     navigate

@@ -70,6 +70,7 @@ CREATE TABLE IF NOT EXISTS aps (
   bytes_in  INTEGER DEFAULT 0,
   bytes_out INTEGER DEFAULT 0,
   connections INTEGER DEFAULT 0,
+  monthly_fee REAL DEFAULT 0,
   hotspot_user TEXT DEFAULT '',
   notes     TEXT DEFAULT '',
   created_at TEXT DEFAULT (datetime('now'))
@@ -89,6 +90,17 @@ CREATE TABLE IF NOT EXISTS devices (
   lease_type  TEXT DEFAULT '',
   comment     TEXT DEFAULT '',
   label       TEXT DEFAULT '',
+  phone       TEXT DEFAULT '',
+  dhcp_client_id TEXT DEFAULT '',
+  dhcp_server TEXT DEFAULT '',
+  dhcp_routes TEXT DEFAULT '',
+  dhcp_active_address TEXT DEFAULT '',
+  dhcp_active_mac TEXT DEFAULT '',
+  dhcp_active_hostname TEXT DEFAULT '',
+  dhcp_active_class_id TEXT DEFAULT '',
+  dhcp_bridge TEXT DEFAULT '',
+  dhcp_expires_after TEXT DEFAULT '',
+  dhcp_status TEXT DEFAULT '',
   first_seen  TEXT,
   last_seen   TEXT,
   sessions    INTEGER DEFAULT 0,
@@ -108,6 +120,22 @@ CREATE TABLE IF NOT EXISTS sessions (
   bytes_in   INTEGER DEFAULT 0,
   bytes_out  INTEGER DEFAULT 0,
   source     TEXT DEFAULT 'dhcp'
+);
+
+CREATE TABLE IF NOT EXISTS arp_entries (
+  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  router_id INTEGER NOT NULL,
+  address   TEXT DEFAULT '',
+  mac       TEXT DEFAULT '',
+  interface TEXT DEFAULT '',
+  vrf       TEXT DEFAULT '',
+  hostname  TEXT DEFAULT '',
+  status    TEXT DEFAULT '',
+  complete  INTEGER DEFAULT 0,
+  dynamic   INTEGER DEFAULT 0,
+  invalid   INTEGER DEFAULT 0,
+  published INTEGER DEFAULT 0,
+  last_seen TEXT
 );
 
 CREATE TABLE IF NOT EXISTS hotspot_users (
@@ -173,6 +201,7 @@ CREATE TABLE IF NOT EXISTS settings (
 CREATE INDEX IF NOT EXISTS idx_devices_router ON devices(router_id);
 CREATE INDEX IF NOT EXISTS idx_devices_ap ON devices(ap_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_mac ON sessions(mac);
+CREATE INDEX IF NOT EXISTS idx_arp_router ON arp_entries(router_id);
 CREATE INDEX IF NOT EXISTS idx_events_ts ON events(ts DESC);
 CREATE INDEX IF NOT EXISTS idx_hotspot_router ON hotspot_users(router_id);
 CREATE INDEX IF NOT EXISTS idx_aps_router ON aps(router_id);
@@ -206,6 +235,7 @@ db.exec(SCHEMA);
     bytes_in INTEGER DEFAULT 0,
     bytes_out INTEGER DEFAULT 0,
     connections INTEGER DEFAULT 0,
+    monthly_fee REAL DEFAULT 0,
     hotspot_user TEXT DEFAULT '',
     notes TEXT DEFAULT '',
     created_at TEXT DEFAULT (datetime('now'))
@@ -225,12 +255,28 @@ function ensureColumn(table, column, definition) {
 }
 ensureColumn('devices', 'device_version', "TEXT DEFAULT ''");
 ensureColumn('devices', 'linked_ap_id', "INTEGER");
+ensureColumn('devices', 'phone', "TEXT DEFAULT ''");
+ensureColumn('devices', 'dhcp_client_id', "TEXT DEFAULT ''");
+ensureColumn('devices', 'dhcp_server', "TEXT DEFAULT ''");
+ensureColumn('devices', 'dhcp_routes', "TEXT DEFAULT ''");
+ensureColumn('devices', 'dhcp_active_address', "TEXT DEFAULT ''");
+ensureColumn('devices', 'dhcp_active_mac', "TEXT DEFAULT ''");
+ensureColumn('devices', 'dhcp_active_hostname', "TEXT DEFAULT ''");
+ensureColumn('devices', 'dhcp_active_class_id', "TEXT DEFAULT ''");
+ensureColumn('devices', 'dhcp_bridge', "TEXT DEFAULT ''");
+ensureColumn('devices', 'dhcp_expires_after', "TEXT DEFAULT ''");
+ensureColumn('devices', 'dhcp_status', "TEXT DEFAULT ''");
+ensureColumn('arp_entries', 'vrf', "TEXT DEFAULT ''");
+ensureColumn('arp_entries', 'hostname', "TEXT DEFAULT ''");
+ensureColumn('arp_entries', 'status', "TEXT DEFAULT ''");
+ensureColumn('arp_entries', 'complete', 'INTEGER DEFAULT 0');
 ensureColumn('aps', 'vendor', "TEXT DEFAULT ''");
 ensureColumn('aps', 'dhcp_status', "TEXT DEFAULT ''");
 ensureColumn('aps', 'uptime', "TEXT DEFAULT ''");
 ensureColumn('aps', 'bytes_in', "INTEGER DEFAULT 0");
 ensureColumn('aps', 'bytes_out', "INTEGER DEFAULT 0");
 ensureColumn('aps', 'connections', "INTEGER DEFAULT 0");
+ensureColumn('aps', 'monthly_fee', 'REAL DEFAULT 0');
 ensureColumn('aps', 'hotspot_user', "TEXT DEFAULT ''");
 
 function clean(value) {

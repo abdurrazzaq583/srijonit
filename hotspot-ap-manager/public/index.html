@@ -77,6 +77,7 @@
       <div class="nav-item active" data-page="dashboard"><svg><use href="#i-dash"/></svg> Dashboard</div>
       <div class="nav-item" data-page="aps"><svg><use href="#i-ap"/></svg> Access Points <span class="count" id="navAps">0</span></div>
       <div class="nav-item" data-page="clients"><svg><use href="#i-device"/></svg> DHCP Clients <span class="count" id="navClients">0</span></div>
+      <div class="nav-item" data-page="arp"><svg><use href="#i-device"/></svg> IP / ARP List <span class="count" id="navArp">0</span></div>
       <div class="nav-item" data-page="active"><svg><use href="#i-users"/></svg> Active Users <span class="count" id="navActive">0</span></div>
       <div class="nav-item" data-page="tracking"><svg><use href="#i-radar"/></svg> Device Tracking</div>
       <div class="nav-group">Business</div>
@@ -144,7 +145,17 @@
       <!-- ----------------------------------------------------- access points -->
       <section id="page-aps" class="hidden">
         <div class="flex items-center gap-2 mb-3" style="flex-wrap:wrap">
-          <div class="search"><svg><use href="#i-search"/></svg><input id="apSearch" placeholder="Search AP, location, MAC…" /></div>
+          <div class="tabs" id="apFilters">
+            <button class="tab active" data-ap-filter="all">All</button>
+            <button class="tab" data-ap-filter="offline">Offline</button>
+            <button class="tab" data-ap-filter="dhcp">DHCP stuck</button>
+            <button class="tab" data-ap-filter="silent">No traffic</button>
+            <button class="tab" data-ap-filter="billing">Billing missing</button>
+            <button class="tab" data-ap-filter="alert">Any alert</button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 mb-3" style="flex-wrap:wrap">
+          <div class="search"><svg><use href="#i-search"/></svg><input id="apSearch" placeholder="AP, IP, MAC, SSID, model, location…" /></div>
           <div class="spacer" style="flex:1"></div>
           <button class="btn" onclick="App.syncAll()"><svg><use href="#i-refresh"/></svg> Sync APs from MikroTik</button>
           <button class="btn" onclick="App.openApForm()"><svg><use href="#i-plus"/></svg> Add Access Point</button>
@@ -154,15 +165,16 @@
           <div class="table-wrap" style="border:none">
             <table>
               <thead><tr>
-                <th>Access Point</th><th>Router / Location</th><th>IP Address</th>
-                <th>Model / Vendor</th><th>DHCP / Last seen</th><th>Uptime</th>
-                <th class="right">Bytes in/out</th><th class="right">Connected devices</th><th>Status</th><th class="right">Actions</th>
+                <th>Device</th><th>Parent MikroTik</th><th>Type / Discovery</th><th>IP / MAC</th>
+                <th>Model / SSID</th><th>Status</th><th>DHCP / Last seen</th><th>Uptime</th>
+                <th class="right">Out</th><th class="right">Conns</th><th class="right">Clients</th>
+                <th>Location</th><th>Alert</th><th class="right">Monthly fee</th><th class="right">Action</th>
               </tr></thead>
               <tbody id="apTable"></tbody>
             </table>
           </div>
           <div class="flex items-center gap-2" style="padding:10px 14px;border-top:1px solid var(--line-soft)">
-            <span class="small muted">A count and device list appear when MikroTik can identify the AP interface (for example, a MikroTik wireless registration table). Click the count to see connected devices. A separate Wi‑Fi AP on a shared bridge does not reveal its client list to MikroTik; connect its controller/API or map a dedicated MikroTik interface. OLT/ONU data is not needed for Wi‑Fi association.</span>
+            <span class="small muted">Private IP links open the AP web page in a new tab when your PC can reach that network. “Clients” is MikroTik-detected plus manually linked online devices; external APs on a shared bridge need their controller/API for automatic per-AP client lists.</span>
           </div>
         </div>
       </section>
@@ -177,7 +189,7 @@
             <button class="tab" data-filter="dynamic">Dynamic</button>
           </div>
           <div class="spacer" style="flex:1"></div>
-          <div class="search"><svg><use href="#i-search"/></svg><input id="clientSearch" placeholder="IP, MAC, device, port…" /></div>
+          <div class="search"><svg><use href="#i-search"/></svg><input id="clientSearch" placeholder="IP, MAC, Hotspot user, phone…" /></div>
           <select id="clientRouterFilter" style="width:auto;min-width:160px"><option value="">All routers</option></select>
           <button class="btn" id="clientRefresh"><svg><use href="#i-refresh"/></svg> Refresh</button>
           <a class="btn" href="/api/export/clients.csv"><svg><use href="#i-down"/></svg> CSV</a>
@@ -186,9 +198,11 @@
           <div class="table-wrap" style="border:none">
             <table>
               <thead><tr>
-                <th>IP Address</th><th>MAC Address</th><th>Device Name</th><th>Port / AP</th><th>Hotspot User</th>
-                <th>Type</th><th>Status</th><th>Last Seen</th>
-                <th>Device Type</th><th class="hide-md">Version</th><th>Comment</th><th class="right"></th>
+                <th>Address</th><th>MAC Address</th><th>Client ID</th><th>Server</th><th>Routes</th>
+                <th>Active Address</th><th>Active MAC</th><th>Host Name</th><th>Active Host Name</th>
+                <th>Active Class ID</th><th>Bridge / Port</th><th>Hotspot Username</th><th>Phone Number</th>
+                <th>Router / AP</th><th>Lease Type</th><th>Status</th><th>Expires After</th><th>Last Seen</th>
+                <th>Device / OS</th><th class="hide-md">Version</th><th>Comment</th><th class="right"></th>
               </tr></thead>
               <tbody id="clientTable"></tbody>
             </table>
@@ -196,6 +210,36 @@
           <div class="flex items-center gap-2" style="padding:10px 14px;border-top:1px solid var(--line-soft)">
             <span class="small muted" id="clientCount">—</span>
             <button class="chip hidden" id="apFilterChip" title="Clear AP filter" style="cursor:pointer"></button>
+            <span class="small dim">Phone is read from a phone-formatted Hotspot username or saved manually from a device row.</span>
+          </div>
+        </div>
+      </section>
+
+      <div id="clientStickyScroll" class="client-sticky-scroll" aria-label="Scroll DHCP client table horizontally">
+        <div id="clientStickyScrollInner"></div>
+      </div>
+
+      <!-- ----------------------------------------------------------- ARP list -->
+      <section id="page-arp" class="hidden">
+        <div class="flex items-center gap-2 mb-3" style="flex-wrap:wrap">
+          <div class="search"><svg><use href="#i-search"/></svg><input id="arpSearch" placeholder="IP, MAC, interface, Hotspot user…" /></div>
+          <select id="arpRouterFilter" style="width:auto;min-width:180px"><option value="">All MikroTik routers</option></select>
+          <div class="spacer" style="flex:1"></div>
+          <button class="btn" onclick="App.syncAll()"><svg><use href="#i-refresh"/></svg> Sync from MikroTik</button>
+        </div>
+        <div class="card" style="padding:0">
+          <div class="table-wrap" style="border:none">
+            <table>
+              <thead><tr>
+                <th>Flags</th><th>Address</th><th>MAC Address</th><th>Interface</th><th>VRF</th>
+                <th>Host Name</th><th>Status</th><th>Hotspot User</th><th>Router</th><th>Last Updated</th>
+              </tr></thead>
+              <tbody id="arpTable"></tbody>
+            </table>
+          </div>
+          <div class="flex items-center gap-2" style="padding:10px 14px;border-top:1px solid var(--line-soft)">
+            <span class="small muted" id="arpCount">—</span>
+            <span class="small dim">D = dynamic, P = published, I = invalid</span>
           </div>
         </div>
       </section>
@@ -416,6 +460,7 @@
           <div class="field"><label>MAC address</label><input id="af_mac" class="mono" placeholder="EC:75:0C:DE:26:3C" /></div>
           <div class="field"><label>Management IP</label><input id="af_ip" class="mono" placeholder="10.10.0.20" /></div>
           <div class="field"><label>SSID</label><input id="af_ssid" placeholder="SmartLink-WiFi" /></div>
+          <div class="field"><label>Monthly fee (৳)</label><input id="af_monthly_fee" type="number" min="0" step="1" value="0" placeholder="0" /><div class="small dim" style="margin-top:5px">Optional manual amount, used for the AP table's billing alert.</div></div>
         </div>
       </div>
       <div class="modal-foot">

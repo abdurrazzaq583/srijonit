@@ -476,7 +476,9 @@ const server = http.createServer(async (req, res) => {
       const q = (url.searchParams.get('q') || '').toLowerCase();
       let rows = db.all(
         `SELECT a.*, r.name AS router_name, r.location AS router_location, r.status AS router_status,
-                (SELECT COUNT(*) FROM devices d WHERE d.linked_ap_id = a.id) AS linked_clients
+                (SELECT COUNT(*) FROM devices d WHERE d.linked_ap_id = a.id) AS linked_clients,
+                (SELECT COUNT(*) FROM devices d WHERE d.linked_ap_id = a.id AND d.online = 1
+                 AND (d.ap_id IS NULL OR d.ap_id != a.id)) AS linked_online_clients
          FROM aps a JOIN routers r ON r.id = a.router_id ORDER BY a.status = 'online' DESC, a.name`
       );
       if (routerId) rows = rows.filter((r) => String(r.router_id) === String(routerId));
@@ -489,8 +491,8 @@ const server = http.createServer(async (req, res) => {
       if (!body.router_id || !body.name) return send(res, 400, { error: 'Router and AP name are required' });
       try {
         const r = db.run(
-          `INSERT INTO aps (router_id, name, interface, location, model, mac, ip, ssid, auto, enabled, status)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 1, 'unknown')`,
+          `INSERT INTO aps (router_id, name, interface, location, model, mac, ip, ssid, monthly_fee, auto, enabled, status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, 'unknown')`,
           Number(body.router_id),
           body.name,
           body.interface || '',
@@ -498,7 +500,8 @@ const server = http.createServer(async (req, res) => {
           body.model || '',
           body.mac || '',
           body.ip || '',
-          body.ssid || ''
+          body.ssid || '',
+          Math.max(0, Number(body.monthly_fee) || 0)
         );
         return send(res, 201, db.get('SELECT * FROM aps WHERE id = ?', Number(r.lastInsertRowid)));
       } catch (err) {
@@ -513,7 +516,7 @@ const server = http.createServer(async (req, res) => {
       if (!row) return send(res, 404, { error: 'AP not found' });
       const body = await readJson(req);
       db.run(
-        'UPDATE aps SET name = ?, interface = ?, location = ?, model = ?, mac = ?, ip = ?, ssid = ?, notes = ?, enabled = ? WHERE id = ?',
+        'UPDATE aps SET name = ?, interface = ?, location = ?, model = ?, mac = ?, ip = ?, ssid = ?, notes = ?, enabled = ?, monthly_fee = ? WHERE id = ?',
         body.name ?? row.name,
         body.interface ?? row.interface,
         body.location ?? row.location,
@@ -523,6 +526,7 @@ const server = http.createServer(async (req, res) => {
         body.ssid ?? row.ssid,
         body.notes ?? row.notes,
         body.enabled === undefined ? row.enabled : body.enabled ? 1 : 0,
+        body.monthly_fee === undefined ? row.monthly_fee : Math.max(0, Number(body.monthly_fee) || 0),
         id
       );
       return send(res, 200, db.get('SELECT * FROM aps WHERE id = ?', id));
@@ -531,6 +535,26 @@ const server = http.createServer(async (req, res) => {
     if (apMatch && method === 'DELETE') {
       db.run('DELETE FROM aps WHERE id = ?', Number(apMatch[1]));
       return send(res, 200, { ok: true });
+    }
+
+    // ---------- MikroTik ARP list ----------
+    if (pathname === '/api/arp' && method === 'GET') {
+      const routerId = url.searchParams.get('router_id');
+      const q = (url.searchParams.get('q') || '').toLowerCase().trim();
+      let rows = db.all(
+        `SELECT a.*, r.name AS router_name, r.status AS router_status, r.last_sync,
+                COALESCE(NULLIF(a.hostname, ''),
+                  (SELECT d.hostname FROM devices d WHERE d.router_id = a.router_id
+                   AND (d.mac = a.mac OR d.ip = a.address) ORDER BY d.online DESC LIMIT 1), '') AS resolved_hostname,
+                (SELECT GROUP_CONCAT(DISTINCT h.username) FROM hotspot_users h
+                 WHERE h.router_id = a.router_id AND (h.mac = a.mac OR h.address = a.address)) AS hotspot_username
+         FROM arp_entries a JOIN routers r ON r.id = a.router_id
+         ORDER BY r.name, a.address`
+      );
+      if (routerId) rows = rows.filter((r) => String(r.router_id) === String(routerId));
+      if (q) rows = rows.filter((r) => `${r.address} ${r.mac} ${r.interface} ${r.vrf} ${r.resolved_hostname} ${r.status} ${r.router_name} ${r.hotspot_username}`.toLowerCase().includes(q));
+      rows.sort((a, b) => a.router_name.localeCompare(b.router_name) || a.address.localeCompare(b.address, undefined, { numeric: true }));
+      return send(res, 200, rows);
     }
 
     // ---------- DHCP clients / devices ----------
@@ -547,19 +571,19 @@ const server = http.createServer(async (req, res) => {
         `SELECT d.*, r.name AS router_name, r.location AS router_location,
                 a.name AS ap_name, a.interface AS ap_interface, a.location AS ap_location, la.name AS linked_ap_name,
                 (SELECT GROUP_CONCAT(DISTINCT hu.username) FROM hotspot_users hu
-                 WHERE hu.router_id = d.router_id AND hu.mac = d.mac) AS hotspot_username
+                 WHERE hu.router_id = d.router_id AND (hu.mac = d.mac OR hu.address = d.ip)) AS hotspot_username
          FROM devices d
          LEFT JOIN routers r ON r.id = d.router_id
          LEFT JOIN aps a ON a.id = d.ap_id
           LEFT JOIN aps la ON la.id = d.linked_ap_id`
       );
       if (routerId) rows = rows.filter((r) => String(r.router_id) === routerId);
-      if (apId) rows = rows.filter((r) => String(r.ap_id) === apId);
+      if (apId) rows = rows.filter((r) => String(r.ap_id) === apId || String(r.linked_ap_id) === apId);
       if (type !== 'all') rows = rows.filter((r) => r.lease_type === type);
       if (onlineOnly) rows = rows.filter((r) => r.online === 1);
       if (q) {
         rows = rows.filter((r) =>
-          `${r.ip} ${r.mac} ${r.hostname} ${r.comment} ${r.label} ${r.device_type} ${r.vendor} ${r.ap_name} ${r.router_name} ${r.hotspot_username}`
+          `${r.ip} ${r.mac} ${r.hostname} ${r.comment} ${r.label} ${r.device_type} ${r.vendor} ${r.ap_name} ${r.router_name} ${r.hotspot_username} ${r.phone} ${r.dhcp_client_id} ${r.dhcp_server}`
             .toLowerCase()
             .includes(q)
         );
@@ -572,8 +596,11 @@ const server = http.createServer(async (req, res) => {
     if (clientMatch && method === 'GET') {
       const mac = clientMatch[1].toUpperCase().replace(/-/g, ':');
       const device = db.get(
-        `SELECT d.*, r.name AS router_name, a.name AS ap_name FROM devices d
-         LEFT JOIN routers r ON r.id = d.router_id LEFT JOIN aps a ON a.id = d.ap_id WHERE d.mac = ?`,
+        `SELECT d.*, r.name AS router_name, a.name AS ap_name,
+                (SELECT GROUP_CONCAT(DISTINCT hu.username) FROM hotspot_users hu
+                 WHERE hu.router_id = d.router_id AND (hu.mac = d.mac OR hu.address = d.ip)) AS hotspot_username
+         FROM devices d LEFT JOIN routers r ON r.id = d.router_id LEFT JOIN aps a ON a.id = d.ap_id
+         WHERE d.mac = ?`,
         mac
       );
       if (!device) return send(res, 404, { error: 'Device not found' });
@@ -595,7 +622,8 @@ const server = http.createServer(async (req, res) => {
       if (!row) return send(res, 404, { error: 'Device not found' });
       const label = body.label === undefined ? row.label : (body.label || '');
       const linked = body.linked_ap_id === undefined ? row.linked_ap_id : (body.linked_ap_id ? Number(body.linked_ap_id) : null);
-      db.run('UPDATE devices SET label = ?, linked_ap_id = ? WHERE mac = ?', label, linked, mac);
+      const phone = body.phone === undefined ? row.phone : String(body.phone || '').trim();
+      db.run('UPDATE devices SET label = ?, linked_ap_id = ?, phone = ? WHERE mac = ?', label, linked, phone, mac);
       return send(res, 200, db.get('SELECT * FROM devices WHERE mac = ?', mac));
     }
 
@@ -739,16 +767,24 @@ const server = http.createServer(async (req, res) => {
     // ---------- CSV export ----------
     if (pathname === '/api/export/clients.csv' && method === 'GET') {
       const rows = db.all(
-        `SELECT d.ip, d.mac, d.hostname, d.device_type, d.os, d.vendor, d.lease_type, d.comment,
-                r.name AS router, a.name AS ap, d.online, d.first_seen, d.last_seen, d.sessions
+        `SELECT d.ip, d.mac, d.hostname, d.dhcp_client_id, d.dhcp_server, d.dhcp_routes,
+                d.dhcp_active_address, d.dhcp_active_mac, d.dhcp_active_hostname,
+                d.dhcp_active_class_id, d.dhcp_bridge, d.dhcp_expires_after, d.dhcp_status,
+                d.phone, d.device_type, d.os, d.vendor, d.lease_type, d.comment,
+                r.name AS router, COALESCE(la.name, a.name) AS ap, d.online, d.first_seen, d.last_seen, d.sessions,
+                (SELECT GROUP_CONCAT(DISTINCT hu.username) FROM hotspot_users hu
+                 WHERE hu.router_id = d.router_id AND (hu.mac = d.mac OR hu.address = d.ip)) AS hotspot_username
          FROM devices d LEFT JOIN routers r ON r.id = d.router_id LEFT JOIN aps a ON a.id = d.ap_id
+         LEFT JOIN aps la ON la.id = d.linked_ap_id
          ORDER BY r.name, a.name, d.ip`
       );
-      const header = 'IP,MAC,Device Name,Device Type,OS,Vendor,Type,Comment,Router,Access Point,Online,First Seen,Last Seen,Sessions';
+      const header = 'Address,MAC,Client ID,Server,Routes,Active Address,Active MAC,Active Host Name,Active Class ID,Bridge Port,Hotspot Username,Phone Number,Router,Access Point,Lease Type,DHCP Status,Expires After,Device Name,Device Type,OS,Vendor,Comment,Online,First Seen,Last Seen,Sessions';
       const csv = [header]
         .concat(rows.map((r) => [
-          r.ip, r.mac, r.hostname, r.device_type, r.os, r.vendor, r.lease_type,
-          (r.comment || '').replace(/,/g, ' '), r.router, r.ap, r.online ? 'yes' : 'no',
+          r.ip, r.mac, r.dhcp_client_id, r.dhcp_server, r.dhcp_routes, r.dhcp_active_address,
+          r.dhcp_active_mac, r.dhcp_active_hostname, r.dhcp_active_class_id, r.dhcp_bridge,
+          r.hotspot_username, r.phone, r.router, r.ap, r.lease_type, r.dhcp_status, r.dhcp_expires_after,
+          r.hostname, r.device_type, r.os, r.vendor, (r.comment || '').replace(/,/g, ' '), r.online ? 'yes' : 'no',
           r.first_seen, r.last_seen, r.sessions
         ].join(',')))
         .join('\n');
