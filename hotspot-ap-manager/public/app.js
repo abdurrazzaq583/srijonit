@@ -841,6 +841,17 @@ const App = (() => {
     $('loginView').classList.remove('hidden');
   }
 
+  function applyTheme(theme) {
+    const t = theme === 'light' ? 'light' : 'dark';
+    if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+    else document.documentElement.removeAttribute('data-theme');
+    localStorage.setItem('hs_theme', t);
+    const icon = t === 'light' ? 'i-sun' : 'i-moon';
+    const btn = document.getElementById('themeToggleBtn');
+    if (btn) btn.innerHTML = `<svg><use href="#${icon}"/></svg>`;
+    if (btn) btn.title = t === 'light' ? 'Switch to dark mode' : 'Switch to light mode';
+  }
+
   async function boot() {
     try {
       const me = await api('/api/me');
@@ -894,6 +905,10 @@ const App = (() => {
 
     $('menuBtn').addEventListener('click', () => $('sidebar').classList.toggle('open'));
     $('syncAllBtn').addEventListener('click', syncAll);
+    $('themeToggleBtn').addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+      applyTheme(cur === 'light' ? 'dark' : 'light');
+    });
     $('logoutBtn').addEventListener('click', async () => {
       await api('/api/logout', { method: 'POST' });
       location.reload();
@@ -1113,6 +1128,7 @@ const App = (() => {
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    applyTheme(localStorage.getItem('hs_theme') || 'dark');
     bind();
     boot();
   });
