@@ -237,7 +237,14 @@ function applySnapshot(router, snap) {
   db.run('DELETE FROM hotspot_users WHERE router_id = ?', router.id);
   const afterKeys = new Set();
   for (const u of snap.activeUsers || []) {
-    const apId = apMap.get(u.interface) || null;
+    let apId = apMap.get(u.interface) || null;
+    if (!apId && u.mac) {
+      const dev = db.get('SELECT ap_id FROM devices WHERE mac = ? AND router_id = ?', u.mac, router.id);
+      if (dev && dev.ap_id) apId = dev.ap_id;
+    }
+    if (!apId && apMap.size === 1) {
+      apId = [...apMap.values()][0];
+    }
     db.run(
       `INSERT INTO hotspot_users (router_id, ap_id, username, mac, address, uptime, bytes_in, bytes_out, login_by, started_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
