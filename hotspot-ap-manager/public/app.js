@@ -1,0 +1,1113 @@
+'use strict';
+/* Hotspot Command Center — single page app (vanilla JS, no build step) */
+
+const App = (() => {
+  const state = {
+    page: 'dashboard',
+    user: null,
+    routers: [],
+    aps: [],
+    clients: [],
+    active: [],
+    packages: [],
+    settings: null,
+    clientFilter: { tab: 'all', q: '', router: '' },
+    apQuery: '',
+    trackQuery: '',
+    eventType: '',
+    editingRouter: null,
+    editingAp: null,
+    editingPkg: null,
+    confirmAction: null,
+    lastSync: null
+  };
+
+  // ------------------------------------------------------------- utilities
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) =>
+    String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function parseTs(value) {
+    if (!value) return null;
+    const s = String(value);
+    if (/^\d{4}-\d{2}-\d{2}T/.test(s)) return Date.parse(s);
+    return Date.parse(s.replace(' ', 'T') + 'Z');
+  }
+
+  function ago(value) {
+    const t = parseTs(value);
+    if (!t) return '—';
+    const diff = Date.now() - t;
+    if (diff < 0) return 'just now';
+    const s = Math.floor(diff / 1000);
+    if (s < 60) return `${s}s ago`;
+    const m = Math.floor(s / 60);
+    if (m < 60) return `${m}m ago`;
+    const h = Math.floor(m / 60);
+    if (h < 24) return `${h}h ${m % 60}m ago`;
+    const d = Math.floor(h / 24);
+    return `${d}d ${h % 24}h ago`;
+  }
+
+  function fmtBytes(n) {
+    n = Number(n) || 0;
+    if (n < 1024) return `${n} B`;
+    const units = ['KB', 'MB', 'GB', 'TB'];
+    let i = -1;
+    do {
+      n /= 1024;
+      i += 1;
+    } while (n >= 1024 && i < units.length - 1);
+    return `${n.toFixed(n >= 100 ? 0 : 1)} ${units[i]}`;
+  }
+
+  function fmtNum(n) {
+    return Number(n || 0).toLocaleString();
+  }
+
+  function statusBadge(status) {
+    const s = String(status || 'unknown').toLowerCase();
+    const label = s === 'online' ? 'Online' : s === 'offline' ? 'Offline' : s === 'disabled' ? 'Disabled' : 'Unknown';
+    return `<span class="badge ${s}"><span class="dot ${s}"></span>${label}</span>`;
+  }
+
+  function toast(message, kind = 'ok') {
+    const div = document.createElement('div');
+    div.className = `toast ${kind}`;
+    div.textContent = message;
+    $('toasts').appendChild(div);
+    setTimeout(() => div.remove(), 4200);
+  }
+
+  async function api(path, options = {}) {
+    const res = await fetch(path, {
+      headers: { 'Content-Type': 'application/json' },
+      ...options,
+      body: options.body ? JSON.stringify(options.body) : undefined
+    });
+    if (res.status === 401) {
+      showLogin();
+      throw new Error('Not authenticated');
+    }
+    const text = await res.text();
+    let data = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      data = text;
+    }
+    if (!res.ok) throw new Error((data && data.error) || `Request failed (${res.status})`);
+    return data;
+  }
+
+  // ------------------------------------------------------------ navigation
+
+  const PAGE_META = {
+    dashboard: ['Dashboard', 'Network overview — routers, access points and live clients'],
+    aps: ['Access Points', 'Every AP under every MikroTik, with online/offline state and client counts'],
+    clients: ['DHCP Clients', 'Lease table pulled from MikroTik DHCP — bound, static and dynamic clients'],
+    active: ['Active Users', 'Hotspot logins currently online, with traffic counters'],
+    tracking: ['Device Tracking', 'Full history: which device used which AP, and when'],
+    billing: ['Billing & Portal', 'Packages, automatic portal offers and activations'],
+    events: ['Events', 'Connect / disconnect / AP status timeline'],
+    settings: ['Settings', 'Branding, portal rules, credentials and system info']
+  };
+
+  function navigate(page, opts = {}) {
+    if (opts.clientFilter) Object.assign(state.clientFilter, opts.clientFilter);
+    state.page = page;
+    document.querySelectorAll('.nav-item').forEach((n) => n.classList.toggle('active', n.dataset.page === page));
+    document.querySelectorAll('.content > section').forEach((s) => s.classList.add('hidden'));
+    const section = $(`page-${page}`);
+    if (section) section.classList.remove('hidden');
+    const [title, sub] = PAGE_META[page] || ['', ''];
+    $('pageTitle').textContent = title;
+    $('pageSub').textContent = sub;
+    $('sidebar').classList.remove('open');
+    if (page === 'dashboard') loadDashboard();
+    if (page === 'aps') loadAps();
+    if (page === 'clients') loadClients();
+    if (page === 'active') loadActive();
+    if (page === 'tracking') loadTracking();
+    if (page === 'billing') loadBilling();
+    if (page === 'events') loadEvents();
+    if (page === 'settings') loadSettings();
+  }
+
+  // -------------------------------------------------------------- dashboard
+
+  async function loadDashboard() {
+    const data = await api('/api/overview');
+    state.routers = data.routers;
+    renderStats(data.totals);
+    renderRouterCards(data.routers);
+    renderTopAps(data.topAps);
+    renderEvents(data.events, $('recentEvents'));
+    $('eventChip').textContent = `${data.totals.devices_online} devices online`;
+    $('navAps').textContent = data.totals.aps;
+    $('navClients').textContent = data.totals.devices;
+    $('navActive').textContent = data.totals.hotspot_users;
+    state.lastSync = data.serverTime;
+  }
+
+  function renderStats(t) {
+    const cards = [
+      { label: 'MikroTik routers', value: t.routers, foot: `${t.routers_online} online · ${t.routers_offline} offline`, color: 'var(--accent)', icon: 'i-ap' },
+      { label: 'Access points', value: t.aps, foot: `${t.aps_online} online · ${t.aps_offline} offline`, color: 'var(--violet)', icon: 'i-wifi' },
+      { label: 'Devices online', value: t.devices_online, foot: `${t.devices} tracked in total`, color: 'var(--green)', icon: 'i-device' },
+      { label: 'Hotspot users', value: t.hotspot_users, foot: 'active logins right now', color: 'var(--amber)', icon: 'i-users' },
+      { label: 'APs offline', value: t.aps_offline, foot: t.aps_offline ? 'needs attention' : 'all healthy', color: 'var(--red)', icon: 'i-bell' },
+      { label: 'Routers offline', value: t.routers_offline, foot: t.routers_offline ? 'check power / link' : 'all reachable', color: 'var(--accent-2)', icon: 'i-bolt' }
+    ];
+    $('statCards').innerHTML = cards
+      .map(
+        (c) => `<div class="card stat">
+          <div class="stat-ico" style="color:${c.color}"><svg><use href="#${c.icon}"/></svg></div>
+          <div class="stat-label">${c.label}</div>
+          <div class="stat-value" style="color:${c.color}">${fmtNum(c.value)}</div>
+          <div class="stat-foot">${esc(c.foot)}</div>
+        </div>`
+      )
+      .join('');
+  }
+
+  function renderRouterCards(routers) {
+    if (!routers.length) {
+      $('routerCards').innerHTML = `<div class="card empty"><strong>No routers yet</strong>Add your first MikroTik to start syncing DHCP leases.</div>`;
+      return;
+    }
+    $('routerCards').innerHTML = routers
+      .map(
+        (r) => `<div class="card router-card">
+        <div class="rc-head">
+          <span class="dot ${r.status}"></span>
+          <div style="min-width:0">
+            <div class="rc-name truncate">${esc(r.name)}</div>
+            <div class="rc-loc">${esc(r.location || 'No location')}</div>
+          </div>
+          <div style="margin-left:auto">${statusBadge(r.status)}</div>
+        </div>
+        <div class="rc-metrics">
+          <div class="rc-metric"><div class="k">APs</div><div class="v">${r.ap_online}/${r.ap_total}</div></div>
+          <div class="rc-metric"><div class="k">Clients</div><div class="v">${r.clients_online}</div></div>
+          <div class="rc-metric"><div class="k">Hotspot</div><div class="v">${r.hotspot_users}</div></div>
+        </div>
+        <div class="small dim">
+          <span class="mono">${esc(r.host)}:${esc(r.api_port)}</span>
+          ${r.sys_version ? ` · RouterOS ${esc(r.sys_version)}` : ''}
+          ${r.uptime ? ` · up ${esc(r.uptime)}` : ''}
+        </div>
+        ${r.last_error ? `<div class="small" style="color:var(--red)">${esc(r.last_error)}</div>` : ''}
+        <div class="rc-actions">
+          <button class="btn btn-sm" onclick="App.syncRouter(${r.id})"><svg><use href="#i-refresh"/></svg> Sync</button>
+          <button class="btn btn-sm" onclick="App.viewRouterClients(${r.id})"><svg><use href="#i-eye"/></svg> Clients</button>
+          <button class="btn btn-sm" onclick="App.openRouterForm(${r.id})"><svg><use href="#i-edit"/></svg> Edit</button>
+          <button class="btn btn-sm btn-danger" onclick="App.deleteRouter(${r.id})"><svg><use href="#i-trash"/></svg></button>
+        </div>
+      </div>`
+      )
+      .join('');
+  }
+
+  function renderTopAps(aps) {
+    if (!aps.length) {
+      $('topAps').innerHTML = `<div class="empty">No access points reported yet.</div>`;
+      return;
+    }
+    const max = Math.max(...aps.map((a) => a.clients || 0), 1);
+    $('topAps').innerHTML = aps
+      .map(
+        (a) => `<div style="padding:8px 0">
+          <div class="flex items-center gap-2">
+            <span class="dot online"></span>
+            <div style="font-weight:600;font-size:12.5px" class="truncate">${esc(a.name)}</div>
+            <div class="dim small truncate" style="margin-left:auto">${esc(a.router_name)}</div>
+            <div class="mono" style="font-size:12px;min-width:34px;text-align:right">${a.clients}</div>
+          </div>
+          <div class="progress" style="margin-top:6px"><i style="width:${Math.round((a.clients / max) * 100)}%"></i></div>
+        </div>`
+      )
+      .join('');
+  }
+
+  const EVENT_ICON = {
+    'device-new': ['violet', 'New device'],
+    'device-online': ['green', 'Connected'],
+    'device-offline': ['red', 'Disconnected'],
+    'router-offline': ['red', 'Router offline'],
+    'ap-offline': ['amber', 'AP offline'],
+    'ap-online': ['green', 'AP online'],
+    login: ['green', 'Hotspot login'],
+    logout: ['amber', 'Hotspot logout']
+  };
+
+  function renderEvents(events, container) {
+    if (!container) return;
+    if (!events.length) {
+      container.innerHTML = `<div class="empty">No events yet.</div>`;
+      return;
+    }
+    container.innerHTML = events
+      .map((e) => {
+        const [color, label] = EVENT_ICON[e.type] || ['', e.type];
+        return `<div class="tl-item">
+          <span class="tl-dot ${color}"></span>
+          <div class="tl-body">
+            <div class="tl-title">${esc(e.message || label)}</div>
+            <div class="tl-meta">${esc(label)} · ${esc(e.router_name || '')}${e.ap_name ? ' · ' + esc(e.ap_name) : ''} · ${ago(e.ts)}</div>
+          </div>
+        </div>`;
+      })
+      .join('');
+  }
+
+  // ------------------------------------------------------------------ APs
+
+  async function loadAps() {
+    const rows = await api('/api/aps');
+    state.aps = rows;
+    const q = state.apQuery.toLowerCase();
+    const filtered = q
+      ? rows.filter((a) => `${a.name} ${a.location} ${a.router_name} ${a.interface} ${a.mac}`.toLowerCase().includes(q))
+      : rows;
+    $('apTable').innerHTML = filtered.length
+      ? filtered
+          .map(
+            (a) => `<tr>
+        <td><div style="font-weight:600">${esc(a.name)}</div><div class="small dim mono">${esc(a.mac || '—')}</div></td>
+        <td>${esc(a.router_name)}</td>
+        <td>${esc(a.location || a.router_location || '—')}</td>
+        <td class="mono small">${esc(a.interface || '—')}</td>
+        <td class="small">${esc(a.model || '—')}</td>
+        <td class="right"><span class="badge dynamic">${a.clients}</span></td>
+        <td>${statusBadge(a.status)}</td>
+        <td class="small muted">${a.last_seen ? ago(a.last_seen) : '—'}</td>
+        <td class="right nowrap">
+          <button class="btn btn-sm" onclick="App.viewApClients(${a.id})"><svg><use href="#i-eye"/></svg></button>
+          <button class="btn btn-sm" onclick="App.openApForm(${a.id})"><svg><use href="#i-edit"/></svg></button>
+          <button class="btn btn-sm btn-danger" onclick="App.deleteAp(${a.id})"><svg><use href="#i-trash"/></svg></button>
+        </td>
+      </tr>`
+          )
+          .join('')
+      : `<tr><td colspan="9" class="empty">No access points match.</td></tr>`;
+  }
+
+  // --------------------------------------------------------------- clients
+
+  async function loadClients() {
+    const f = state.clientFilter;
+    const params = new URLSearchParams();
+    if (f.router) params.set('router_id', f.router);
+    if (f.q) params.set('q', f.q);
+    if (f.tab === 'static' || f.tab === 'dynamic') params.set('type', f.tab);
+    if (f.tab === 'bound') params.set('online', '1');
+    const data = await api(`/api/clients?${params.toString()}`);
+    state.clients = data.rows;
+    renderClients(data);
+  }
+
+  function renderClients(data) {
+    $('clientCount').textContent = `${data.rows.length} of ${data.total} leases shown`;
+    const routerFilter = $('clientRouterFilter');
+    if (routerFilter.options.length <= 1 && state.routers.length) {
+      routerFilter.innerHTML =
+        '<option value="">All routers</option>' +
+        state.routers.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
+      routerFilter.value = state.clientFilter.router;
+    }
+    if (!data.rows.length) {
+      $('clientTable').innerHTML = `<tr><td colspan="12" class="empty">No DHCP clients match this filter.</td></tr>`;
+      return;
+    }
+    $('clientTable').innerHTML = data.rows
+      .map((c) => {
+        const leaseState = c.online ? 'bound' : 'waiting';
+        return `<tr style="cursor:pointer" onclick="App.openDevice('${esc(c.mac)}')">
+        <td class="mono">${esc(c.ip || '—')}</td>
+        <td class="mono">${esc(c.mac)}</td>
+        <td><div style="font-weight:600">${esc(c.hostname || c.label || '—')}</div>${c.label && c.hostname ? `<div class="small dim">${esc(c.label)}</div>` : ''}</td>
+        <td class="mono small dim">${esc(c.device_version || '—')}</td>
+        <td class="small"><span class="chip">${esc(c.device_type || 'Unknown')}</span></td>
+        <td class="mono small">${esc(c.router_name || '—')}</td>
+        <td class="mono small">${esc(c.ap_name || '—')}</td>
+        <td><span class="badge ${c.lease_type === 'static' ? 'static' : 'dynamic'}">${c.lease_type === 'static' ? 'Static' : 'Dynamic'}</span></td>
+        <td><span class="badge ${leaseState}">${leaseState}</span></td>
+        <td class="small muted nowrap">${c.last_seen ? ago(c.last_seen) : '—'}</td>
+        <td class="small truncate" style="max-width:160px">${esc(c.comment || '')}</td>
+        <td class="right"><button class="btn btn-sm btn-ghost"><svg><use href="#i-eye"/></svg></button></td>
+      </tr>`;
+      })
+      .join('');
+  }
+
+  // ---------------------------------------------------------- active users
+
+  async function loadActive() {
+    const rows = await api('/api/active');
+    state.active = rows;
+    const down = rows.reduce((a, r) => a + Number(r.bytes_out || 0), 0);
+    const up = rows.reduce((a, r) => a + Number(r.bytes_in || 0), 0);
+    const routers = new Set(rows.map((r) => r.router_id)).size;
+    const aps = new Set(rows.map((r) => r.ap_id)).size;
+    $('activeStats').innerHTML = [
+      ['Active logins', rows.length, 'var(--green)'],
+      ['Downloaded', fmtBytes(down), 'var(--accent)'],
+      ['Uploaded', fmtBytes(up), 'var(--violet)'],
+      ['Spread over', `${aps} APs / ${routers} routers`, 'var(--amber)']
+    ]
+      .map(
+        ([label, value, color]) => `<div class="card stat"><div class="stat-label">${label}</div><div class="stat-value" style="color:${color};font-size:${String(value).length > 10 ? '17px' : '24px'}">${esc(value)}</div></div>`
+      )
+      .join('');
+
+    $('activeTable').innerHTML = rows.length
+      ? rows
+          .map(
+            (u) => `<tr>
+          <td style="font-weight:600">${esc(u.username || '—')}</td>
+          <td class="mono">${esc(u.address || '—')}</td>
+          <td class="mono small">${esc(u.mac || '—')}</td>
+          <td>${esc(u.ap_name || '—')}</td>
+          <td class="small">${esc(u.router_name || '—')}</td>
+          <td class="mono small">${esc(u.uptime || '—')}</td>
+          <td class="right mono small">${fmtBytes(u.bytes_out)}</td>
+          <td class="right mono small">${fmtBytes(u.bytes_in)}</td>
+          <td class="small"><span class="chip">${esc(u.login_by || '—')}</span></td>
+        </tr>`
+          )
+          .join('')
+      : `<tr><td colspan="9" class="empty">No active hotspot logins right now.</td></tr>`;
+  }
+
+  // ------------------------------------------------------------- tracking
+
+  async function loadTracking() {
+    const data = await api('/api/clients?limit=2000');
+    const q = state.trackQuery.toLowerCase();
+    let rows = data.rows;
+    if (q) rows = rows.filter((r) => `${r.mac} ${r.ip} ${r.hostname} ${r.vendor} ${r.device_type} ${r.ap_name}`.toLowerCase().includes(q));
+    const online = rows.filter((r) => r.online).length;
+    const totalSessions = rows.reduce((a, r) => a + Number(r.sessions || 0), 0);
+    const vendors = new Set(rows.map((r) => r.vendor).filter(Boolean)).size;
+    $('trackStats').innerHTML = [
+      ['Tracked devices', fmtNum(rows.length), 'var(--accent)'],
+      ['Online now', fmtNum(online), 'var(--green)'],
+      ['Recorded sessions', fmtNum(totalSessions), 'var(--violet)'],
+      ['Vendors seen', fmtNum(vendors), 'var(--amber)']
+    ]
+      .map(([l, v, c]) => `<div class="card stat"><div class="stat-label">${l}</div><div class="stat-value" style="color:${c}">${v}</div></div>`)
+      .join('');
+
+    $('trackTable').innerHTML = rows.length
+      ? rows
+          .map(
+            (d) => `<tr style="cursor:pointer" onclick="App.openDevice('${esc(d.mac)}')">
+          <td><div style="font-weight:600">${esc(d.hostname || d.label || '—')}</div><div class="small dim mono">${esc(d.ip || '')}</div></td>
+          <td class="mono small">${esc(d.mac)}</td>
+          <td class="small"><span class="chip">${esc(d.device_type || 'Unknown')}</span></td>
+          <td class="small">${esc(d.vendor || '—')}</td>
+          <td class="small">${esc(d.ap_name || '—')}</td>
+          <td class="right mono">${d.sessions}</td>
+          <td class="small muted">${d.first_seen ? ago(d.first_seen) : '—'}</td>
+          <td class="small muted">${d.last_seen ? ago(d.last_seen) : '—'}</td>
+          <td>${d.online ? statusBadge('online') : statusBadge('offline')}</td>
+        </tr>`
+          )
+          .join('')
+      : `<tr><td colspan="9" class="empty">No devices tracked yet.</td></tr>`;
+  }
+
+  // -------------------------------------------------------------- billing
+
+  async function loadBilling() {
+    const [packages, orders, portal] = await Promise.all([
+      api('/api/packages'),
+      api('/api/orders'),
+      api('/api/portal/config')
+    ]);
+    state.packages = packages;
+    state.portal = portal;
+
+    $('pkgGrid').innerHTML = packages.length
+      ? packages
+          .map(
+            (p) => `<div class="card pkg" style="background:rgba(255,255,255,0.02)">
+          ${p.popular ? '<span class="ribbon">Popular</span>' : ''}
+          <div>
+            <div style="font-weight:700">${esc(p.name)}</div>
+            <div class="small dim">${esc(p.description || '')}</div>
+          </div>
+          <div class="price">৳${fmtNum(p.price)} <small>/ ${esc(p.duration)}</small></div>
+          <div class="flex gap-2" style="flex-wrap:wrap">
+            <span class="chip">${esc(p.speed || '—')}</span>
+            <span class="chip">${p.devices} device${p.devices > 1 ? 's' : ''}</span>
+            <span class="badge ${p.status === 'active' ? 'online' : 'offline'}">${esc(p.status)}</span>
+          </div>
+          <div class="flex gap-2">
+            <button class="btn btn-sm" onclick="App.openPkgForm(${p.id})"><svg><use href="#i-edit"/></svg> Edit</button>
+            <button class="btn btn-sm btn-danger" onclick="App.deletePkg(${p.id})"><svg><use href="#i-trash"/></svg></button>
+          </div>
+        </div>`
+          )
+          .join('')
+      : `<div class="empty">No packages yet.</div>`;
+
+    $('orderTable').innerHTML = orders.length
+      ? orders
+          .map(
+            (o) => `<tr>
+          <td><div style="font-weight:600">${esc(o.hostname || o.mac)}</div><div class="small dim mono">${esc(o.mac)}</div></td>
+          <td>${esc(o.package_name || '—')}</td>
+          <td class="right mono">৳${fmtNum(o.price)}</td>
+          <td class="small muted">${o.created_at ? ago(o.created_at) : '—'}</td>
+          <td class="small muted">${o.expires_at ? new Date(parseTs(o.expires_at)).toLocaleString() : '—'}</td>
+          <td><span class="badge ${parseTs(o.expires_at) > Date.now() ? 'online' : 'offline'}">${parseTs(o.expires_at) > Date.now() ? 'active' : 'expired'}</span></td>
+        </tr>`
+          )
+          .join('')
+      : `<tr><td colspan="6" class="empty">No activations yet.</td></tr>`;
+
+    renderPortalPreview();
+    refreshOffer();
+  }
+
+  function renderPortalPreview() {
+    const p = state.portal || {};
+    const pkgs = state.packages.slice(0, 4);
+    $('portalPreview').innerHTML = `
+      <div class="pp-head">
+        <div class="flex items-center gap-2">
+          <div class="brand-mark" style="width:32px;height:32px;font-size:13px">${esc((p.brand || 'HS').slice(0, 2).toUpperCase())}</div>
+          <div>
+            <div style="font-weight:700">${esc(p.brand || 'Hotspot Portal')}</div>
+            <div class="small dim">${esc(p.headline || 'Choose a package to get online')}</div>
+          </div>
+        </div>
+      </div>
+      <div class="pp-body">
+        ${pkgs
+          .map(
+            (k) => `<div class="pp-plan ${k.popular ? 'best' : ''}">
+              <div>
+                <div style="font-weight:700;font-size:12.5px">${esc(k.name)}</div>
+                <div class="small dim">${esc(k.speed)} · ${esc(k.duration)}</div>
+              </div>
+              <div style="margin-left:auto;font-weight:800">৳${fmtNum(k.price)}</div>
+            </div>`
+          )
+          .join('')}
+        <div class="small dim" style="text-align:center">${p.enabled ? 'Auto-offer enabled' : 'Auto-offer disabled'}</div>
+      </div>`;
+  }
+
+  async function refreshOffer() {
+    const mac = ($('offerMac') && $('offerMac').value.trim()) || '';
+    const box = $('offerResult');
+    if (!box) return;
+    if (!mac) {
+      box.innerHTML = '<span class="dim">Enter a MAC to preview the portal offer.</span>';
+      return;
+    }
+    try {
+      const data = await api(`/api/portal/offer?mac=${encodeURIComponent(mac)}`);
+      const reasonText = {
+        'active-subscription': 'Device already has an active package',
+        'returning-customer': 'Returning customer — same package as last time',
+        'new-device-trial': 'New device — free trial is offered first',
+        'portal-default': 'Portal default package',
+        'most-popular': 'Most popular package',
+        'no-packages': 'No packages configured'
+      }[data.reason] || data.reason;
+      box.innerHTML = data.offer
+        ? `<div class="card" style="background:rgba(34,211,238,0.06);border-color:rgba(34,211,238,0.3);padding:12px">
+            <div style="font-weight:700">${esc(data.offer.name)} — ৳${fmtNum(data.offer.price)}</div>
+            <div class="small dim">${esc(data.offer.speed)} · ${esc(data.offer.duration)}</div>
+            <div class="small" style="margin-top:6px;color:var(--accent)">${esc(reasonText)}</div>
+            ${data.device ? `<div class="small dim" style="margin-top:6px">Device: ${esc(data.device.hostname || 'unknown')} · ${esc(data.device.device_type || '')}</div>` : '<div class="small dim" style="margin-top:6px">Device not seen on the network yet</div>'}
+          </div>`
+        : '<span class="dim">No package available.</span>';
+    } catch (err) {
+      box.innerHTML = `<span style="color:var(--red)">${esc(err.message)}</span>`;
+    }
+  }
+
+  // --------------------------------------------------------------- events
+
+  async function loadEvents() {
+    const rows = await api('/api/events?limit=300');
+    const filtered = state.eventType ? rows.filter((r) => r.type === state.eventType) : rows;
+    renderEvents(filtered, $('eventList'));
+  }
+
+  // ------------------------------------------------------------- settings
+
+  async function loadSettings() {
+    const [s, sys, packages] = await Promise.all([api('/api/settings'), api('/api/system'), api('/api/packages')]);
+    state.settings = s;
+    $('setCompany').value = s.general.company || '';
+    $('setPhone').value = s.general.supportPhone || '';
+    $('setCurrency').value = s.general.currency || 'BDT';
+    $('setInterval').value = s.general.defaultSyncInterval || 5;
+    $('setHeadline').value = s.portal.headline || '';
+    $('setShowTrial').checked = Boolean(s.portal.showTrial);
+    $('setPortalEnabled').checked = Boolean(s.portal.enabled);
+    $('setDefaultPkg').innerHTML =
+      '<option value="">Auto (popular package)</option>' +
+      packages.map((p) => `<option value="${p.id}" ${s.portal.defaultPackageId === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+    $('sysInfo').innerHTML = `
+      <div class="k">Version</div><div class="v">${esc(sys.version)}</div>
+      <div class="k">Node.js</div><div class="v mono">${esc(sys.node)}</div>
+      <div class="k">Database</div><div class="v mono small">${esc(sys.db)}</div>
+      <div class="k">Uptime</div><div class="v">${Math.floor(sys.uptime / 60)} min</div>
+      <div class="k">Routers</div><div class="v">${sys.routers} (${sys.demoRouters} demo)</div>
+      <div class="k">Memory</div><div class="v">${fmtBytes(sys.memory)}</div>`;
+  }
+
+  // --------------------------------------------------------- router modal
+
+  async function openRouterForm(id) {
+    state.editingRouter = id || null;
+    const r = id ? (await api(`/api/routers/${id}`)) : null;
+    $('routerModalTitle').textContent = r ? 'Edit Router' : 'Add MikroTik';
+    $('rf_type').value = r ? r.type : 'both';
+    $('rf_name').value = r ? r.name : '';
+    $('rf_location').value = r ? r.location : '';
+    $('rf_host').value = r ? r.host : '';
+    $('rf_port').value = r ? r.api_port : 8728;
+    $('rf_user').value = r ? r.username : 'admin';
+    $('rf_pass').value = '';
+    $('rf_pass').placeholder = r && r.has_password ? '•••••• (unchanged)' : 'Router password';
+    $('rf_rsecret').value = '';
+    $('rf_rsecret').placeholder = r && r.has_radius_secret ? '•••••• (unchanged)' : 'RADIUS secret';
+    $('rf_rsrv').value = r ? r.radius_server : '';
+    $('rf_rauth').value = r ? `${r.radius_auth_port} / ${r.radius_acct_port}` : '2812 / 2813';
+    $('rf_coa').value = r ? r.coa_port : 4799;
+    $('rf_interval').value = r ? String(r.sync_interval) : '5';
+    $('rf_ssl').checked = Boolean(r && r.api_ssl);
+    $('routerTestResult').innerHTML = '';
+    openModal('routerModal');
+  }
+
+  function routerFormData() {
+    const auth = ($('rf_rauth').value || '2812 / 2813').split('/');
+    return {
+      type: $('rf_type').value,
+      name: $('rf_name').value.trim(),
+      location: $('rf_location').value.trim(),
+      host: $('rf_host').value.trim(),
+      api_port: Number($('rf_port').value) || 8728,
+      api_ssl: $('rf_ssl').checked,
+      username: $('rf_user').value.trim() || 'admin',
+      password: $('rf_pass').value,
+      radius_secret: $('rf_rsecret').value,
+      radius_server: $('rf_rsrv').value.trim(),
+      radius_auth_port: Number((auth[0] || '2812').trim()) || 2812,
+      radius_acct_port: Number((auth[1] || '2813').trim()) || 2813,
+      coa_port: Number($('rf_coa').value) || 4799,
+      sync_interval: Number($('rf_interval').value) || 5
+    };
+  }
+
+  // ------------------------------------------------------------- AP modal
+
+  async function openApForm(id) {
+    state.editingAp = id || null;
+    const routers = state.routers.length ? state.routers : await api('/api/routers');
+    state.routers = routers;
+    $('af_router').innerHTML = routers.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
+    if (id) {
+      const all = await api('/api/aps');
+      const ap = all.find((a) => a.id === id);
+      if (ap) {
+        $('af_router').value = ap.router_id;
+        $('af_name').value = ap.name;
+        $('af_interface').value = ap.interface;
+        $('af_location').value = ap.location;
+        $('af_model').value = ap.model;
+        $('af_mac').value = ap.mac;
+        $('af_ip').value = ap.ip;
+        $('af_ssid').value = ap.ssid;
+      }
+    } else {
+      ['af_name', 'af_interface', 'af_location', 'af_model', 'af_mac', 'af_ip', 'af_ssid'].forEach((k) => ($(k).value = ''));
+    }
+    $('apModalTitle').textContent = id ? 'Edit Access Point' : 'Add Access Point';
+    openModal('apModal');
+  }
+
+  // ---------------------------------------------------------- package modal
+
+  async function openPkgForm(id) {
+    state.editingPkg = id || null;
+    const p = id ? (await api('/api/packages')).find((x) => x.id === id) : null;
+    $('pkgModalTitle').textContent = p ? 'Edit package' : 'New package';
+    $('pf_name').value = p ? p.name : '';
+    $('pf_price').value = p ? p.price : 0;
+    $('pf_duration').value = p ? p.duration : '1 Day';
+    $('pf_speed').value = p ? p.speed : '';
+    $('pf_devices').value = p ? p.devices : 1;
+    $('pf_desc').value = p ? p.description : '';
+    $('pf_popular').checked = Boolean(p && p.popular);
+    openModal('pkgModal');
+  }
+
+  // -------------------------------------------------------------- actions
+
+  async function syncRouter(id) {
+    toast('Syncing router…');
+    try {
+      const res = await api(`/api/routers/${id}/sync`, { method: 'POST' });
+      if (res.ok === false) toast(res.error || 'Sync failed', 'err');
+      else toast(`Synced: ${res.leases} leases, ${res.online} online, ${res.hotspotUsers} hotspot users`);
+      if (state.page === 'dashboard') loadDashboard();
+      if (state.page === 'aps') loadAps();
+      if (state.page === 'clients') loadClients();
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+  }
+
+  async function syncAll() {
+    toast('Syncing all routers…');
+    try {
+      await api('/api/routers', { method: 'GET' });
+      const routers = await api('/api/routers');
+      await Promise.all(routers.filter((r) => r.enabled).map((r) => api(`/api/routers/${r.id}/sync`, { method: 'POST' })));
+      toast('All routers synced');
+      navigate(state.page);
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+  }
+
+  async function deleteRouter(id) {
+    confirmDialog('Delete this router and all of its access points?', async () => {
+      await api(`/api/routers/${id}`, { method: 'DELETE' });
+      toast('Router deleted');
+      loadDashboard();
+    });
+  }
+
+  async function deleteAp(id) {
+    confirmDialog('Delete this access point?', async () => {
+      await api(`/api/aps/${id}`, { method: 'DELETE' });
+      toast('Access point deleted');
+      loadAps();
+    });
+  }
+
+  async function deletePkg(id) {
+    confirmDialog('Delete this package?', async () => {
+      await api(`/api/packages/${id}`, { method: 'DELETE' });
+      toast('Package deleted');
+      loadBilling();
+    });
+  }
+
+  function viewRouterClients(id) {
+    navigate('clients', { clientFilter: { router: String(id), q: '', tab: 'all' } });
+  }
+
+  function viewApClients(id) {
+    const ap = state.aps.find((a) => a.id === id);
+    navigate('clients', { clientFilter: { router: ap ? String(ap.router_id) : '', q: ap ? ap.name : '', tab: 'all' } });
+  }
+
+  // ------------------------------------------------------- device drawer
+
+  async function openDevice(mac) {
+    const data = await api(`/api/clients/${encodeURIComponent(mac)}`);
+    const d = data.device;
+    $('drawerTitle').textContent = d.hostname || d.label || d.mac;
+    $('drawerSub').textContent = `${d.mac} · ${d.device_type || 'Unknown device'}`;
+    const pkgOptions = state.packages.length ? state.packages : await api('/api/packages');
+    state.packages = pkgOptions;
+    $('drawerBody').innerHTML = `
+      <div class="flex items-center gap-2 mb-3">
+        ${d.online ? statusBadge('online') : statusBadge('offline')}
+        <span class="chip">${esc(d.device_type || 'Unknown')}</span>
+        <span class="chip">${esc(d.vendor || 'Unknown vendor')}</span>
+        ${d.os ? `<span class="chip">${esc(d.os)}</span>` : ''}
+      </div>
+      <div class="kv">
+        <div class="k">IP address</div><div class="v mono">${esc(d.ip || '—')}</div>
+        <div class="k">Hostname</div><div class="v">${esc(d.hostname || '—')}</div>
+        <div class="k">Device version</div><div class="v mono small">${esc(d.device_version || '—')}</div>
+        <div class="k">Router</div><div class="v">${esc(d.router_name || '—')}</div>
+        <div class="k">Access point</div><div class="v">${esc(d.ap_name || '—')}</div>
+        <div class="k">Lease type</div><div class="v">${esc(d.lease_type || '—')}</div>
+        <div class="k">Comment</div><div class="v">${esc(d.comment || '—')}</div>
+        <div class="k">First seen</div><div class="v">${d.first_seen ? new Date(parseTs(d.first_seen)).toLocaleString() : '—'}</div>
+        <div class="k">Last seen</div><div class="v">${d.last_seen ? new Date(parseTs(d.last_seen)).toLocaleString() : '—'}</div>
+        <div class="k">Sessions</div><div class="v">${d.sessions}</div>
+      </div>
+
+      <div class="card mt-3" style="background:rgba(255,255,255,0.02)">
+        <div class="small" style="font-weight:700;margin-bottom:8px">Activate a package</div>
+        <div class="flex gap-2">
+          <select id="drawerPkg">${pkgOptions.map((p) => `<option value="${p.id}">${esc(p.name)} — ৳${p.price}</option>`).join('')}</select>
+          <button class="btn btn-primary btn-sm" onclick="App.activatePackage('${esc(d.mac)}')">Activate</button>
+        </div>
+      </div>
+
+      <div class="mt-3">
+        <div class="small" style="font-weight:700;margin-bottom:8px">Connection history</div>
+        <div class="timeline">
+          ${data.sessions
+            .map(
+              (s) => `<div class="tl-item">
+              <span class="tl-dot ${s.ended_at ? '' : 'green'}"></span>
+              <div class="tl-body">
+                <div class="tl-title">${esc(s.ap_name || 'Unknown AP')} · ${esc(s.ip || '')}</div>
+                <div class="tl-meta">${new Date(parseTs(s.started_at)).toLocaleString()} → ${s.ended_at ? new Date(parseTs(s.ended_at)).toLocaleString() : 'still connected'} · ${fmtBytes(s.bytes_out)} down</div>
+              </div>
+            </div>`
+            )
+            .join('') || '<div class="small dim">No sessions recorded.</div>'}
+        </div>
+      </div>
+
+      ${data.orders.length ? `<div class="mt-3"><div class="small" style="font-weight:700;margin-bottom:8px">Packages</div>${data.orders.map((o) => `<div class="small">${esc(o.package_name)} — ${o.expires_at ? 'expires ' + new Date(parseTs(o.expires_at)).toLocaleString() : ''}</div>`).join('')}</div>` : ''}
+
+      <div class="mt-3">
+        <div class="small" style="font-weight:700;margin-bottom:8px">Events</div>
+        <div class="timeline">
+          ${data.events
+            .slice(0, 20)
+            .map((e) => `<div class="tl-item"><span class="tl-dot ${e.type.includes('offline') ? 'red' : 'green'}"></span><div class="tl-body"><div class="tl-title">${esc(e.message)}</div><div class="tl-meta">${ago(e.ts)}</div></div></div>`)
+            .join('') || '<div class="small dim">No events.</div>'}
+        </div>
+      </div>`;
+    $('drawer').classList.add('open');
+    $('drawerBackdrop').classList.add('open');
+  }
+
+  function closeDrawer() {
+    $('drawer').classList.remove('open');
+    $('drawerBackdrop').classList.remove('open');
+  }
+
+  async function activatePackage(mac) {
+    const packageId = Number($('drawerPkg').value);
+    if (!packageId) return toast('Create a package first', 'err');
+    try {
+      await api('/api/orders', { method: 'POST', body: { mac, package_id: packageId } });
+      toast('Package activated');
+      closeDrawer();
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+  }
+
+  // ---------------------------------------------------------------- modal
+
+  function openModal(id) {
+    $(id).classList.add('open');
+  }
+  function closeModal(id) {
+    $(id).classList.remove('open');
+  }
+  function confirmDialog(text, action) {
+    $('confirmText').textContent = text;
+    state.confirmAction = action;
+    openModal('confirmModal');
+  }
+
+  // ----------------------------------------------------------------- auth
+
+  function showLogin() {
+    $('appView').classList.add('hidden');
+    $('loginView').classList.remove('hidden');
+  }
+
+  async function boot() {
+    try {
+      const me = await api('/api/me');
+      state.user = me.user;
+      $('loginView').classList.add('hidden');
+      $('appView').classList.remove('hidden');
+      $('sideUser').textContent = `Signed in as ${me.user}`;
+      await loadDashboard();
+      connectStream();
+    } catch {
+      showLogin();
+    }
+  }
+
+  let refreshTimer = null;
+  function connectStream() {
+    try {
+      const es = new EventSource('/api/stream');
+      es.addEventListener('update', () => {
+        clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(() => {
+          if (state.page === 'dashboard') loadDashboard();
+          if (state.page === 'aps') loadAps();
+          if (state.page === 'active') loadActive();
+        }, 900);
+      });
+    } catch {
+      /* SSE unsupported */
+    }
+  }
+
+  // ----------------------------------------------------------------- bind
+
+  function bind() {
+    document.querySelectorAll('.nav-item').forEach((item) => {
+      item.addEventListener('click', () => navigate(item.dataset.page));
+    });
+
+    document.querySelectorAll('[data-close]').forEach((btn) => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+
+    document.querySelectorAll('.modal-backdrop').forEach((bd) => {
+      bd.addEventListener('click', (e) => {
+        if (e.target === bd) bd.classList.remove('open');
+      });
+    });
+
+    $('drawerClose').addEventListener('click', closeDrawer);
+    $('drawerBackdrop').addEventListener('click', closeDrawer);
+
+    $('menuBtn').addEventListener('click', () => $('sidebar').classList.toggle('open'));
+    $('syncAllBtn').addEventListener('click', syncAll);
+    $('logoutBtn').addEventListener('click', async () => {
+      await api('/api/logout', { method: 'POST' });
+      location.reload();
+    });
+
+    $('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('loginError').textContent = '';
+      try {
+        await api('/api/login', {
+          method: 'POST',
+          body: { username: $('loginUser').value.trim(), password: $('loginPass').value }
+        });
+        boot();
+      } catch (err) {
+        $('loginError').textContent = err.message;
+      }
+    });
+
+    $('globalSearch').addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      navigate('clients', { clientFilter: { q: e.target.value.trim(), tab: 'all', router: '' } });
+      $('clientSearch').value = e.target.value.trim();
+    });
+
+    $('clientTabs').addEventListener('click', (e) => {
+      const tab = e.target.closest('.tab');
+      if (!tab) return;
+      document.querySelectorAll('#clientTabs .tab').forEach((t) => t.classList.toggle('active', t === tab));
+      state.clientFilter.tab = tab.dataset.filter;
+      loadClients();
+    });
+
+    let searchTimer = null;
+    $('clientSearch').addEventListener('input', (e) => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        state.clientFilter.q = e.target.value.trim();
+        loadClients();
+      }, 300);
+    });
+
+    $('clientRouterFilter').addEventListener('change', (e) => {
+      state.clientFilter.router = e.target.value;
+      loadClients();
+    });
+
+    $('clientRefresh').addEventListener('click', loadClients);
+
+    $('apSearch').addEventListener('input', (e) => {
+      state.apQuery = e.target.value;
+      loadAps();
+    });
+
+    $('trackSearch').addEventListener('input', (e) => {
+      state.trackQuery = e.target.value;
+      loadTracking();
+    });
+
+    $('eventTypeFilter').addEventListener('change', (e) => {
+      state.eventType = e.target.value;
+      loadEvents();
+    });
+
+    $('offerBtn').addEventListener('click', refreshOffer);
+    $('offerMac').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') refreshOffer();
+    });
+
+    // router form
+    $('routerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = routerFormData();
+      if (!data.name || !data.host) return toast('Name and host are required', 'err');
+      try {
+        if (state.editingRouter) await api(`/api/routers/${state.editingRouter}`, { method: 'PUT', body: data });
+        else await api('/api/routers', { method: 'POST', body: data });
+        toast(state.editingRouter ? 'Router updated' : 'Router added');
+        closeModal('routerModal');
+        loadDashboard();
+      } catch (err) {
+        toast(err.message, 'err');
+      }
+    });
+
+    $('routerTestBtn').addEventListener('click', async () => {
+      const data = routerFormData();
+      const box = $('routerTestResult');
+      box.innerHTML = '<span class="dim">Testing…</span>';
+      if (!data.host) return (box.innerHTML = '<span style="color:var(--red)">Enter an IP/host first</span>');
+      try {
+        let result;
+        if (state.editingRouter) {
+          result = await api(`/api/routers/${state.editingRouter}/test`, { method: 'POST' });
+        } else {
+          const r = await api('/api/routers', { method: 'POST', body: { ...data, sync_now: false } });
+          state.editingRouter = r.id;
+          result = await api(`/api/routers/${r.id}/test`, { method: 'POST' });
+        }
+        box.innerHTML = result.ok
+          ? `<span style="color:var(--green)">✓ Connected — ${esc(result.identity || 'router')} · RouterOS ${esc(result.version || '?')} · ${result.latency} ms</span>`
+          : `<span style="color:var(--red)">✗ ${esc(result.error || 'Connection failed')}</span>`;
+      } catch (err) {
+        box.innerHTML = `<span style="color:var(--red)">✗ ${esc(err.message)}</span>`;
+      }
+    });
+
+    // ap form
+    $('apForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = {
+        router_id: Number($('af_router').value),
+        name: $('af_name').value.trim(),
+        interface: $('af_interface').value.trim(),
+        location: $('af_location').value.trim(),
+        model: $('af_model').value.trim(),
+        mac: $('af_mac').value.trim(),
+        ip: $('af_ip').value.trim(),
+        ssid: $('af_ssid').value.trim()
+      };
+      if (!body.name) return toast('AP name is required', 'err');
+      try {
+        if (state.editingAp) await api(`/api/aps/${state.editingAp}`, { method: 'PUT', body });
+        else await api('/api/aps', { method: 'POST', body });
+        toast(state.editingAp ? 'Access point updated' : 'Access point added');
+        closeModal('apModal');
+        if (state.page === 'aps') loadAps();
+        if (state.page === 'dashboard') loadDashboard();
+      } catch (err) {
+        toast(err.message, 'err');
+      }
+    });
+
+    // package form
+    $('pkgForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = {
+        name: $('pf_name').value.trim(),
+        price: Number($('pf_price').value) || 0,
+        duration: $('pf_duration').value.trim() || '1 Day',
+        speed: $('pf_speed').value.trim(),
+        devices: Number($('pf_devices').value) || 1,
+        description: $('pf_desc').value.trim(),
+        popular: $('pf_popular').checked
+      };
+      if (!body.name) return toast('Package name is required', 'err');
+      try {
+        if (state.editingPkg) await api(`/api/packages/${state.editingPkg}`, { method: 'PUT', body });
+        else await api('/api/packages', { method: 'POST', body });
+        toast('Package saved');
+        closeModal('pkgModal');
+        loadBilling();
+      } catch (err) {
+        toast(err.message, 'err');
+      }
+    });
+
+    $('confirmYes').addEventListener('click', async () => {
+      const action = state.confirmAction;
+      closeModal('confirmModal');
+      if (action) {
+        try {
+          await action();
+        } catch (err) {
+          toast(err.message, 'err');
+        }
+      }
+    });
+
+    // settings
+    $('saveGeneral').addEventListener('click', async () => {
+      await api('/api/settings', {
+        method: 'PUT',
+        body: { general: { company: $('setCompany').value, supportPhone: $('setPhone').value, currency: $('setCurrency').value, defaultSyncInterval: Number($('setInterval').value) } }
+      });
+      toast('General settings saved');
+    });
+
+    $('savePortal').addEventListener('click', async () => {
+      await api('/api/portal/config', {
+        method: 'PUT',
+        body: {
+          headline: $('setHeadline').value,
+          defaultPackageId: Number($('setDefaultPkg').value) || null,
+          showTrial: $('setShowTrial').checked,
+          enabled: $('setPortalEnabled').checked
+        }
+      });
+      toast('Portal settings saved');
+    });
+
+    $('savePw').addEventListener('click', async () => {
+      try {
+        await api('/api/settings/password', {
+          method: 'POST',
+          body: { current: $('pwCurrent').value, next: $('pwNext').value }
+        });
+        toast('Password updated');
+        $('pwCurrent').value = '';
+        $('pwNext').value = '';
+      } catch (err) {
+        toast(err.message, 'err');
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.modal-backdrop.open').forEach((m) => m.classList.remove('open'));
+        closeDrawer();
+      }
+    });
+
+    if (window.innerWidth <= 980) $('menuBtn').style.display = 'inline-flex';
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    bind();
+    boot();
+  });
+
+  return {
+    openRouterForm,
+    openApForm,
+    openPkgForm,
+    syncRouter,
+    syncAll,
+    deleteRouter,
+    deleteAp,
+    deletePkg,
+    viewRouterClients,
+    viewApClients,
+    openDevice,
+    activatePackage,
+    navigate
+  };
+})();

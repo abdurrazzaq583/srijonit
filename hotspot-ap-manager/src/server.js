@@ -1,0 +1,743 @@
+'use strict';
+/**
+ * HTTP server: JSON API + static SPA + live event stream.
+ * Zero external dependencies (node:http only).
+ */
+
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { URL } = require('node:url');
+
+const { db, DB_PATH } = require('./db');
+const { seed, hashPassword } = require('./seed');
+const { syncRouter, syncAll, startScheduler, onSync, testConnection } = require('./sync');
+
+const PORT = Number(process.env.PORT) || 3000;
+const HOST = process.env.HOST || '0.0.0.0';
+const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+const AUTH_DISABLED = process.env.AUTH_DISABLED === '1';
+
+seed();
+
+// ---------------------------------------------------------------- utilities
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2'
+};
+
+function send(res, status, body, headers = {}) {
+  const data = typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body);
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    ...headers
+  });
+  res.end(data);
+}
+
+function readJson(req) {
+  return new Promise((resolve, reject) => {
+    let raw = '';
+    req.on('data', (chunk) => {
+      raw += chunk;
+      if (raw.length > 1_000_000) {
+        reject(new Error('Payload too large'));
+        req.destroy();
+      }
+    });
+    req.on('end', () => {
+      if (!raw) return resolve({});
+      try {
+        resolve(JSON.parse(raw));
+      } catch {
+        reject(new Error('Invalid JSON body'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function parseCookies(req) {
+  const header = req.headers.cookie || '';
+  const out = {};
+  for (const part of header.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx < 0) continue;
+    out[part.slice(0, idx).trim()] = decodeURIComponent(part.slice(idx + 1).trim());
+  }
+  return out;
+}
+
+// ------------------------------------------------------------------- auth
+
+const sessions = new Map();
+const SESSION_TTL = 7 * 24 * 60 * 60 * 1000;
+const loginAttempts = new Map();
+
+function verifyPassword(username, password) {
+  const auth = db.getSetting('auth');
+  if (!auth) return false;
+  if (username !== auth.username) return false;
+  const candidate = crypto.scryptSync(password, auth.salt, 64);
+  const expected = Buffer.from(auth.hash, 'hex');
+  if (candidate.length !== expected.length) return false;
+  return crypto.timingSafeEqual(candidate, expected);
+}
+
+function currentUser(req) {
+  if (AUTH_DISABLED) return 'admin';
+  const token = parseCookies(req).hs_session;
+  if (!token) return null;
+  const entry = sessions.get(token);
+  if (!entry) return null;
+  if (entry.expires < Date.now()) {
+    sessions.delete(token);
+    return null;
+  }
+  return entry.username;
+}
+
+// ------------------------------------------------------------------ helpers
+
+function maskRouter(row) {
+  if (!row) return row;
+  const { password, radius_secret, ...rest } = row;
+  return {
+    ...rest,
+    has_password: Boolean(password),
+    has_radius_secret: Boolean(radius_secret)
+  };
+}
+
+function parseDurationToMs(text) {
+  const m = String(text || '').match(/(\d+)\s*(hour|day|week|month|minute)/i);
+  if (!m) return 24 * 60 * 60 * 1000;
+  const n = Number(m[1]);
+  const unit = m[2].toLowerCase();
+  const hour = 3600 * 1000;
+  if (unit === 'minute') return n * 60 * 1000;
+  if (unit === 'hour') return n * hour;
+  if (unit === 'day') return n * 24 * hour;
+  if (unit === 'week') return n * 7 * 24 * hour;
+  return n * 30 * 24 * hour;
+}
+
+function parseTs(value) {
+  if (!value) return null;
+  return Date.parse(String(value).replace(' ', 'T') + (String(value).includes('Z') ? '' : 'Z'));
+}
+
+function computeOffer(macRaw) {
+  const mac = String(macRaw || '').toUpperCase();
+  const portal = db.getSetting('portal', {});
+  const packages = db.all("SELECT * FROM packages WHERE status = 'active' ORDER BY price ASC");
+  const device = mac ? db.get('SELECT * FROM devices WHERE mac = ?', mac) : null;
+  const orders = mac
+    ? db.all('SELECT o.*, p.name AS package_name FROM orders o LEFT JOIN packages p ON p.id = o.package_id WHERE o.mac = ? ORDER BY o.id DESC', mac)
+    : [];
+  const now = Date.now();
+  const activeOrder = orders.find((o) => !o.expires_at || parseTs(o.expires_at) > now);
+  const findPkg = (id) => packages.find((p) => p.id === id);
+
+  let offer = null;
+  let reason = '';
+
+  if (activeOrder) {
+    offer = findPkg(activeOrder.package_id) || null;
+    reason = 'active-subscription';
+  }
+  if (!offer && orders.length && portal.returnUserRule !== 'default') {
+    offer = findPkg(orders[0].package_id) || null;
+    reason = 'returning-customer';
+  }
+  if (!offer && !orders.length && portal.showTrial) {
+    offer = packages.find((p) => Number(p.price) === 0) || null;
+    reason = 'new-device-trial';
+  }
+  if (!offer && portal.defaultPackageId) {
+    offer = findPkg(portal.defaultPackageId);
+    reason = 'portal-default';
+  }
+  if (!offer) {
+    offer = packages.find((p) => p.popular) || packages[0] || null;
+    reason = packages.length ? 'most-popular' : 'no-packages';
+  }
+
+  return {
+    mac: mac || null,
+    device,
+    activeOrder: activeOrder || null,
+    reason,
+    offer,
+    packages,
+    portal
+  };
+}
+
+// ------------------------------------------------------------------- routes
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  const pathname = decodeURIComponent(url.pathname);
+  const method = req.method || 'GET';
+
+  // ---- static files ----
+  if (method === 'GET' && (pathname === '/' || pathname === '/login' || pathname.startsWith('/assets/'))) {
+    const isLoginPage = pathname === '/login';
+    if (!isLoginPage && !AUTH_DISABLED && !currentUser(req)) {
+      res.writeHead(302, { Location: '/login' });
+      return res.end();
+    }
+    const file = pathname === '/' || pathname === '/login' ? 'index.html' : pathname.replace('/assets/', '');
+    return serveStatic(res, file);
+  }
+  if (method === 'GET' && /\.(css|js|svg|png|ico|woff2)$/.test(pathname)) {
+    return serveStatic(res, pathname.slice(1));
+  }
+
+  // ---- public auth endpoints ----
+  if (pathname === '/api/login' && method === 'POST') {
+    try {
+      const body = await readJson(req);
+      const key = `${req.socket.remoteAddress}|${body.username}`;
+      const attempt = loginAttempts.get(key) || { count: 0, until: 0 };
+      if (attempt.count >= 8 && Date.now() < attempt.until) {
+        return send(res, 429, { error: 'Too many attempts. Try again in a few minutes.' });
+      }
+      if (!verifyPassword(body.username, body.password || '')) {
+        attempt.count += 1;
+        attempt.until = Date.now() + 5 * 60 * 1000;
+        loginAttempts.set(key, attempt);
+        return send(res, 401, { error: 'Invalid username or password' });
+      }
+      loginAttempts.delete(key);
+      const token = crypto.randomBytes(32).toString('hex');
+      sessions.set(token, { username: body.username, expires: Date.now() + SESSION_TTL });
+      return send(res, 200, { ok: true, user: body.username }, {
+        'Set-Cookie': `hs_session=${token}; HttpOnly; Path=/; Max-Age=${SESSION_TTL / 1000}; SameSite=Lax`
+      });
+    } catch (err) {
+      return send(res, 400, { error: err.message });
+    }
+  }
+
+  if (pathname === '/api/logout' && method === 'POST') {
+    const token = parseCookies(req).hs_session;
+    if (token) sessions.delete(token);
+    return send(res, 200, { ok: true }, { 'Set-Cookie': 'hs_session=; HttpOnly; Path=/; Max-Age=0' });
+  }
+
+  // ---- everything below requires a session ----
+  const user = currentUser(req);
+  if (!user) return send(res, 401, { error: 'Not authenticated' });
+
+  try {
+    // ---------- session / meta ----------
+    if (pathname === '/api/me') return send(res, 200, { user, authDisabled: AUTH_DISABLED });
+
+    if (pathname === '/api/system' && method === 'GET') {
+      return send(res, 200, {
+        version: '1.0.0',
+        node: process.version,
+        db: DB_PATH,
+        uptime: process.uptime(),
+        routers: db.get('SELECT COUNT(*) AS c FROM routers').c,
+        demoRouters: db.get('SELECT COUNT(*) AS c FROM routers WHERE demo = 1').c,
+        memory: process.memoryUsage().rss
+      });
+    }
+
+    // ---------- overview ----------
+    if (pathname === '/api/overview' && method === 'GET') {
+      const routers = db.all('SELECT * FROM routers ORDER BY id');
+      const aps = db.all('SELECT * FROM aps');
+      const deviceCounts = db.get('SELECT COUNT(*) AS total, SUM(online) AS online FROM devices');
+      const activeUsers = db.get('SELECT COUNT(*) AS c FROM hotspot_users').c;
+      const events = db.all('SELECT e.*, r.name AS router_name, a.name AS ap_name FROM events e LEFT JOIN routers r ON r.id = e.router_id LEFT JOIN aps a ON a.id = e.ap_id ORDER BY e.id DESC LIMIT 12');
+      const topAps = db.all(
+        `SELECT a.*, r.name AS router_name FROM aps a JOIN routers r ON r.id = a.router_id
+         WHERE a.status = 'online' ORDER BY a.clients DESC LIMIT 6`
+      );
+      const routerStats = routers.map((r) => ({
+        ...maskRouter(r),
+        ap_total: db.get('SELECT COUNT(*) AS c FROM aps WHERE router_id = ?', r.id).c,
+        ap_online: db.get("SELECT COUNT(*) AS c FROM aps WHERE router_id = ? AND status = 'online'", r.id).c,
+        clients_online: db.get('SELECT COUNT(*) AS c FROM devices WHERE router_id = ? AND online = 1', r.id).c,
+        clients_total: db.get('SELECT COUNT(*) AS c FROM devices WHERE router_id = ?', r.id).c,
+        hotspot_users: db.get('SELECT COUNT(*) AS c FROM hotspot_users WHERE router_id = ?', r.id).c
+      }));
+
+      return send(res, 200, {
+        totals: {
+          routers: routers.length,
+          routers_online: routers.filter((r) => r.status === 'online').length,
+          routers_offline: routers.filter((r) => r.status === 'offline').length,
+          aps: aps.length,
+          aps_online: aps.filter((a) => a.status === 'online').length,
+          aps_offline: aps.filter((a) => a.status === 'offline').length,
+          devices: deviceCounts.total || 0,
+          devices_online: deviceCounts.online || 0,
+          hotspot_users: activeUsers
+        },
+        routers: routerStats,
+        topAps,
+        events,
+        serverTime: new Date().toISOString()
+      });
+    }
+
+    // ---------- routers ----------
+    if (pathname === '/api/routers' && method === 'GET') {
+      const rows = db.all('SELECT * FROM routers ORDER BY id');
+      return send(res, 200, rows.map((r) => ({
+        ...maskRouter(r),
+        aps: db.get('SELECT COUNT(*) AS c FROM aps WHERE router_id = ?', r.id).c,
+        aps_online: db.get("SELECT COUNT(*) AS c FROM aps WHERE router_id = ? AND status = 'online'", r.id).c,
+        clients: db.get('SELECT COUNT(*) AS c FROM devices WHERE router_id = ? AND online = 1', r.id).c
+      })));
+    }
+
+    if (pathname === '/api/routers' && method === 'POST') {
+      const body = await readJson(req);
+      if (!body.name || !body.host) return send(res, 400, { error: 'Router name and IP/host are required' });
+      const res2 = db.run(
+        `INSERT INTO routers (name, location, type, host, api_port, api_ssl, username, password,
+           radius_secret, radius_server, radius_auth_port, radius_acct_port, coa_port, sync_interval, enabled, demo, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 'unknown')`,
+        body.name,
+        body.location || '',
+        body.type || 'both',
+        body.host,
+        Number(body.api_port) || 8728,
+        body.api_ssl ? 1 : 0,
+        body.username || 'admin',
+        body.password || '',
+        body.radius_secret || '',
+        body.radius_server || '',
+        Number(body.radius_auth_port) || 2812,
+        Number(body.radius_acct_port) || 2813,
+        Number(body.coa_port) || 4799,
+        Number(body.sync_interval) || 5
+      );
+      const id = Number(res2.lastInsertRowid);
+      const created = db.get('SELECT * FROM routers WHERE id = ?', id);
+      if (body.sync_now !== false) {
+        syncRouter(created).catch(() => {});
+      }
+      return send(res, 201, maskRouter(created));
+    }
+
+    const routerMatch = pathname.match(/^\/api\/routers\/(\d+)$/);
+    if (routerMatch && method === 'GET') {
+      const row = db.get('SELECT * FROM routers WHERE id = ?', Number(routerMatch[1]));
+      if (!row) return send(res, 404, { error: 'Router not found' });
+      const aps = db.all('SELECT * FROM aps WHERE router_id = ? ORDER BY name', row.id);
+      return send(res, 200, {
+        ...maskRouter(row),
+        aps,
+        clients: db.get('SELECT COUNT(*) AS c FROM devices WHERE router_id = ?', row.id).c,
+        clients_online: db.get('SELECT COUNT(*) AS c FROM devices WHERE router_id = ? AND online = 1', row.id).c
+      });
+    }
+
+    if (routerMatch && method === 'PUT') {
+      const id = Number(routerMatch[1]);
+      const row = db.get('SELECT * FROM routers WHERE id = ?', id);
+      if (!row) return send(res, 404, { error: 'Router not found' });
+      const body = await readJson(req);
+      db.run(
+        `UPDATE routers SET name = ?, location = ?, type = ?, host = ?, api_port = ?, api_ssl = ?,
+           username = ?, password = ?, radius_secret = ?, radius_server = ?,
+           radius_auth_port = ?, radius_acct_port = ?, coa_port = ?, sync_interval = ?, enabled = ?
+         WHERE id = ?`,
+        body.name ?? row.name,
+        body.location ?? row.location,
+        body.type ?? row.type,
+        body.host ?? row.host,
+        Number(body.api_port) || row.api_port,
+        body.api_ssl === undefined ? row.api_ssl : body.api_ssl ? 1 : 0,
+        body.username ?? row.username,
+        body.password ? body.password : row.password,
+        body.radius_secret ? body.radius_secret : row.radius_secret,
+        body.radius_server ?? row.radius_server,
+        Number(body.radius_auth_port) || row.radius_auth_port,
+        Number(body.radius_acct_port) || row.radius_acct_port,
+        Number(body.coa_port) || row.coa_port,
+        Number(body.sync_interval) || row.sync_interval,
+        body.enabled === undefined ? row.enabled : body.enabled ? 1 : 0,
+        id
+      );
+      return send(res, 200, maskRouter(db.get('SELECT * FROM routers WHERE id = ?', id)));
+    }
+
+    if (routerMatch && method === 'DELETE') {
+      const id = Number(routerMatch[1]);
+      db.run('DELETE FROM routers WHERE id = ?', id);
+      db.run('DELETE FROM aps WHERE router_id = ?', id);
+      db.run('DELETE FROM hotspot_users WHERE router_id = ?', id);
+      db.run('UPDATE devices SET online = 0 WHERE router_id = ?', id);
+      return send(res, 200, { ok: true });
+    }
+
+    const routerAction = pathname.match(/^\/api\/routers\/(\d+)\/(test|sync)$/);
+    if (routerAction) {
+      const id = Number(routerAction[1]);
+      const row = db.get('SELECT * FROM routers WHERE id = ?', id);
+      if (!row) return send(res, 404, { error: 'Router not found' });
+      if (routerAction[2] === 'test') {
+        if (row.demo) {
+          return send(res, 200, { ok: true, demo: true, identity: row.identity || row.name, version: '7.15.3 (demo)', latency: 12 });
+        }
+        try {
+          const result = await testConnection(row);
+          return send(res, 200, result);
+        } catch (err) {
+          return send(res, 200, { ok: false, error: err.message });
+        }
+      }
+      const result = await syncRouter(row);
+      return send(res, 200, result);
+    }
+
+    // ---------- access points ----------
+    if (pathname === '/api/aps' && method === 'GET') {
+      const routerId = url.searchParams.get('router_id');
+      const q = (url.searchParams.get('q') || '').toLowerCase();
+      let rows = db.all(
+        `SELECT a.*, r.name AS router_name, r.location AS router_location, r.status AS router_status
+         FROM aps a JOIN routers r ON r.id = a.router_id ORDER BY a.status = 'online' DESC, a.name`
+      );
+      if (routerId) rows = rows.filter((r) => String(r.router_id) === String(routerId));
+      if (q) rows = rows.filter((r) => `${r.name} ${r.location} ${r.ip} ${r.mac} ${r.router_name}`.toLowerCase().includes(q));
+      return send(res, 200, rows);
+    }
+
+    if (pathname === '/api/aps' && method === 'POST') {
+      const body = await readJson(req);
+      if (!body.router_id || !body.name) return send(res, 400, { error: 'Router and AP name are required' });
+      try {
+        const r = db.run(
+          `INSERT INTO aps (router_id, name, interface, location, model, mac, ip, ssid, auto, enabled, status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 1, 'unknown')`,
+          Number(body.router_id),
+          body.name,
+          body.interface || '',
+          body.location || '',
+          body.model || '',
+          body.mac || '',
+          body.ip || '',
+          body.ssid || ''
+        );
+        return send(res, 201, db.get('SELECT * FROM aps WHERE id = ?', Number(r.lastInsertRowid)));
+      } catch (err) {
+        return send(res, 400, { error: err.message });
+      }
+    }
+
+    const apMatch = pathname.match(/^\/api\/aps\/(\d+)$/);
+    if (apMatch && method === 'PUT') {
+      const id = Number(apMatch[1]);
+      const row = db.get('SELECT * FROM aps WHERE id = ?', id);
+      if (!row) return send(res, 404, { error: 'AP not found' });
+      const body = await readJson(req);
+      db.run(
+        'UPDATE aps SET name = ?, interface = ?, location = ?, model = ?, mac = ?, ip = ?, ssid = ?, notes = ?, enabled = ? WHERE id = ?',
+        body.name ?? row.name,
+        body.interface ?? row.interface,
+        body.location ?? row.location,
+        body.model ?? row.model,
+        body.mac ?? row.mac,
+        body.ip ?? row.ip,
+        body.ssid ?? row.ssid,
+        body.notes ?? row.notes,
+        body.enabled === undefined ? row.enabled : body.enabled ? 1 : 0,
+        id
+      );
+      return send(res, 200, db.get('SELECT * FROM aps WHERE id = ?', id));
+    }
+
+    if (apMatch && method === 'DELETE') {
+      db.run('DELETE FROM aps WHERE id = ?', Number(apMatch[1]));
+      return send(res, 200, { ok: true });
+    }
+
+    // ---------- DHCP clients / devices ----------
+    if (pathname === '/api/clients' && method === 'GET') {
+      const routerId = url.searchParams.get('router_id');
+      const apId = url.searchParams.get('ap_id');
+      const type = url.searchParams.get('type') || 'all';
+      const status = url.searchParams.get('status') || 'all';
+      const q = (url.searchParams.get('q') || '').toLowerCase().trim();
+      const onlineOnly = url.searchParams.get('online') === '1';
+      const limit = Math.min(Number(url.searchParams.get('limit')) || 500, 2000);
+
+      let rows = db.all(
+        `SELECT d.*, r.name AS router_name, r.location AS router_location,
+                a.name AS ap_name, a.interface AS ap_interface, a.location AS ap_location
+         FROM devices d
+         LEFT JOIN routers r ON r.id = d.router_id
+         LEFT JOIN aps a ON a.id = d.ap_id`
+      );
+      if (routerId) rows = rows.filter((r) => String(r.router_id) === routerId);
+      if (apId) rows = rows.filter((r) => String(r.ap_id) === apId);
+      if (type !== 'all') rows = rows.filter((r) => r.lease_type === type);
+      if (onlineOnly) rows = rows.filter((r) => r.online === 1);
+      if (q) {
+        rows = rows.filter((r) =>
+          `${r.ip} ${r.mac} ${r.hostname} ${r.comment} ${r.label} ${r.device_type} ${r.vendor} ${r.ap_name} ${r.router_name}`
+            .toLowerCase()
+            .includes(q)
+        );
+      }
+      rows.sort((a, b) => b.online - a.online || a.ip.localeCompare(b.ip, undefined, { numeric: true }));
+      return send(res, 200, { total: rows.length, rows: rows.slice(0, limit) });
+    }
+
+    const clientMatch = pathname.match(/^\/api\/clients\/([0-9A-Fa-f:.-]+)$/);
+    if (clientMatch && method === 'GET') {
+      const mac = clientMatch[1].toUpperCase().replace(/-/g, ':');
+      const device = db.get(
+        `SELECT d.*, r.name AS router_name, a.name AS ap_name FROM devices d
+         LEFT JOIN routers r ON r.id = d.router_id LEFT JOIN aps a ON a.id = d.ap_id WHERE d.mac = ?`,
+        mac
+      );
+      if (!device) return send(res, 404, { error: 'Device not found' });
+      const sessions = db.all(
+        `SELECT s.*, a.name AS ap_name, r.name AS router_name FROM sessions s
+         LEFT JOIN aps a ON a.id = s.ap_id LEFT JOIN routers r ON r.id = s.router_id
+         WHERE s.mac = ? ORDER BY s.id DESC LIMIT 100`,
+        mac
+      );
+      const events = db.all('SELECT * FROM events WHERE mac = ? ORDER BY id DESC LIMIT 100', mac);
+      const orders = db.all('SELECT o.*, p.name AS package_name FROM orders o LEFT JOIN packages p ON p.id = o.package_id WHERE o.mac = ? ORDER BY o.id DESC', mac);
+      return send(res, 200, { device, sessions, events, orders });
+    }
+
+    if (clientMatch && method === 'PUT') {
+      const mac = clientMatch[1].toUpperCase().replace(/-/g, ':');
+      const body = await readJson(req);
+      db.run('UPDATE devices SET label = ? WHERE mac = ?', body.label || '', mac);
+      return send(res, 200, db.get('SELECT * FROM devices WHERE mac = ?', mac));
+    }
+
+    // ---------- hotspot active users ----------
+    if (pathname === '/api/active' && method === 'GET') {
+      const rows = db.all(
+        `SELECT h.*, r.name AS router_name, a.name AS ap_name FROM hotspot_users h
+         LEFT JOIN routers r ON r.id = h.router_id LEFT JOIN aps a ON a.id = h.ap_id
+         ORDER BY h.router_id, h.username`
+      );
+      return send(res, 200, rows);
+    }
+
+    // ---------- events ----------
+    if (pathname === '/api/events' && method === 'GET') {
+      const limit = Math.min(Number(url.searchParams.get('limit')) || 100, 500);
+      const routerId = url.searchParams.get('router_id');
+      const rows = db.all(
+        `SELECT e.*, r.name AS router_name, a.name AS ap_name FROM events e
+         LEFT JOIN routers r ON r.id = e.router_id LEFT JOIN aps a ON a.id = e.ap_id
+         ${routerId ? 'WHERE e.router_id = ?' : ''} ORDER BY e.id DESC LIMIT ?`,
+        ...(routerId ? [Number(routerId), limit] : [limit])
+      );
+      return send(res, 200, rows);
+    }
+
+    // ---------- packages ----------
+    if (pathname === '/api/packages' && method === 'GET') {
+      return send(res, 200, db.all('SELECT * FROM packages ORDER BY price ASC'));
+    }
+    if (pathname === '/api/packages' && method === 'POST') {
+      const b = await readJson(req);
+      if (!b.name) return send(res, 400, { error: 'Package name is required' });
+      const r = db.run(
+        'INSERT INTO packages (name, price, duration, speed, devices, status, popular, description) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        b.name,
+        Number(b.price) || 0,
+        b.duration || '1 Day',
+        b.speed || '',
+        Number(b.devices) || 1,
+        b.status || 'active',
+        b.popular ? 1 : 0,
+        b.description || ''
+      );
+      return send(res, 201, db.get('SELECT * FROM packages WHERE id = ?', Number(r.lastInsertRowid)));
+    }
+    const pkgMatch = pathname.match(/^\/api\/packages\/(\d+)$/);
+    if (pkgMatch && method === 'PUT') {
+      const id = Number(pkgMatch[1]);
+      const row = db.get('SELECT * FROM packages WHERE id = ?', id);
+      if (!row) return send(res, 404, { error: 'Package not found' });
+      const b = await readJson(req);
+      db.run(
+        'UPDATE packages SET name = ?, price = ?, duration = ?, speed = ?, devices = ?, status = ?, popular = ?, description = ? WHERE id = ?',
+        b.name ?? row.name,
+        b.price === undefined ? row.price : Number(b.price),
+        b.duration ?? row.duration,
+        b.speed ?? row.speed,
+        b.devices === undefined ? row.devices : Number(b.devices),
+        b.status ?? row.status,
+        b.popular === undefined ? row.popular : b.popular ? 1 : 0,
+        b.description ?? row.description,
+        id
+      );
+      return send(res, 200, db.get('SELECT * FROM packages WHERE id = ?', id));
+    }
+    if (pkgMatch && method === 'DELETE') {
+      db.run('DELETE FROM packages WHERE id = ?', Number(pkgMatch[1]));
+      return send(res, 200, { ok: true });
+    }
+
+    // ---------- portal auto-offer ----------
+    if (pathname === '/api/portal/offer' && method === 'GET') {
+      return send(res, 200, computeOffer(url.searchParams.get('mac') || ''));
+    }
+    if (pathname === '/api/portal/config' && method === 'GET') {
+      return send(res, 200, db.getSetting('portal', {}));
+    }
+    if (pathname === '/api/portal/config' && method === 'PUT') {
+      const body = await readJson(req);
+      const current = db.getSetting('portal', {});
+      const next = { ...current, ...body };
+      db.setSetting('portal', next);
+      return send(res, 200, next);
+    }
+
+    // ---------- orders (package activation) ----------
+    if (pathname === '/api/orders' && method === 'GET') {
+      return send(res, 200, db.all(
+        'SELECT o.*, p.name AS package_name, d.hostname FROM orders o LEFT JOIN packages p ON p.id = o.package_id LEFT JOIN devices d ON d.mac = o.mac ORDER BY o.id DESC LIMIT 200'
+      ));
+    }
+    if (pathname === '/api/orders' && method === 'POST') {
+      const b = await readJson(req);
+      if (!b.mac || !b.package_id) return send(res, 400, { error: 'MAC and package are required' });
+      const pkg = db.get('SELECT * FROM packages WHERE id = ?', Number(b.package_id));
+      if (!pkg) return send(res, 404, { error: 'Package not found' });
+      const mac = String(b.mac).toUpperCase().replace(/-/g, ':');
+      const expires = new Date(Date.now() + parseDurationToMs(pkg.duration));
+      const r = db.run(
+        'INSERT INTO orders (mac, package_id, username, price, status, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        mac,
+        pkg.id,
+        b.username || '',
+        pkg.price,
+        'active',
+        new Date().toISOString().replace('T', ' ').slice(0, 19),
+        expires.toISOString().replace('T', ' ').slice(0, 19)
+      );
+      return send(res, 201, db.get('SELECT * FROM orders WHERE id = ?', Number(r.lastInsertRowid)));
+    }
+
+    // ---------- settings ----------
+    if (pathname === '/api/settings' && method === 'GET') {
+      return send(res, 200, {
+        general: db.getSetting('general', {}),
+        portal: db.getSetting('portal', {}),
+        auth: { username: (db.getSetting('auth') || {}).username || 'admin' }
+      });
+    }
+    if (pathname === '/api/settings' && method === 'PUT') {
+      const body = await readJson(req);
+      if (body.general) db.setSetting('general', { ...db.getSetting('general', {}), ...body.general });
+      if (body.portal) db.setSetting('portal', { ...db.getSetting('portal', {}), ...body.portal });
+      return send(res, 200, { ok: true });
+    }
+    if (pathname === '/api/settings/password' && method === 'POST') {
+      const body = await readJson(req);
+      const auth = db.getSetting('auth');
+      if (!verifyPassword(auth.username, body.current || '')) {
+        return send(res, 400, { error: 'Current password is incorrect' });
+      }
+      if (!body.next || String(body.next).length < 6) {
+        return send(res, 400, { error: 'New password must be at least 6 characters' });
+      }
+      const { salt, hash } = hashPassword(body.next);
+      db.setSetting('auth', { username: auth.username, salt, hash });
+      return send(res, 200, { ok: true });
+    }
+
+    // ---------- CSV export ----------
+    if (pathname === '/api/export/clients.csv' && method === 'GET') {
+      const rows = db.all(
+        `SELECT d.ip, d.mac, d.hostname, d.device_type, d.os, d.vendor, d.lease_type, d.comment,
+                r.name AS router, a.name AS ap, d.online, d.first_seen, d.last_seen, d.sessions
+         FROM devices d LEFT JOIN routers r ON r.id = d.router_id LEFT JOIN aps a ON a.id = d.ap_id
+         ORDER BY r.name, a.name, d.ip`
+      );
+      const header = 'IP,MAC,Device Name,Device Type,OS,Vendor,Type,Comment,Router,Access Point,Online,First Seen,Last Seen,Sessions';
+      const csv = [header]
+        .concat(rows.map((r) => [
+          r.ip, r.mac, r.hostname, r.device_type, r.os, r.vendor, r.lease_type,
+          (r.comment || '').replace(/,/g, ' '), r.router, r.ap, r.online ? 'yes' : 'no',
+          r.first_seen, r.last_seen, r.sessions
+        ].join(',')))
+        .join('\n');
+      return send(res, 200, csv, {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="dhcp-clients.csv"'
+      });
+    }
+
+    // ---------- live events (SSE) ----------
+    if (pathname === '/api/stream' && method === 'GET') {
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive'
+      });
+      res.write(`event: hello\ndata: ${JSON.stringify({ at: Date.now() })}\n\n`);
+      const unsubscribe = onSync((payload) => {
+        res.write(`event: update\ndata: ${JSON.stringify(payload)}\n\n`);
+      });
+      const ping = setInterval(() => res.write(': ping\n\n'), 25000);
+      req.on('close', () => {
+        clearInterval(ping);
+        unsubscribe();
+      });
+      return;
+    }
+
+    return send(res, 404, { error: 'Not found' });
+  } catch (err) {
+    console.error('[api]', pathname, err);
+    return send(res, 500, { error: err.message || 'Internal error' });
+  }
+});
+
+function serveStatic(res, file) {
+  const full = path.join(PUBLIC_DIR, file);
+  if (!full.startsWith(PUBLIC_DIR) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
+    return send(res, 404, 'Not found', { 'Content-Type': 'text/plain' });
+  }
+  const ext = path.extname(full).toLowerCase();
+  res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+  fs.createReadStream(full).pipe(res);
+}
+
+server.listen(PORT, HOST, () => {
+  console.log('');
+  console.log('  Hotspot AP Manager');
+  console.log(`  → http://localhost:${PORT}`);
+  console.log(`  → database: ${DB_PATH}`);
+  console.log(`  → auth: ${AUTH_DISABLED ? 'disabled' : 'enabled'}`);
+  console.log('');
+  startScheduler();
+});
+
+process.on('SIGINT', () => {
+  console.log('\nShutting down…');
+  process.exit(0);
+});
+
+module.exports = server;

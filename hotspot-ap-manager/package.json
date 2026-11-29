@@ -1,0 +1,24 @@
+{
+  "name": "hotspot-ap-manager",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MikroTik Hotspot / Access Point monitoring, DHCP client tracking and billing-portal manager",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed": "node src/seed.js"
+  },
+  "keywords": [
+    "mikrotik",
+    "hotspot",
+    "dhcp",
+    "radius",
+    "billing",
+    "isp"
+  ],
+  "license": "MIT"
+}

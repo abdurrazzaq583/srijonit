@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Hotspot Command Center — MikroTik AP Manager</title>
+<link rel="stylesheet" href="/styles.css" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2322d3ee'/%3E%3Cpath d='M8 20a8 8 0 0 1 16 0' stroke='%2305121d' stroke-width='3' fill='none'/%3E%3Ccircle cx='16' cy='22' r='2.4' fill='%2305121d'/%3E%3C/svg%3E" />
+</head>
+<body>
+
+<!-- ============================================================ icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-dash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+  <symbol id="i-ap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8 16a5.5 5.5 0 0 1 8 0"/><circle cx="12" cy="19" r="1.6"/><path d="M2 9a15 15 0 0 1 20 0"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 5.5a3 3 0 0 1 0 5.6"/><path d="M18 20a5.6 5.6 0 0 0-2-4.3"/></symbol>
+  <symbol id="i-device" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></symbol>
+  <symbol id="i-radar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12 19 5"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19"/><path d="M6 15h4"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 6-3 7-3 7h18s-3-1-3-7"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.56 1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.1 1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8.5a15 15 0 0 1 19 0"/><path d="M5.5 12a10.5 10.5 0 0 1 13 0"/><path d="M8.5 15.5a6 6 0 0 1 7 0"/><circle cx="12" cy="19" r="1.5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="m7 12 5 5 5-5"/><path d="M4 21h16"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+</svg>
+
+<!-- ================================================================ login -->
+<div id="loginView" class="login-wrap hidden">
+  <div class="login-card card">
+    <div class="brand">
+      <div class="brand-mark">HS</div>
+      <div>
+        <div class="brand-name">Hotspot Command Center</div>
+        <div class="brand-sub">MikroTik AP &amp; Billing</div>
+      </div>
+    </div>
+    <form id="loginForm" class="grid" style="gap:12px">
+      <div class="field">
+        <label>Username</label>
+        <input id="loginUser" autocomplete="username" value="admin" />
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••" />
+      </div>
+      <div id="loginError" class="small" style="color:var(--red);min-height:16px"></div>
+      <button class="btn btn-primary w-full" type="submit" style="justify-content:center;padding:11px">Sign in</button>
+      <div class="small dim" style="text-align:center">Default credentials: <span class="mono">admin / admin123</span></div>
+    </form>
+  </div>
+</div>
+
+<!-- ================================================================== app -->
+<div id="appView" class="app hidden">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">HS</div>
+      <div>
+        <div class="brand-name">Hotspot Command</div>
+        <div class="brand-sub">AP &amp; Billing Manager</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav">
+      <div class="nav-group">Monitoring</div>
+      <div class="nav-item active" data-page="dashboard"><svg><use href="#i-dash"/></svg> Dashboard</div>
+      <div class="nav-item" data-page="aps"><svg><use href="#i-ap"/></svg> Access Points <span class="count" id="navAps">0</span></div>
+      <div class="nav-item" data-page="clients"><svg><use href="#i-device"/></svg> DHCP Clients <span class="count" id="navClients">0</span></div>
+      <div class="nav-item" data-page="active"><svg><use href="#i-users"/></svg> Active Users <span class="count" id="navActive">0</span></div>
+      <div class="nav-item" data-page="tracking"><svg><use href="#i-radar"/></svg> Device Tracking</div>
+      <div class="nav-group">Business</div>
+      <div class="nav-item" data-page="billing"><svg><use href="#i-card"/></svg> Billing &amp; Portal</div>
+      <div class="nav-item" data-page="events"><svg><use href="#i-bell"/></svg> Events</div>
+      <div class="nav-group">System</div>
+      <div class="nav-item" data-page="settings"><svg><use href="#i-gear"/></svg> Settings</div>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="flex items-center gap-2"><span class="live-dot"></span> Live sync engine</div>
+      <div class="mt-3" id="sideUser">—</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="btn btn-icon btn-ghost" id="menuBtn" style="display:none"><svg><use href="#i-menu"/></svg></button>
+      <div>
+        <div class="page-title" id="pageTitle">Dashboard</div>
+        <div class="page-sub" id="pageSub">Network overview</div>
+      </div>
+      <div class="spacer"></div>
+      <div class="search">
+        <svg><use href="#i-search"/></svg>
+        <input id="globalSearch" placeholder="Search MAC, IP, device, user…" />
+      </div>
+      <button class="btn" id="syncAllBtn"><svg><use href="#i-refresh"/></svg> Sync all</button>
+      <button class="btn btn-ghost btn-icon" id="logoutBtn" title="Sign out"><svg><use href="#i-logout"/></svg></button>
+    </header>
+
+    <div class="content">
+
+      <!-- ------------------------------------------------------ dashboard -->
+      <section id="page-dashboard">
+        <div class="grid grid-6" id="statCards"></div>
+        <div class="section-head">
+          <h2>Routers &amp; Access Points</h2>
+          <div class="spacer"></div>
+          <button class="btn btn-sm" onclick="App.openRouterForm()"><svg><use href="#i-plus"/></svg> Add MikroTik</button>
+          <button class="btn btn-sm" onclick="App.openApForm()"><svg><use href="#i-plus"/></svg> Add Access Point</button>
+        </div>
+        <div class="grid grid-3" id="routerCards"></div>
+
+        <div class="grid grid-2 mt-3" style="margin-top:18px">
+          <div class="card">
+            <div class="flex items-center gap-2 mb-3">
+              <h2 style="font-size:13.5px;margin:0">Busiest access points</h2>
+              <div class="spacer" style="flex:1"></div>
+              <span class="chip">live</span>
+            </div>
+            <div id="topAps"></div>
+          </div>
+          <div class="card">
+            <div class="flex items-center gap-2 mb-3">
+              <h2 style="font-size:13.5px;margin:0">Recent activity</h2>
+              <div class="spacer" style="flex:1"></div>
+              <span class="chip" id="eventChip">—</span>
+            </div>
+            <div id="recentEvents" class="timeline"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ----------------------------------------------------- access points -->
+      <section id="page-aps" class="hidden">
+        <div class="flex items-center gap-2 mb-3" style="flex-wrap:wrap">
+          <div class="search"><svg><use href="#i-search"/></svg><input id="apSearch" placeholder="Search AP, location, MAC…" /></div>
+          <div class="spacer" style="flex:1"></div>
+          <button class="btn" onclick="App.openApForm()"><svg><use href="#i-plus"/></svg> Add Access Point</button>
+          <button class="btn btn-primary" onclick="App.openRouterForm()"><svg><use href="#i-plus"/></svg> Add MikroTik</button>
+        </div>
+        <div class="card" style="padding:0">
+          <div class="table-wrap" style="border:none">
+            <table>
+              <thead><tr>
+                <th>Access Point</th><th>Router</th><th>Location</th><th>Interface</th>
+                <th>Model</th><th class="right">Clients</th><th>Status</th><th>Last seen</th><th class="right">Actions</th>
+              </tr></thead>
+              <tbody id="apTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- -------------------------------------------------------- dhcp clients -->
+      <section id="page-clients" class="hidden">
+        <div class="flex items-center gap-2 mb-3" style="flex-wrap:wrap">
+          <div class="tabs" id="clientTabs">
+            <button class="tab active" data-filter="all">All</button>
+            <button class="tab" data-filter="bound">Bound</button>
+            <button class="tab" data-filter="static">Static</button>
+            <button class="tab" data-filter="dynamic">Dynamic</button>
+          </div>
+          <div class="spacer" style="flex:1"></div>
+          <div class="search"><svg><use href="#i-search"/></svg><input id="clientSearch" placeholder="IP, MAC, device, port…" /></div>
+          <select id="clientRouterFilter" style="width:auto;min-width:160px"><option value="">All routers</option></select>
+          <button class="btn" id="clientRefresh"><svg><use href="#i-refresh"/></svg> Refresh</button>
+          <a class="btn" href="/api/export/clients.csv"><svg><use href="#i-down"/></svg> CSV</a>
+        </div>
+        <div class="card" style="padding:0">
+          <div class="table-wrap" style="border:none">
+            <table>
+              <thead><tr>
+                <th>IP Address</th><th>MAC Address</th><th>Device Name</th><th>Device Version</th><th>Device Type</th>
+                <th>Router</th><th>Port / AP</th><th>Type</th><th>Status</th>
+                <th>Last Seen</th><th>Comment</th><th class="right"></th>
+              </tr></thead>
+              <tbody id="clientTable"></tbody>
+            </table>
+          </div>
+          <div class="flex items-center gap-2" style="padding:10px 14px;border-top:1px solid var(--line-soft)">
+            <span class="small muted" id="clientCount">—</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------------- active users -->
+      <section id="page-active" class="hidden">
+        <div class="grid grid-4 mb-3" id="activeStats"></div>
+        <div class="card" style="padding:0">
+          <div class="table-wrap" style="border:none">
+            <table>
+              <thead><tr>
+                <th>Hotspot User</th><th>IP</th><th>MAC</th><th>Access Point</th><th>Router</th>
+                <th>Uptime</th><th class="right">Download</th><th class="right">Upload</th><th>Login by</th>
+              </tr></thead>
+              <tbody id="activeTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------------------------------------------------- device tracking -->
+      <section id="page-tracking" class="hidden">
+        <div class="grid grid-4 mb-3" id="trackStats"></div>
+        <div class="card">
+          <div class="flex items-center gap-2 mb-3" style="flex-wrap:wrap">
+            <div class="search"><svg><use href="#i-search"/></svg><input id="trackSearch" placeholder="MAC, IP, hostname…" /></div>
+            <div class="spacer" style="flex:1"></div>
+            <span class="small dim">Click a device to see its full connection history</span>
+          </div>
+          <div class="table-wrap" style="max-height:560px">
+            <table>
+              <thead><tr>
+                <th>Device</th><th>MAC</th><th>Type</th><th>Vendor</th><th>Last AP</th>
+                <th class="right">Sessions</th><th>First seen</th><th>Last seen</th><th>State</th>
+              </tr></thead>
+              <tbody id="trackTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------------ billing/portal -->
+      <section id="page-billing" class="hidden">
+        <div class="grid grid-2" style="grid-template-columns:1.35fr 1fr">
+          <div class="card">
+            <div class="flex items-center gap-2 mb-3">
+              <h2 style="font-size:13.5px;margin:0">Hotspot packages</h2>
+              <div class="spacer" style="flex:1"></div>
+              <button class="btn btn-sm btn-primary" onclick="App.openPkgForm()"><svg><use href="#i-plus"/></svg> New package</button>
+            </div>
+            <div class="grid grid-2" id="pkgGrid"></div>
+          </div>
+
+          <div>
+            <div class="card mb-3">
+              <h2 style="font-size:13.5px;margin:0 0 10px">Portal auto-offer</h2>
+              <p class="small muted" style="margin:0 0 12px">Which package the captive portal offers a device automatically.</p>
+              <div class="flex gap-2 mb-3">
+                <input id="offerMac" placeholder="Device MAC e.g. 90:B1:44:7A:F4:A5" class="mono" />
+                <button class="btn" id="offerBtn">Check</button>
+              </div>
+              <div id="offerResult" class="small dim">Enter a MAC to preview the portal offer.</div>
+            </div>
+
+            <div class="card">
+              <h2 style="font-size:13.5px;margin:0 0 10px">Portal preview</h2>
+              <div class="portal-preview" id="portalPreview"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mt-3" style="margin-top:18px;padding:0">
+          <div style="padding:14px 16px;border-bottom:1px solid var(--line-soft)"><h2 style="font-size:13.5px;margin:0">Recent activations</h2></div>
+          <div class="table-wrap" style="border:none">
+            <table>
+              <thead><tr><th>Device</th><th>Package</th><th class="right">Price</th><th>Activated</th><th>Expires</th><th>Status</th></tr></thead>
+              <tbody id="orderTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- -------------------------------------------------------------- events -->
+      <section id="page-events" class="hidden">
+        <div class="card">
+          <div class="flex items-center gap-2 mb-3">
+            <h2 style="font-size:13.5px;margin:0">Event log</h2>
+            <div class="spacer" style="flex:1"></div>
+            <select id="eventTypeFilter" style="width:auto">
+              <option value="">All events</option>
+              <option value="device-new">New device</option>
+              <option value="device-online">Device online</option>
+              <option value="device-offline">Device offline</option>
+              <option value="router-offline">Router offline</option>
+              <option value="ap-offline">AP offline</option>
+              <option value="login">Hotspot login</option>
+              <option value="logout">Hotspot logout</option>
+            </select>
+          </div>
+          <div id="eventList" class="timeline"></div>
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------------------ settings -->
+      <section id="page-settings" class="hidden">
+        <div class="grid grid-2">
+          <div class="card">
+            <h2 style="font-size:13.5px;margin:0 0 14px">General</h2>
+            <div class="grid" style="gap:12px">
+              <div class="field"><label>Company / brand</label><input id="setCompany" /></div>
+              <div class="field"><label>Support phone</label><input id="setPhone" /></div>
+              <div class="grid grid-2" style="gap:12px">
+                <div class="field"><label>Currency</label><input id="setCurrency" /></div>
+                <div class="field"><label>Default sync interval (minutes)</label><input id="setInterval" type="number" min="1" /></div>
+              </div>
+              <button class="btn btn-primary" id="saveGeneral" style="justify-content:center">Save general</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 style="font-size:13.5px;margin:0 0 14px">Portal</h2>
+            <div class="grid" style="gap:12px">
+              <div class="field"><label>Portal headline</label><input id="setHeadline" /></div>
+              <div class="field"><label>Default package</label><select id="setDefaultPkg"></select></div>
+              <label class="flex items-center gap-2 small"><input type="checkbox" id="setShowTrial" style="width:auto" /> Offer free trial to new devices</label>
+              <label class="flex items-center gap-2 small"><input type="checkbox" id="setPortalEnabled" style="width:auto" /> Portal auto-offer enabled</label>
+              <button class="btn btn-primary" id="savePortal" style="justify-content:center">Save portal</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 style="font-size:13.5px;margin:0 0 14px">Change password</h2>
+            <div class="grid" style="gap:12px">
+              <div class="field"><label>Current password</label><input id="pwCurrent" type="password" /></div>
+              <div class="field"><label>New password</label><input id="pwNext" type="password" /></div>
+              <button class="btn btn-primary" id="savePw" style="justify-content:center">Update password</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 style="font-size:13.5px;margin:0 0 14px">System</h2>
+            <div class="kv" id="sysInfo"></div>
+            <p class="small dim mt-3">MikroTik setup: enable <span class="mono">/ip service api</span>, create a read-only user, then add the router with its IP/host, API port (8728 plain or 8729 SSL), username and password.</p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================== modals -->
+<div class="modal-backdrop" id="routerModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="routerModalTitle">Add MikroTik</h3>
+      <button class="x" data-close="routerModal">&times;</button>
+    </div>
+    <form id="routerForm">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label>Router type <span class="req">*</span></label>
+            <select id="rf_type">
+              <option value="both">Both (PPPoE &amp; Hotspot)</option>
+              <option value="hotspot">Hotspot only</option>
+              <option value="pppoe">PPPoE only</option>
+            </select>
+          </div>
+          <div class="field"><label>Router name <span class="req">*</span></label><input id="rf_name" placeholder="Blac Radius1 Branch" /></div>
+          <div class="field full"><label>Location</label><input id="rf_location" placeholder="Main Bar, Dhaka" /></div>
+          <div class="field"><label>IP address / host <span class="req">*</span></label><input id="rf_host" class="mono" placeholder="vpn.torongo.app or 10.10.0.1" /></div>
+          <div class="field"><label>API port <span class="req">*</span></label><input id="rf_port" class="mono" value="8728" /></div>
+          <div class="field"><label>Username <span class="req">*</span></label><input id="rf_user" value="admin" /></div>
+          <div class="field"><label>Password</label><input id="rf_pass" type="password" placeholder="Router password" /></div>
+          <div class="field"><label>RADIUS secret</label><input id="rf_rsecret" placeholder="torongo@secret" /></div>
+          <div class="field"><label>RADIUS server domain / IP</label><input id="rf_rsrv" class="mono" placeholder="188.42.81.135" /></div>
+          <div class="field"><label>Auth / Acct port (UDP)</label><input id="rf_rauth" class="mono" value="2812 / 2813" /></div>
+          <div class="field"><label>CoA disconnect port (UDP)</label><input id="rf_coa" class="mono" value="4799" /></div>
+          <div class="field"><label>Sync interval</label>
+            <select id="rf_interval">
+              <option value="1">1 minute</option>
+              <option value="2">2 minutes</option>
+              <option value="5" selected>5 minutes</option>
+              <option value="10">10 minutes</option>
+              <option value="15">15 minutes</option>
+              <option value="30">30 minutes</option>
+            </select>
+          </div>
+          <label class="flex items-center gap-2 small full"><input type="checkbox" id="rf_ssl" style="width:auto" /> Use API-SSL (port 8729)</label>
+        </div>
+        <div id="routerTestResult" class="small mt-3"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" id="routerTestBtn"><svg><use href="#i-bolt"/></svg> Test connection</button>
+        <div style="flex:1"></div>
+        <button type="button" class="btn" data-close="routerModal">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="routerSaveBtn">Save router</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="apModal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="apModalTitle">Add Access Point</h3><button class="x" data-close="apModal">&times;</button></div>
+    <form id="apForm">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label>Router <span class="req">*</span></label><select id="af_router"></select></div>
+          <div class="field"><label>AP name <span class="req">*</span></label><input id="af_name" placeholder="Rooftop AP — 2 No Bar" /></div>
+          <div class="field"><label>Interface / port</label><input id="af_interface" class="mono" placeholder="ether3_Hotspot" /></div>
+          <div class="field"><label>Location</label><input id="af_location" placeholder="2 No Bar, 3rd floor" /></div>
+          <div class="field"><label>Model</label><input id="af_model" placeholder="deco-M4R / TL-WR840N" /></div>
+          <div class="field"><label>MAC address</label><input id="af_mac" class="mono" placeholder="EC:75:0C:DE:26:3C" /></div>
+          <div class="field"><label>Management IP</label><input id="af_ip" class="mono" placeholder="10.10.0.20" /></div>
+          <div class="field"><label>SSID</label><input id="af_ssid" placeholder="SmartLink-WiFi" /></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" data-close="apModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save access point</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="pkgModal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-head"><h3 id="pkgModalTitle">New package</h3><button class="x" data-close="pkgModal">&times;</button></div>
+    <form id="pkgForm">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field full"><label>Name <span class="req">*</span></label><input id="pf_name" placeholder="Monthly 20Mbps" /></div>
+          <div class="field"><label>Price</label><input id="pf_price" type="number" min="0" step="1" value="0" /></div>
+          <div class="field"><label>Duration</label><input id="pf_duration" placeholder="30 Days" /></div>
+          <div class="field"><label>Speed</label><input id="pf_speed" placeholder="20 Mbps" /></div>
+          <div class="field"><label>Devices</label><input id="pf_devices" type="number" min="1" value="1" /></div>
+          <div class="field full"><label>Description</label><input id="pf_desc" placeholder="Unlimited internet for 30 days" /></div>
+          <label class="flex items-center gap-2 small full"><input type="checkbox" id="pf_popular" style="width:auto" /> Mark as most popular</label>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" data-close="pkgModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save package</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="confirmModal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-head"><h3>Please confirm</h3><button class="x" data-close="confirmModal">&times;</button></div>
+    <div class="modal-body"><p id="confirmText" style="margin:0">Are you sure?</p></div>
+    <div class="modal-foot">
+      <button class="btn" data-close="confirmModal">Cancel</button>
+      <button class="btn btn-danger" id="confirmYes">Yes, continue</button>
+    </div>
+  </div>
+</div>
+
+<!-- device drawer -->
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div>
+      <div style="font-weight:700" id="drawerTitle">Device</div>
+      <div class="small dim mono" id="drawerSub"></div>
+    </div>
+    <button class="x btn btn-ghost btn-icon" id="drawerClose" style="margin-left:auto"><svg><use href="#i-close"/></svg></button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>
