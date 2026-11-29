@@ -406,7 +406,10 @@
         <div class="form-grid">
           <div class="field"><label>Router <span class="req">*</span></label><select id="af_router"></select></div>
           <div class="field"><label>AP name <span class="req">*</span></label><input id="af_name" placeholder="Rooftop AP — 2 No Bar" /></div>
-          <div class="field"><label>Interface / port</label><input id="af_interface" class="mono" placeholder="ether3_Hotspot" /></div>
+          <div class="field"><label>Interface / port</label>
+            <select id="af_interface"></select>
+            <input id="af_interface_custom" class="mono" placeholder="type interface name manually" style="display:none;margin-top:6px" />
+          </div>
           <div class="field"><label>Location</label><input id="af_location" placeholder="2 No Bar, 3rd floor" /></div>
           <div class="field"><label>Model</label><input id="af_model" placeholder="deco-M4R / TL-WR840N" /></div>
           <div class="field"><label>MAC address</label><input id="af_mac" class="mono" placeholder="EC:75:0C:DE:26:3C" /></div>

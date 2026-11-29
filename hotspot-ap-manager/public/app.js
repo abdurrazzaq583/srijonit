@@ -622,6 +622,34 @@ const App = (() => {
 
   // ------------------------------------------------------------- AP modal
 
+  async function loadApInterfaces(routerId, selected) {
+    const sel = $('af_interface');
+    const custom = $('af_interface_custom');
+    sel.innerHTML = '<option value="">Loading…</option>';
+    custom.style.display = 'none';
+    let ifaces = [];
+    try {
+      const res = await api(`/api/routers/${routerId}/interfaces`);
+      ifaces = res.interfaces || [];
+    } catch (e) {
+      ifaces = [];
+    }
+    const opts = ifaces.map((i) => `<option value="${esc(i.name)}">${esc(i.name)}${i.type ? ' · ' + esc(i.type) : ''}${i.running ? '' : ' (down)'}</option>`).join('');
+    sel.innerHTML = (ifaces.length ? opts : '<option value="">No interfaces reported</option>') +
+      '<option value="__custom__">— type manually —</option>';
+    if (selected && ifaces.some((i) => i.name === selected)) {
+      sel.value = selected;
+      custom.style.display = 'none';
+    } else if (selected) {
+      sel.value = '__custom__';
+      custom.style.display = '';
+      custom.value = selected;
+    } else {
+      sel.value = ifaces.length ? ifaces[0].name : '__custom__';
+      if (!ifaces.length) custom.style.display = '';
+    }
+  }
+
   async function openApForm(id) {
     state.editingAp = id || null;
     const routers = state.routers.length ? state.routers : await api('/api/routers');
@@ -633,7 +661,7 @@ const App = (() => {
       if (ap) {
         $('af_router').value = ap.router_id;
         $('af_name').value = ap.name;
-        $('af_interface').value = ap.interface;
+        await loadApInterfaces(ap.router_id, ap.interface);
         $('af_location').value = ap.location;
         $('af_model').value = ap.model;
         $('af_mac').value = ap.mac;
@@ -641,7 +669,12 @@ const App = (() => {
         $('af_ssid').value = ap.ssid;
       }
     } else {
-      ['af_name', 'af_interface', 'af_location', 'af_model', 'af_mac', 'af_ip', 'af_ssid'].forEach((k) => ($(k).value = ''));
+      ['af_name', 'af_location', 'af_model', 'af_mac', 'af_ip', 'af_ssid'].forEach((k) => ($(k).value = ''));
+      const firstRouter = routers[0] ? routers[0].id : null;
+      if (firstRouter) {
+        $('af_router').value = firstRouter;
+        await loadApInterfaces(firstRouter, '');
+      }
     }
     $('apModalTitle').textContent = id ? 'Edit Access Point' : 'Add Access Point';
     openModal('apModal');
@@ -939,6 +972,17 @@ const App = (() => {
       const cur = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
       applyTheme(cur === 'light' ? 'dark' : 'light');
     });
+    const afRouter = $('af_router');
+    if (afRouter) {
+      afRouter.addEventListener('change', () => loadApInterfaces(afRouter.value, ''));
+    }
+    const afIface = $('af_interface');
+    if (afIface) {
+      afIface.addEventListener('change', () => {
+        const custom = $('af_interface_custom');
+        custom.style.display = afIface.value === '__custom__' ? '' : 'none';
+      });
+    }
     $('logoutBtn').addEventListener('click', async () => {
       await api('/api/logout', { method: 'POST' });
       location.reload();
@@ -1055,7 +1099,7 @@ const App = (() => {
       const body = {
         router_id: Number($('af_router').value),
         name: $('af_name').value.trim(),
-        interface: $('af_interface').value.trim(),
+        interface: ($('af_interface').value === '__custom__' ? $('af_interface_custom').value : $('af_interface').value).trim(),
         location: $('af_location').value.trim(),
         model: $('af_model').value.trim(),
         mac: $('af_mac').value.trim(),

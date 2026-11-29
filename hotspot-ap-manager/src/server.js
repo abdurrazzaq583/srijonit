@@ -13,6 +13,8 @@ const { URL } = require('node:url');
 const { db, DB_PATH } = require('./db');
 const { seed, hashPassword } = require('./seed');
 const { syncRouter, syncAll, startScheduler, onSync, testConnection } = require('./sync');
+const { RouterOSConnection, snapshot } = require('./routeros');
+const { demoSnapshot } = require('./demo');
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -355,6 +357,32 @@ const server = http.createServer(async (req, res) => {
         syncRouter(created).catch(() => {});
       }
       return send(res, 201, maskRouter(created));
+    }
+
+    const ifaceMatch = pathname.match(/^\/api\/routers\/(\d+)\/interfaces$/);
+    if (ifaceMatch && method === 'GET') {
+      const id = Number(ifaceMatch[1]);
+      const router = db.get('SELECT * FROM routers WHERE id = ?', id);
+      if (!router) return send(res, 404, { error: 'Router not found' });
+      try {
+        let snap;
+        if (router.demo) {
+          snap = demoSnapshot(router);
+        } else {
+          const conn = await RouterOSConnection.connect({
+            host: router.host, port: router.api_port, username: router.username,
+            password: router.password, ssl: !!router.api_ssl, timeout: 15000
+          });
+          snap = await snapshot(conn);
+          conn.close();
+        }
+        const list = (snap.interfaces || []).map((i) => ({
+          name: i.name, type: i.type, running: !!i.running, disabled: !!i.disabled, mac: i.mac || ''
+        }));
+        return send(res, 200, { router_id: id, interfaces: list });
+      } catch (err) {
+        return send(res, 200, { router_id: id, interfaces: [], error: err.message });
+      }
     }
 
     const routerMatch = pathname.match(/^\/api\/routers\/(\d+)$/);
