@@ -1,0 +1,2240 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Full ISP Platform - Modern Promotional Video (Bangla)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #070b14;
+            --bg-card: rgba(15, 23, 42, 0.75);
+            --border-glass: rgba(255, 255, 255, 0.12);
+            --primary: #3b82f6;
+            --primary-glow: rgba(59, 130, 246, 0.5);
+            --accent-cyan: #06b6d4;
+            --accent-emerald: #10b981;
+            --accent-purple: #8b5cf6;
+            --accent-rose: #f43f5e;
+            --accent-amber: #f59e0b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Hind Siliguri', 'Plus Jakarta Sans', sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Video Container Studio */
+        #video-studio {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at 50% 40%, #0f1c3a 0%, #080d1a 60%, #04070d 100%);
+        }
+
+        /* 16:9 Screen Frame */
+        #screen-frame {
+            position: relative;
+            width: 94vw;
+            height: 52.875vw; /* 16:9 ratio */
+            max-width: 1520px;
+            max-height: 855px;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.8), 0 0 50px rgba(59, 130, 246, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: #090e1a;
+            perspective: 1200px;
+        }
+
+        /* When in vertical 9:16 reels/story mode */
+        #screen-frame.aspect-story {
+            width: 480px;
+            height: 853px;
+            max-width: 90vw;
+            max-height: 88vh;
+        }
+
+        /* Background Particle Canvas */
+        #bg-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* 3D World Stage */
+        #stage-3d {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            transform-style: preserve-3d;
+            transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+            will-change: transform;
+        }
+
+        /* Spotlight & Ambient Glow */
+        .ambient-spotlight {
+            position: absolute;
+            width: 700px;
+            height: 700px;
+            border-radius: 50%;
+            filter: blur(120px);
+            opacity: 0.25;
+            pointer-events: none;
+            z-index: 1;
+            transition: all 1.2s ease;
+        }
+        .spot-1 {
+            top: -200px;
+            left: 10%;
+            background: radial-gradient(circle, #3b82f6, transparent 70%);
+        }
+        .spot-2 {
+            bottom: -200px;
+            right: 10%;
+            background: radial-gradient(circle, #8b5cf6, transparent 70%);
+        }
+
+        /* Floating UI Glass Card Component */
+        .floating-card {
+            position: absolute;
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 16px;
+            padding: 18px 22px;
+            color: #fff;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+            transition: all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-style: preserve-3d;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .floating-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 16px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.15) 0%, transparent 60%);
+            pointer-events: none;
+        }
+
+        /* Pulse Dot Indicator */
+        .live-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #10b981;
+            position: relative;
+            display: inline-block;
+        }
+        .live-dot::after {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 50%;
+            background: #10b981;
+            opacity: 0.75;
+            animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.6); opacity: 0.9; }
+            100% { transform: scale(2.4); opacity: 0; }
+        }
+
+        /* Scenes Layout */
+        .scene {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.8s ease, transform 0.8s ease;
+            transform: scale(0.96);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .scene.active {
+            opacity: 1;
+            pointer-events: auto;
+            transform: scale(1);
+        }
+
+        /* SCENE 1: HERO & FLOATING CARDS */
+        .scene-hero {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            position: relative;
+        }
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 18px;
+            border-radius: 9999px;
+            background: rgba(59, 130, 246, 0.15);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            color: #60a5fa;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            letter-spacing: 0.5px;
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.2);
+            animation: float-badge 3s ease-in-out infinite;
+        }
+        .hero-title {
+            font-size: 48px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            line-height: 1.25;
+            background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 50%, #94a3b8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            max-width: 820px;
+            margin-bottom: 14px;
+        }
+        .hero-title span {
+            background: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .hero-subtitle {
+            font-size: 20px;
+            color: #94a3b8;
+            max-width: 680px;
+            line-height: 1.6;
+            margin-bottom: 30px;
+        }
+
+        @keyframes float-badge {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+
+        /* 3D Floating Hero Cards */
+        .hero-card-1 {
+            top: 14%;
+            left: 5%;
+            width: 250px;
+            transform: rotate(-6deg) translateZ(40px);
+            animation: float-card-1 6s ease-in-out infinite;
+        }
+        .hero-card-2 {
+            top: 18%;
+            right: 5%;
+            width: 260px;
+            transform: rotate(5deg) translateZ(60px);
+            animation: float-card-2 5.5s ease-in-out infinite;
+        }
+        .hero-card-3 {
+            bottom: 15%;
+            left: 8%;
+            width: 270px;
+            transform: rotate(4deg) translateZ(50px);
+            animation: float-card-3 7s ease-in-out infinite;
+        }
+        .hero-card-4 {
+            bottom: 14%;
+            right: 8%;
+            width: 265px;
+            transform: rotate(-5deg) translateZ(70px);
+            animation: float-card-4 6.5s ease-in-out infinite;
+        }
+
+        @keyframes float-card-1 {
+            0%, 100% { transform: rotate(-6deg) translateY(0) translateZ(40px); }
+            50% { transform: rotate(-4deg) translateY(-14px) translateZ(55px); }
+        }
+        @keyframes float-card-2 {
+            0%, 100% { transform: rotate(5deg) translateY(0) translateZ(60px); }
+            50% { transform: rotate(7deg) translateY(-16px) translateZ(45px); }
+        }
+        @keyframes float-card-3 {
+            0%, 100% { transform: rotate(4deg) translateY(0) translateZ(50px); }
+            50% { transform: rotate(2deg) translateY(-12px) translateZ(65px); }
+        }
+        @keyframes float-card-4 {
+            0%, 100% { transform: rotate(-5deg) translateY(0) translateZ(70px); }
+            50% { transform: rotate(-3deg) translateY(-15px) translateZ(55px); }
+        }
+
+        /* SOFTWARE APP SHELL (DASHBOARD SCREEN MOCKUP) */
+        .app-window {
+            width: 92%;
+            height: 88%;
+            background: #0b1120;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.8), 0 0 40px rgba(59, 130, 246, 0.2);
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* App Top Bar */
+        .app-topbar {
+            height: 52px;
+            background: #0f172a;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            z-index: 10;
+        }
+        .window-dots {
+            display: flex;
+            gap: 7px;
+        }
+        .window-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        .dot-red { background: #ef4444; }
+        .dot-yellow { background: #f59e0b; }
+        .dot-green { background: #10b981; }
+
+        .app-brand-center {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: #e2e8f0;
+        }
+        .brand-badge-pill {
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            padding: 3px 9px;
+            border-radius: 6px;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .mode-toggle-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            font-size: 12px;
+            color: #38bdf8;
+            font-weight: 600;
+        }
+        .user-avatar-chip {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: #cbd5e1;
+        }
+        .avatar-img {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #3b82f6, #ec4899);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 12px;
+        }
+
+        /* App Body Layout: Sidebar + Main Content */
+        .app-body {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Sidebar Navigation */
+        .app-sidebar {
+            width: 230px;
+            background: #0d1424;
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            flex-direction: column;
+            padding: 16px 10px;
+            gap: 4px;
+            z-index: 5;
+            transition: all 0.6s ease;
+        }
+        .sidebar-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 9px 14px;
+            border-radius: 10px;
+            font-size: 13.5px;
+            font-weight: 500;
+            color: #94a3b8;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        .sidebar-item svg {
+            width: 17px;
+            height: 17px;
+            stroke-width: 2;
+            flex-shrink: 0;
+        }
+        .sidebar-item.active {
+            background: rgba(59, 130, 246, 0.15);
+            color: #60a5fa;
+            font-weight: 600;
+        }
+        .sidebar-item.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 18%;
+            bottom: 18%;
+            width: 3px;
+            background: #3b82f6;
+            border-radius: 0 4px 4px 0;
+        }
+        .sidebar-item.highlight-focus {
+            background: rgba(139, 92, 246, 0.25);
+            color: #c084fc;
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.4);
+            transform: translateX(4px);
+        }
+
+        /* Main Workspace Container */
+        .app-main {
+            flex: 1;
+            padding: 20px 24px;
+            overflow-y: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            background: #090e1a;
+            position: relative;
+        }
+
+        /* Dashboard Header & Breadcrumbs */
+        .dash-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .dash-title-group h2 {
+            font-size: 22px;
+            font-weight: 700;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .dash-title-group p {
+            font-size: 13px;
+            color: #64748b;
+        }
+        .dash-date-filter {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: #94a3b8;
+            background: #131c31;
+            padding: 6px 14px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* 4 Key Stat Metric Cards Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            transition: all 0.6s ease;
+        }
+        .stat-box {
+            background: #111a2e;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .stat-box::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--box-accent, #3b82f6), transparent);
+        }
+        .stat-box.highlight {
+            transform: scale(1.04) translateY(-3px);
+            border-color: var(--box-accent, #3b82f6);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 20px var(--box-glow, rgba(59, 130, 246, 0.3));
+        }
+
+        .stat-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .stat-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #94a3b8;
+        }
+        .stat-icon-wrap {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .stat-val {
+            font-size: 28px;
+            font-weight: 800;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            letter-spacing: -0.5px;
+            line-height: 1.1;
+        }
+        .stat-breakdown {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: #64748b;
+            padding-top: 6px;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .stat-breakdown span b {
+            color: #e2e8f0;
+        }
+
+        /* Two Column Content Area (Router Status + Online Users) */
+        .dash-cols {
+            display: grid;
+            grid-template-columns: 1.1fr 1.3fr;
+            gap: 16px;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .dash-panel {
+            background: #111a2e;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: all 0.5s ease;
+        }
+        .dash-panel.highlight {
+            border-color: #38bdf8;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6), 0 0 25px rgba(56, 189, 248, 0.25);
+            transform: scale(1.02);
+        }
+
+        .panel-header {
+            padding: 12px 16px;
+            background: rgba(255, 255, 255, 0.02);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .panel-header h3 {
+            font-size: 14px;
+            font-weight: 700;
+            color: #f1f5f9;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .panel-header a {
+            font-size: 11.5px;
+            color: #38bdf8;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .panel-body {
+            padding: 12px 16px;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* Router Card Table */
+        .router-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+        .router-table th {
+            text-align: left;
+            color: #64748b;
+            font-weight: 600;
+            padding: 6px 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .router-table td {
+            padding: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            color: #cbd5e1;
+        }
+        .router-name-cell {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            color: #fff;
+        }
+        .router-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 2px 7px;
+            border-radius: 9999px;
+            font-size: 10px;
+            font-weight: 600;
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        .router-badge.offline {
+            background: rgba(244, 63, 94, 0.15);
+            color: #fb7185;
+            border-color: rgba(244, 63, 94, 0.3);
+        }
+
+        /* Gauge bar */
+        .gauge-bar-wrap {
+            width: 70px;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            overflow: hidden;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 6px;
+        }
+        .gauge-bar-fill {
+            height: 100%;
+            background: #38bdf8;
+            border-radius: 3px;
+        }
+
+        /* User Live Monitoring Table */
+        .user-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+        .user-table th {
+            text-align: left;
+            color: #64748b;
+            font-weight: 600;
+            padding: 6px 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .user-table td {
+            padding: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            color: #cbd5e1;
+        }
+        .user-info {
+            display: flex;
+            flex-direction: column;
+        }
+        .user-name {
+            font-weight: 600;
+            color: #fff;
+        }
+        .user-sub {
+            font-size: 10px;
+            color: #64748b;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .user-pkg-badge {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 600;
+            background: rgba(59, 130, 246, 0.15);
+            color: #60a5fa;
+        }
+
+        /* POP-UP TEXT HIGHLIGHTS (কলআউট ব্যাজ) */
+        .callout-highlight {
+            position: absolute;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(15, 23, 42, 0.92);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(56, 189, 248, 0.5);
+            padding: 10px 18px;
+            border-radius: 12px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.7), 0 0 25px rgba(56, 189, 248, 0.4);
+            color: #fff;
+            transform: scale(0.6) translateY(20px);
+            opacity: 0;
+            transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            pointer-events: none;
+            max-width: 380px;
+        }
+        .callout-highlight.show {
+            transform: scale(1) translateY(0);
+            opacity: 1;
+        }
+        .callout-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #0284c7, #2563eb);
+            color: #fff;
+            flex-shrink: 0;
+            box-shadow: 0 0 15px rgba(2, 132, 199, 0.5);
+        }
+        .callout-content h4 {
+            font-size: 14px;
+            font-weight: 700;
+            color: #38bdf8;
+            margin-bottom: 2px;
+        }
+        .callout-content p {
+            font-size: 12px;
+            color: #cbd5e1;
+            line-height: 1.35;
+        }
+
+        /* Radar Pointer Dot */
+        .radar-pointer {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #38bdf8;
+            border: 2px solid #fff;
+            box-shadow: 0 0 15px #38bdf8;
+            z-index: 49;
+            transform: scale(0);
+            transition: transform 0.4s ease;
+        }
+        .radar-pointer.show {
+            transform: scale(1);
+        }
+        .radar-pointer::after {
+            content: '';
+            position: absolute;
+            inset: -8px;
+            border-radius: 50%;
+            border: 2px solid #38bdf8;
+            animation: radar-ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+        @keyframes radar-ping {
+            0% { transform: scale(0.8); opacity: 1; }
+            100% { transform: scale(2.8); opacity: 0; }
+        }
+
+        /* SCENE 6: OUTRO SHOWCASE */
+        .scene-outro {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 20px;
+        }
+        .outro-title {
+            font-size: 46px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ffffff 0%, #38bdf8 50%, #818cf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1.25;
+            max-width: 800px;
+        }
+        .outro-tagline {
+            font-size: 22px;
+            color: #cbd5e1;
+            font-weight: 600;
+        }
+        .outro-features-pills {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            max-width: 750px;
+            margin: 10px 0;
+        }
+        .feature-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 18px;
+            border-radius: 9999px;
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #e2e8f0;
+            font-size: 13.5px;
+            font-weight: 600;
+        }
+        .outro-cta-box {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            margin-top: 15px;
+        }
+        .btn-cta-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 32px;
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            color: #fff;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 700;
+            box-shadow: 0 10px 30px rgba(37, 99, 235, 0.4), 0 0 25px rgba(124, 58, 237, 0.3);
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .btn-cta-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 40px rgba(37, 99, 235, 0.6);
+        }
+        .btn-cta-secondary {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 26px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        /* BOTTOM SUBTITLE & VOICE CAPTIONS BAR */
+        #subtitle-bar {
+            position: absolute;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 86%;
+            max-width: 900px;
+            background: rgba(10, 15, 29, 0.88);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 14px;
+            padding: 12px 22px;
+            z-index: 60;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+            transition: all 0.4s ease;
+        }
+        .sub-voice-wave {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            height: 20px;
+            flex-shrink: 0;
+        }
+        .wave-bar {
+            width: 3px;
+            height: 6px;
+            background: #38bdf8;
+            border-radius: 2px;
+            transition: height 0.15s ease;
+        }
+        .wave-bar.speaking {
+            animation: sound-wave 0.8s ease infinite alternate;
+        }
+        .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+        .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+        .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+        @keyframes sound-wave {
+            0% { height: 4px; }
+            100% { height: 20px; }
+        }
+        .sub-text-content {
+            flex: 1;
+            font-size: 15px;
+            font-weight: 600;
+            color: #f1f5f9;
+            line-height: 1.4;
+            text-align: center;
+        }
+        .sub-text-content .keyword {
+            color: #38bdf8;
+            font-weight: 700;
+        }
+        .sub-scene-indicator {
+            font-size: 11px;
+            font-family: 'JetBrains Mono', monospace;
+            padding: 3px 8px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 6px;
+            color: #94a3b8;
+            flex-shrink: 0;
+        }
+
+        /* STUDIO CONTROLLER FLOATING TOOLBAR */
+        #studio-controls {
+            position: fixed;
+            bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 8px 18px;
+            border-radius: 9999px;
+            z-index: 100;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7);
+        }
+        .ctrl-btn {
+            background: transparent;
+            border: none;
+            color: #cbd5e1;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 6px 12px;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+        .ctrl-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+        .ctrl-btn.active {
+            background: #2563eb;
+            color: #fff;
+        }
+        .ctrl-btn svg {
+            width: 16px;
+            height: 16px;
+        }
+        .progress-container {
+            width: 220px;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 3px;
+            position: relative;
+            cursor: pointer;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #38bdf8, #818cf8);
+            border-radius: 3px;
+            transition: width 0.1s linear;
+        }
+        .time-badge {
+            font-size: 12px;
+            font-family: 'JetBrains Mono', monospace;
+            color: #94a3b8;
+        }
+        .record-btn {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: #fff;
+            border-radius: 8px;
+            padding: 6px 14px;
+        }
+        .record-btn:hover {
+            background: linear-gradient(135deg, #dc2626, #b91c1c);
+        }
+        .record-btn.recording {
+            animation: pulse-rec 1.2s infinite;
+        }
+        @keyframes pulse-rec {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        /* WATERMARK BRANDING */
+        .promo-watermark {
+            position: absolute;
+            top: 20px;
+            right: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 55;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(8px);
+            padding: 6px 14px;
+            border-radius: 9999px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .promo-watermark span {
+            font-size: 12px;
+            font-weight: 700;
+            color: #cbd5e1;
+            letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="video-studio">
+        <!-- 16:9 Screen Frame Presentation Container -->
+        <div id="screen-frame">
+
+            <!-- Dynamic Background Canvas (Grid + Tech Ambient Particles) -->
+            <canvas id="bg-canvas"></canvas>
+
+            <!-- Spotlight Atmosphere -->
+            <div class="ambient-spotlight spot-1" id="spotlight-1"></div>
+            <div class="ambient-spotlight spot-2" id="spotlight-2"></div>
+
+            <!-- Software Branding Watermark -->
+            <div class="promo-watermark">
+                <div class="live-dot"></div>
+                <span>FULL ISP PLATFORM • স্মার্ট আইএসপি সলিউশন</span>
+            </div>
+
+            <!-- 3D Transformable Stage (Moves with virtual camera) -->
+            <div id="stage-3d">
+
+                <!-- ================= SCENE 1: HERO & 3D FLOATING CARDS ================= -->
+                <div class="scene scene-hero active" id="scene-1">
+                    <div class="hero-badge">
+                        <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                        <span>বাংলাদেশের ১ নম্বর স্মার্ট ISP সফটওয়্যার</span>
+                    </div>
+                    <h1 class="hero-title">আপনার আইএসপি ব্যবসা পরিচালনা করুন <span>১০০% স্বয়ংক্রিয়ভাবে</span></h1>
+                    <p class="hero-subtitle">হটস্পট ভাউচার, পিপিপিওই বিলিং, মাইক্রোটিক ম্যানেজমেন্ট ও অনলাইন পেমেন্ট — সবকিছু এক আধুনিক ক্লাউড প্ল্যাটফর্মে।</p>
+
+                    <!-- Floating 3D Cards around the hero -->
+                    <div class="floating-card hero-card-1">
+                        <div class="stat-header">
+                            <span class="stat-title">সক্রিয় ব্যবহারকারী</span>
+                            <div class="live-dot"></div>
+                        </div>
+                        <div class="stat-val" style="color: #34d399;">১,৪৮২ <span style="font-size:14px; color:#10b981;">▲ ১৮%</span></div>
+                        <div class="stat-breakdown">
+                            <span>PPPoE: <b>১,১৮০</b></span>
+                            <span>Hotspot: <b>৩০২</b></span>
+                        </div>
+                    </div>
+
+                    <div class="floating-card hero-card-2">
+                        <div class="stat-header">
+                            <span class="stat-title">আজকের মোট কালেকশন</span>
+                            <span style="color:#38bdf8; font-weight: bold; font-size: 13px;">bKash/Nagad</span>
+                        </div>
+                        <div class="stat-val" style="color: #38bdf8;">৳৩৮,৫০০</div>
+                        <div class="stat-breakdown">
+                            <span>স্বয়ংক্রিয় পেমেন্ট: <b>৯২%</b></span>
+                            <span>ক্যাশ: <b>৮%</b></span>
+                        </div>
+                    </div>
+
+                    <div class="floating-card hero-card-3">
+                        <div class="stat-header">
+                            <span class="stat-title">MikroTik CCR1036</span>
+                            <span class="router-badge"><span class="live-dot" style="width:6px;height:6px;"></span> অনলাইন</span>
+                        </div>
+                        <div style="font-size: 12px; color: #94a3b8; font-family: monospace;">IP: 192.168.88.1</div>
+                        <div class="stat-breakdown">
+                            <span>CPU: <b>১২%</b></span>
+                            <span>RAM: <b>২৪%</b></span>
+                            <span>Ping: <b>১ ms</b></span>
+                        </div>
+                    </div>
+
+                    <div class="floating-card hero-card-4">
+                        <div class="stat-header">
+                            <span class="stat-title">ভাউচার কার্ড সিস্টেম</span>
+                            <span style="color: #c084fc; font-size:11px; font-weight: bold;">PIN & QR Code</span>
+                        </div>
+                        <div class="stat-val" style="color: #c084fc;">৪,১২০ টি</div>
+                        <div class="stat-breakdown">
+                            <span>বিক্রিত: <b>৩,৮৫০</b></span>
+                            <span>মজুদ: <b>২৭০</b></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================= SCENES 2, 3, 4, 5: SOFTWARE MOCKUP ENVIRONMENT ================= -->
+                <div class="scene" id="scene-software">
+                    <div class="app-window" id="app-window">
+                        <!-- Top Bar -->
+                        <div class="app-topbar">
+                            <div class="window-dots">
+                                <div class="window-dot dot-red"></div>
+                                <div class="window-dot dot-yellow"></div>
+                                <div class="window-dot dot-green"></div>
+                            </div>
+
+                            <div class="app-brand-center">
+                                <svg width="20" height="20" fill="none" stroke="#38bdf8" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+                                <span>Full ISP Platform</span>
+                                <span class="brand-badge-pill">Enterprise v4.2</span>
+                            </div>
+
+                            <div class="topbar-actions">
+                                <div class="mode-toggle-btn" id="active-mode-btn">
+                                    <span class="live-dot" style="width:7px;height:7px;"></span>
+                                    <span>হটস্পট ও পিপিপিওই মোড</span>
+                                </div>
+                                <div class="user-avatar-chip">
+                                    <div class="avatar-img">A</div>
+                                    <span>সুপার অ্যাডমিন</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Main Interface Area -->
+                        <div class="app-body">
+                            <!-- Sidebar -->
+                            <aside class="app-sidebar" id="app-sidebar">
+                                <div class="sidebar-item active" id="menu-dash">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                                    <span>ড্যাশবোর্ড (Dashboard)</span>
+                                </div>
+                                <div class="sidebar-item" id="menu-clients">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                    <span>গ্রাহক তালিকা (Clients)</span>
+                                </div>
+                                <div class="sidebar-item" id="menu-packages">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>
+                                    <span>প্যাকেজ (Packages)</span>
+                                </div>
+                                <div class="sidebar-item" id="menu-vouchers">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 5H3"/><path d="M18 10H6"/><path d="M7 15h10"/></svg>
+                                    <span>ভাউচার তৈরি (Vouchers)</span>
+                                </div>
+                                <div class="sidebar-item" id="menu-routers">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+                                    <span>রাউটার কন্ট্রোল (Routers)</span>
+                                </div>
+                                <div class="sidebar-item" id="menu-olt">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 14.14 14.14"/></svg>
+                                    <span>ওএলটি ও ফাইবার (OLT)</span>
+                                </div>
+                                <div class="sidebar-item" id="menu-billing">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="10" y1="5" x2="10" y2="19"/></svg>
+                                    <span>বিলিং ও লেজার (Billing)</span>
+                                </div>
+                                <div class="sidebar-item" id="menu-ai">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+                                    <span>স্মার্ট এআই অ্যাসিস্ট্যান্ট</span>
+                                </div>
+                            </aside>
+
+                            <!-- Main Content Panel -->
+                            <main class="app-main" id="app-main">
+                                <!-- Dashboard Header -->
+                                <div class="dash-header">
+                                    <div class="dash-title-group">
+                                        <h2>
+                                            <span>রিয়েল-টাইম ড্যাশবোর্ড</span>
+                                            <span class="live-dot"></span>
+                                        </h2>
+                                        <p>ঢাকা জোন • লাইভ সার্ভার স্টেটাস: স্বাভাবিক</p>
+                                    </div>
+                                    <div class="dash-date-filter">
+                                        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                        <span>অক্টোবর ২০২৬ • বর্তমান মাস</span>
+                                    </div>
+                                </div>
+
+                                <!-- 4 Key Stat Metric Cards -->
+                                <div class="stats-grid" id="stats-grid">
+                                    <!-- 1. Active Users -->
+                                    <div class="stat-box" id="stat-active-box" style="--box-accent:#10b981; --box-glow:rgba(16, 185, 129, 0.4);">
+                                        <div class="stat-header">
+                                            <span class="stat-title">সক্রিয় ইউজার (Active)</span>
+                                            <div class="stat-icon-wrap" style="color:#10b981;">
+                                                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                                            </div>
+                                        </div>
+                                        <div class="stat-val" id="val-active-users" style="color:#34d399;">১,৪৮২</div>
+                                        <div class="stat-breakdown">
+                                            <span>ফিক্সড: <b>৮২০</b></span>
+                                            <span>ভাউচার: <b>৪২০</b></span>
+                                            <span>সেলফ-রেগ: <b>২৪২</b></span>
+                                        </div>
+                                    </div>
+
+                                    <!-- 2. Online Users -->
+                                    <div class="stat-box" id="stat-online-box" style="--box-accent:#3b82f6; --box-glow:rgba(59, 130, 246, 0.4);">
+                                        <div class="stat-header">
+                                            <span class="stat-title">অনলাইন সেশন (Online)</span>
+                                            <div class="stat-icon-wrap" style="color:#3b82f6;">
+                                                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+                                            </div>
+                                        </div>
+                                        <div class="stat-val" id="val-online-users" style="color:#60a5fa;">১,১৯০</div>
+                                        <div class="stat-breakdown">
+                                            <span>লাইভ ট্রাফিক: <b>২.৪ Gbps</b></span>
+                                            <span>পিক টাইম: <b>সন্ধ্যা ৮টা</b></span>
+                                        </div>
+                                    </div>
+
+                                    <!-- 3. Today's Revenue -->
+                                    <div class="stat-box" id="stat-revenue-box" style="--box-accent:#f59e0b; --box-glow:rgba(245, 158, 11, 0.4);">
+                                        <div class="stat-header">
+                                            <span class="stat-title">আজকের কালেকশন</span>
+                                            <div class="stat-icon-wrap" style="color:#f59e0b;">
+                                                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                                            </div>
+                                        </div>
+                                        <div class="stat-val" id="val-today-rev" style="color:#fbbf24;">৳২৮,৪৫০</div>
+                                        <div class="stat-breakdown">
+                                            <span>চলতি মাস: <b>৳৩,৪৫,৮০০</b></span>
+                                            <span>অটো বিলিং: <b>১০০%</b></span>
+                                        </div>
+                                    </div>
+
+                                    <!-- 4. Voucher Sold -->
+                                    <div class="stat-box" id="stat-voucher-box" style="--box-accent:#8b5cf6; --box-glow:rgba(139, 92, 246, 0.4);">
+                                        <div class="stat-header">
+                                            <span class="stat-title">ভাউচার বিক্রি (Vouchers)</span>
+                                            <div class="stat-icon-wrap" style="color:#8b5cf6;">
+                                                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 5H3"/><path d="M18 10H6"/><path d="M7 15h10"/></svg>
+                                            </div>
+                                        </div>
+                                        <div class="stat-val" id="val-voucher-sold" style="color:#a78bfa;">১,২৬০ টি</div>
+                                        <div class="stat-breakdown">
+                                            <span>আজকের বিক্রি: <b>১৪০ টি</b></span>
+                                            <span>সফল রিচার্জ: <b>৯৯.৮%</b></span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Two Columns Layout (Router Status & Online User List) -->
+                                <div class="dash-cols">
+                                    <!-- Router Management Panel -->
+                                    <div class="dash-panel" id="router-panel">
+                                        <div class="panel-header">
+                                            <h3>
+                                                <svg width="16" height="16" fill="none" stroke="#38bdf8" stroke-width="2" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+                                                <span>MikroTik রাউটার স্টেটাস</span>
+                                            </h3>
+                                            <a href="#">সবগুলো দেখুন (৩)</a>
+                                        </div>
+                                        <div class="panel-body">
+                                            <table class="router-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th>রাউটার নাম</th>
+                                                        <th>আইপি ঠিকানা</th>
+                                                        <th>রিসোর্স (CPU)</th>
+                                                        <th>স্টেটাস</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr>
+                                                        <td>
+                                                            <div class="router-name-cell">
+                                                                <span class="live-dot" style="width:7px;height:7px;"></span>
+                                                                <span>CCR1036-Core-1</span>
+                                                            </div>
+                                                        </td>
+                                                        <td style="font-family: monospace;">192.168.88.1</td>
+                                                        <td>
+                                                            <div class="gauge-bar-wrap"><div class="gauge-bar-fill" style="width: 18%;"></div></div>
+                                                            <span>18%</span>
+                                                        </td>
+                                                        <td><span class="router-badge"><span class="live-dot" style="width:5px;height:5px;"></span> অনলাইন</span></td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td>
+                                                            <div class="router-name-cell">
+                                                                <span class="live-dot" style="width:7px;height:7px;"></span>
+                                                                <span>RB4011-Hotspot</span>
+                                                            </div>
+                                                        </td>
+                                                        <td style="font-family: monospace;">192.168.10.1</td>
+                                                        <td>
+                                                            <div class="gauge-bar-wrap"><div class="gauge-bar-fill" style="width: 25%; background:#10b981;"></div></div>
+                                                            <span>25%</span>
+                                                        </td>
+                                                        <td><span class="router-badge"><span class="live-dot" style="width:5px;height:5px;"></span> অনলাইন</span></td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td>
+                                                            <div class="router-name-cell">
+                                                                <span class="live-dot" style="width:7px;height:7px;"></span>
+                                                                <span>CCR2004-Backup</span>
+                                                            </div>
+                                                        </td>
+                                                        <td style="font-family: monospace;">192.168.99.1</td>
+                                                        <td>
+                                                            <div class="gauge-bar-wrap"><div class="gauge-bar-fill" style="width: 8%;"></div></div>
+                                                            <span>8%</span>
+                                                        </td>
+                                                        <td><span class="router-badge"><span class="live-dot" style="width:5px;height:5px;"></span> অনলাইন</span></td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+
+                                    <!-- Online Users Live Table Panel -->
+                                    <div class="dash-panel" id="users-panel">
+                                        <div class="panel-header">
+                                            <h3>
+                                                <svg width="16" height="16" fill="none" stroke="#34d399" stroke-width="2" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>
+                                                <span>রিয়েল-টাইম অনলাইন ইউজার ট্র্যাকিং</span>
+                                            </h3>
+                                            <a href="#">ইউজার তালিকা</a>
+                                        </div>
+                                        <div class="panel-body">
+                                            <table class="user-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th>ইউজার ও আইপি</th>
+                                                        <th>প্যাকেজ / স্পিড</th>
+                                                        <th>ট্রাফিক</th>
+                                                        <th>স্টেটাস</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr>
+                                                        <td>
+                                                            <div class="user-info">
+                                                                <span class="user-name">tanvir_pppoe</span>
+                                                                <span class="user-sub">10.10.20.15 • 48:8F:5A:21</span>
+                                                            </div>
+                                                        </td>
+                                                        <td><span class="user-pkg-badge">20 Mbps Ultra</span></td>
+                                                        <td style="color:#34d399; font-weight:600; font-family:monospace;">▼ 18.4 MB/s</td>
+                                                        <td><span class="router-badge"><span class="live-dot" style="width:5px;height:5px;"></span> একটিভ</span></td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td>
+                                                            <div class="user-info">
+                                                                <span class="user-name">voucher_7829</span>
+                                                                <span class="user-sub">10.20.5.42 • 70:B3:D5:19</span>
+                                                            </div>
+                                                        </td>
+                                                        <td><span class="user-pkg-badge" style="color:#c084fc; background:rgba(192,132,252,0.15);">3 Days WiFi</span></td>
+                                                        <td style="color:#34d399; font-weight:600; font-family:monospace;">▼ 9.2 MB/s</td>
+                                                        <td><span class="router-badge"><span class="live-dot" style="width:5px;height:5px;"></span> একটিভ</span></td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td>
+                                                            <div class="user-info">
+                                                                <span class="user-name">sadia_corporate</span>
+                                                                <span class="user-sub">10.10.40.88 • 2C:F0:5D:80</span>
+                                                            </div>
+                                                        </td>
+                                                        <td><span class="user-pkg-badge" style="color:#f59e0b; background:rgba(245,158,11,0.15);">50 Mbps Dedicated</span></td>
+                                                        <td style="color:#34d399; font-weight:600; font-family:monospace;">▼ 44.8 MB/s</td>
+                                                        <td><span class="router-badge"><span class="live-dot" style="width:5px;height:5px;"></span> একটিভ</span></td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td>
+                                                            <div class="user-info">
+                                                                <span class="user-name">hasan_wifi</span>
+                                                                <span class="user-sub">10.20.8.14 • A4:83:E7:33</span>
+                                                            </div>
+                                                        </td>
+                                                        <td><span class="user-pkg-badge">10 Mbps Fiber</span></td>
+                                                        <td style="color:#94a3b8; font-family:monospace;">অফলাইন</td>
+                                                        <td><span class="router-badge offline"><span style="width:5px;height:5px;background:#f43f5e;border-radius:50%;display:inline-block;"></span> অফলাইন</span></td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </main>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================= SCENE 6: OUTRO & CALL TO ACTION ================= -->
+                <div class="scene scene-outro" id="scene-outro">
+                    <div class="hero-badge">
+                        <span>✨ আধুনিক বাংলাদেশের স্মার্ট ISP সফটওয়্যার</span>
+                    </div>
+                    <h1 class="outro-title">আপনার আইএসপি নেটওয়ার্ককে বানান দ্রুত, নির্ভুল এবং লাভজনক!</h1>
+                    <p class="outro-tagline">হটস্পট • পিপিপিওই • মাইক্রোটিক • ফ্রি-রেডিয়াস • অটো বিলিং</p>
+
+                    <div class="outro-features-pills">
+                        <div class="feature-pill">✓ ১ ক্লিকে ভাউচার পিন ও প্রিন্ট</div>
+                        <div class="feature-pill">✓ বিকাশ ও নগদ অটো রিকনসিলিয়েশন</div>
+                        <div class="feature-pill">✓ ক্লায়েন্ট সেলফ-কেয়ার পোর্টাল</div>
+                        <div class="feature-pill">✓ অটোমেটিক লাইন কাটা ও রিনিউয়াল</div>
+                        <div class="feature-pill">✓ বিটিআরসি কমপ্লায়েন্স ও লগ রিপোর্ট</div>
+                    </div>
+
+                    <div class="outro-cta-box">
+                        <a href="https://fullisp.srijonit.com" target="_blank" class="btn-cta-primary">
+                            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                            <span>ফ্রি ডেমো বুক করুন (fullisp.srijonit.com)</span>
+                        </a>
+                        <div class="btn-cta-secondary">
+                            <span>📞 কল করুন: 01700-000000</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- POP-UP TEXT HIGHLIGHTS (Dynamic Overlay Cards) -->
+                <!-- Callout 1: Stats Highlight -->
+                <div class="callout-highlight" id="callout-stats" style="top: 22%; left: 34%;">
+                    <div class="callout-icon">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                    </div>
+                    <div class="callout-content">
+                        <h4>লাইভ ড্যাশবোর্ড অ্যানালিটিক্স</h4>
+                        <p>সক্রিয় ইউজার, আজকের আদায় ও ভাউচার বিক্রির শতভাগ নির্ভুল পরিসংখ্যান এক নজরে।</p>
+                    </div>
+                </div>
+
+                <!-- Callout 2: Router Status Highlight -->
+                <div class="callout-highlight" id="callout-router" style="bottom: 24%; left: 24%;">
+                    <div class="callout-icon" style="background: linear-gradient(135deg, #059669, #10b981);">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/></svg>
+                    </div>
+                    <div class="callout-content">
+                        <h4>মাইক্রোটিক অটো-সিঙ্ক ও হেলথ চেক</h4>
+                        <p>CPU লোড, মেমরি ও পিং লেটেন্সি লাইভ মনিটরিং; কোনো সংযোগ বিচ্ছিন্ন হলে সাথে সাথে অ্যালার্ট।</p>
+                    </div>
+                </div>
+
+                <!-- Callout 3: Live Users Highlight -->
+                <div class="callout-highlight" id="callout-users" style="bottom: 24%; right: 12%;">
+                    <div class="callout-icon" style="background: linear-gradient(135deg, #7c3aed, #a855f7);">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                    </div>
+                    <div class="callout-content">
+                        <h4>রিয়েল-টাইম ব্যান্ডউইথ ও সেশন</h4>
+                        <p>প্রতিটি ইউজারের লাইভ স্পিড, আইপি, ম্যাক অ্যাড্রেস ও অটোমেটিক এক্সপায়ার নিয়ন্ত্রণ।</p>
+                    </div>
+                </div>
+
+                <!-- Callout 4: Sidebar Navigation Highlight -->
+                <div class="callout-highlight" id="callout-nav" style="top: 26%; left: 16%;">
+                    <div class="callout-icon" style="background: linear-gradient(135deg, #2563eb, #38bdf8);">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+                    </div>
+                    <div class="callout-content">
+                        <h4>সহজ ও সম্পূর্ণ নেভিগেশন</h4>
+                        <p>হটস্পট, পিপিপিওই, ওএলটি, হিসাবরক্ষণ ও এআই অ্যাসিস্ট্যান্ট — সবকিছু আপনার হাতের মুঠোয়।</p>
+                    </div>
+                </div>
+
+                <!-- Radar Points -->
+                <div class="radar-pointer" id="radar-1" style="top: 36%; left: 45%;"></div>
+                <div class="radar-pointer" id="radar-2" style="bottom: 38%; left: 38%;"></div>
+                <div class="radar-pointer" id="radar-3" style="bottom: 38%; right: 30%;"></div>
+                <div class="radar-pointer" id="radar-4" style="top: 34%; left: 24%;"></div>
+
+            </div>
+
+            <!-- Subtitles & Voice Narration Display Bar -->
+            <div id="subtitle-bar">
+                <div class="sub-voice-wave">
+                    <div class="wave-bar speaking"></div>
+                    <div class="wave-bar speaking"></div>
+                    <div class="wave-bar speaking"></div>
+                    <div class="wave-bar speaking"></div>
+                </div>
+                <div class="sub-text-content" id="caption-text">
+                    স্বাগতম! <span class="keyword">Full ISP Platform</span> — আধুনিক বাংলাদেশের সম্পূর্ণ অটোমেটেড আইএসপি সফটওয়্যার।
+                </div>
+                <div class="sub-scene-indicator" id="scene-counter">দৃশ্য ১/৬</div>
+            </div>
+
+        </div>
+
+        <!-- Studio Control Bar -->
+        <div id="studio-controls">
+            <button class="ctrl-btn" id="btn-play">
+                <svg id="play-icon" fill="currentColor" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                <span id="play-text">পজ</span>
+            </button>
+            <button class="ctrl-btn" id="btn-restart">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                <span>পুনরায় শুরু</span>
+            </button>
+
+            <!-- Video Progress Bar -->
+            <div class="progress-container" id="timeline-container">
+                <div class="progress-fill" id="timeline-bar"></div>
+            </div>
+            <span class="time-badge" id="time-display">00:00 / 01:05</span>
+
+            <!-- Voice Narration Toggle -->
+            <button class="ctrl-btn active" id="btn-voice">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                <span>বাংলা ভয়েস</span>
+            </button>
+
+            <!-- BGM Audio Toggle -->
+            <button class="ctrl-btn active" id="btn-bgm">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                <span>কর্পোরেট মিউজিক</span>
+            </button>
+
+            <!-- Aspect Ratio Switcher (16:9 vs Story 9:16) -->
+            <button class="ctrl-btn" id="btn-aspect">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/></svg>
+                <span id="aspect-text">16:9 HD</span>
+            </button>
+
+            <!-- Record & Download Video Button -->
+            <button class="ctrl-btn record-btn" id="btn-record">
+                <svg fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="10" r="10"/></svg>
+                <span id="record-text">ভিডিও রেকর্ড ও ডাউনলোড</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- SCRIPT: CINEMATIC ENGINE, AUDIO SYNTHESIZER, CAMERA CONTROLLER & VIDEO EXPORTER -->
+    <script>
+        /**
+         * FULL ISP PLATFORM - PROMOTIONAL VIDEO ENGINE
+         * High-performance 60FPS motion graphics, Web Audio API synthesis,
+         * 3D virtual camera coordination, and live video capture.
+         */
+
+        // 1. TIMELINE & SCENE DEFINITIONS (Total: 65 seconds)
+        const SCENES = [
+            {
+                id: 1,
+                name: "Intro & Floating Cards",
+                duration: 9.5, // 0.0s - 9.5s
+                subtitle: "স্বাগতম! <span class='keyword'>Full ISP Platform</span> — আধুনিক বাংলাদেশের সম্পূর্ণ অটোমেটেড আইএসপি ম্যানেজমেন্ট সফটওয়্যার।",
+                voice: "স্বাগতম! ফুল আই এস পি প্ল্যাটফর্মে। আধুনিক বাংলাদেশের সম্পূর্ণ অটোমেটেড ও স্মার্ট আই এস পি ম্যানেজমেন্ট সফটওয়্যার।",
+                camera: { x: 0, y: 0, z: 0, rotX: 0, rotY: 0, scale: 1 },
+                action: (t) => {
+                    showScene('scene-1');
+                    hideAllCallouts();
+                    hideAllRadars();
+                }
+            },
+            {
+                id: 2,
+                name: "Dashboard Statistics",
+                duration: 12.0, // 9.5s - 21.5s
+                subtitle: "সরাসরি দেখুন আপনার লাইভ ড্যাশবোর্ড — সক্রিয় ইউজার, আজকের কালেকশন এবং সেলস স্ট্যাটিসটিক্স সম্পূর্ণ রিয়েল-টাইমে।",
+                voice: "সরাসরি দেখুন আপনার লাইভ ড্যাশবোর্ড। সক্রিয় ইউজার, আজকের কালেকশন এবং সেলস স্ট্যাটিসটিক্স সম্পূর্ণ রিয়েল টাইমে ট্র্যাক করুন।",
+                camera: { x: 40, y: -45, z: 120, rotX: 3, rotY: -2, scale: 1.15 },
+                action: (t) => {
+                    showScene('scene-software');
+                    highlightElement('stats-grid');
+                    unhighlightElement('router-panel');
+                    unhighlightElement('users-panel');
+                    showCallout('callout-stats');
+                    showRadar('radar-1');
+                    animateCounters();
+                }
+            },
+            {
+                id: 3,
+                name: "Router Status & Health Check",
+                duration: 12.0, // 21.5s - 33.5s
+                subtitle: "মাইক্রোটিক রাউটার ও ফ্রি-রেডিয়াস ইন্টিগ্রেশন — CPU লোড, মেমরি ও পিং স্ট্যাটাস লাইভ মনিটরিং এবং স্বয়ংক্রিয় ব্যাকআপ।",
+                voice: "স্মার্ট মাইক্রোটিক রাউটার ও ফ্রি রেডিয়াস ইন্টিগ্রেশন। সি পি ইউ লোড, মেমরি এবং পিং স্ট্যাটাস লাইভ মনিটরিং করুন নিশ্চিন্তে।",
+                camera: { x: -80, y: 35, z: 160, rotX: 2, rotY: 4, scale: 1.28 },
+                action: (t) => {
+                    showScene('scene-software');
+                    unhighlightElement('stats-grid');
+                    highlightElement('router-panel');
+                    unhighlightElement('users-panel');
+                    showCallout('callout-router');
+                    showRadar('radar-2');
+                }
+            },
+            {
+                id: 4,
+                name: "Online & Offline Users",
+                duration: 12.5, // 33.5s - 46.0s
+                subtitle: "রিয়েল-টাইম অনলাইন ইউজার ট্র্যাকিং — প্রতিটি ক্লায়েন্টের লাইভ ব্যান্ডউইথ ব্যবহার, আইপি, ম্যাক ও ১-ক্লিকে সংযোগ বিচ্ছিন্ন।",
+                voice: "রিয়েল টাইম অনলাইন ইউজার ট্র্যাকিং। প্রতিটি ক্লায়েন্টের লাইভ ব্যান্ডউইথ স্পিড, আইপি এবং ম্যাক অ্যাড্রেস এক নজরে পর্যবেক্ষণ করুন।",
+                camera: { x: 80, y: 40, z: 180, rotX: 1, rotY: -3, scale: 1.30 },
+                action: (t) => {
+                    showScene('scene-software');
+                    unhighlightElement('router-panel');
+                    highlightElement('users-panel');
+                    showCallout('callout-users');
+                    showRadar('radar-3');
+                }
+            },
+            {
+                id: 5,
+                name: "Sidebar Navigation & Ecosystem",
+                duration: 10.0, // 46.0s - 56.0s
+                subtitle: "সম্পূর্ণ মডুলার সাইডবার — হটস্পট, পিপিপিওই, ওএলটি, বিকাশ ও নগদ অটো বিলিং এবং এআই নেটওয়ার্ক অ্যাসিস্ট্যান্ট।",
+                voice: "সম্পূর্ণ মডুলার নেভিগেশন। হটস্পট, পিপিপিওই, ও এল টি, বিকাশ ও নগদ অটো বিলিং এবং এ আই অ্যাসিস্ট্যান্ট।",
+                camera: { x: -140, y: 0, z: 140, rotX: 1, rotY: 5, scale: 1.22 },
+                action: (t) => {
+                    showScene('scene-software');
+                    unhighlightElement('users-panel');
+                    highlightSidebarItems();
+                    showCallout('callout-nav');
+                    showRadar('radar-4');
+                }
+            },
+            {
+                id: 6,
+                name: "Grand Outro & Call to Action",
+                duration: 9.0, // 56.0s - 65.0s
+                subtitle: "আপনার ISP ব্যবসাকে নিয়ে যান অনন্য উচ্চতায়! আজই ফ্রি ডেমো বুক করুন — <span class='keyword'>fullisp.srijonit.com</span>",
+                voice: "আপনার আই এস পি ব্যবসাকে নিয়ে যান এক নতুন উচ্চতায়। আজই যোগাযোগ করুন এবং আপনার ফ্রি ডেমো বুক করুন।",
+                camera: { x: 0, y: 0, z: 0, rotX: 0, rotY: 0, scale: 1 },
+                action: (t) => {
+                    showScene('scene-outro');
+                    hideAllCallouts();
+                    hideAllRadars();
+                }
+            }
+        ];
+
+        const TOTAL_DURATION = SCENES.reduce((acc, s) => acc + s.duration, 0);
+
+        // 2. STATE MANAGEMENT
+        let currentTime = 0;
+        let isPlaying = true;
+        let lastFrameTime = performance.now();
+        let currentSceneIndex = 0;
+        let isBgmEnabled = true;
+        let isVoiceEnabled = true;
+        let isStoryMode = false;
+        let isRecording = false;
+
+        // Elements
+        const stage3D = document.getElementById('stage-3d');
+        const timelineBar = document.getElementById('timeline-bar');
+        const timeDisplay = document.getElementById('time-display');
+        const captionText = document.getElementById('caption-text');
+        const sceneCounter = document.getElementById('scene-counter');
+        const playBtn = document.getElementById('btn-play');
+        const playIcon = document.getElementById('play-icon');
+        const playText = document.getElementById('play-text');
+        const restartBtn = document.getElementById('btn-restart');
+        const voiceBtn = document.getElementById('btn-voice');
+        const bgmBtn = document.getElementById('btn-bgm');
+        const aspectBtn = document.getElementById('btn-aspect');
+        const aspectText = document.getElementById('aspect-text');
+        const recordBtn = document.getElementById('btn-record');
+        const recordText = document.getElementById('record-text');
+        const screenFrame = document.getElementById('screen-frame');
+        const bgCanvas = document.getElementById('bg-canvas');
+        const ctx = bgCanvas.getContext('2d');
+
+        // 3. CANVAS BACKGROUND PARTICLES & GRID
+        let particles = [];
+        function initParticles() {
+            bgCanvas.width = screenFrame.clientWidth;
+            bgCanvas.height = screenFrame.clientHeight;
+            particles = [];
+            for (let i = 0; i < 75; i++) {
+                particles.push({
+                    x: Math.random() * bgCanvas.width,
+                    y: Math.random() * bgCanvas.height,
+                    vx: (Math.random() - 0.5) * 0.4,
+                    vy: (Math.random() - 0.5) * 0.4,
+                    size: Math.random() * 2 + 1,
+                    alpha: Math.random() * 0.6 + 0.2
+                });
+            }
+        }
+        window.addEventListener('resize', initParticles);
+        initParticles();
+
+        function renderCanvasBackground() {
+            ctx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+
+            // Subtle animated perspective grid
+            const w = bgCanvas.width;
+            const h = bgCanvas.height;
+            const t = currentTime * 0.5;
+
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.04)';
+            ctx.lineWidth = 1;
+            const gridSize = 40;
+            const offsetX = (t * 10) % gridSize;
+
+            for (let x = offsetX; x < w; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(h, x); // safe bounds
+                ctx.stroke();
+            }
+            for (let y = 0; y < h; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            }
+
+            // Connecting particles
+            for (let i = 0; i < particles.length; i++) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                if (p.x < 0) p.x = w;
+                if (p.x > w) p.x = 0;
+                if (p.y < 0) p.y = h;
+                if (p.y > h) p.y = 0;
+
+                ctx.fillStyle = `rgba(56, 189, 248, ${p.alpha})`;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Connect close particles
+                for (let j = i + 1; j < particles.length; j++) {
+                    const p2 = particles[j];
+                    const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
+                    if (dist < 90) {
+                        ctx.strokeStyle = `rgba(59, 130, 246, ${0.12 * (1 - dist / 90)})`;
+                        ctx.beginPath();
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(p2.x, p2.y);
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        // 4. WEB AUDIO API - MODERN CORPORATE TECH BGM SYNTHESIZER
+        let audioCtx = null;
+        let bgmGainNode = null;
+        let isAudioInitialized = false;
+
+        function initAudio() {
+            if (isAudioInitialized) return;
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+                bgmGainNode = audioCtx.createGain();
+                bgmGainNode.gain.setValueAtTime(0.24, audioCtx.currentTime);
+                bgmGainNode.connect(audioCtx.destination);
+                isAudioInitialized = true;
+                startCorporateBgmLoop();
+            } catch (e) {
+                console.log("Web Audio not supported or blocked", e);
+            }
+        }
+
+        function playChordNote(freq, startTime, duration, type = 'sine', gainVal = 0.06) {
+            if (!audioCtx || !isBgmEnabled) return;
+            const osc = audioCtx.createOscillator();
+            const noteGain = audioCtx.createGain();
+
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, startTime);
+
+            // Envelope: soft attack, sustained body, gentle release
+            noteGain.gain.setValueAtTime(0.001, startTime);
+            noteGain.gain.exponentialRampToValueAtTime(gainVal, startTime + 0.3);
+            noteGain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+            osc.connect(noteGain);
+            noteGain.connect(bgmGainNode);
+
+            osc.start(startTime);
+            osc.stop(startTime + duration);
+        }
+
+        function playTechPluck(freq, startTime) {
+            if (!audioCtx || !isBgmEnabled) return;
+            const osc = audioCtx.createOscillator();
+            const filter = audioCtx.createBiquadFilter();
+            const gain = audioCtx.createGain();
+
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, startTime);
+
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(2400, startTime);
+            filter.frequency.exponentialRampToValueAtTime(300, startTime + 0.3);
+
+            gain.gain.setValueAtTime(0.08, startTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.28);
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(bgmGainNode);
+
+            osc.start(startTime);
+            osc.stop(startTime + 0.3);
+        }
+
+        function playSoftKick(startTime) {
+            if (!audioCtx || !isBgmEnabled) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.frequency.setValueAtTime(130, startTime);
+            osc.frequency.exponentialRampToValueAtTime(35, startTime + 0.12);
+
+            gain.gain.setValueAtTime(0.18, startTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.15);
+
+            osc.connect(gain);
+            gain.connect(bgmGainNode);
+
+            osc.start(startTime);
+            osc.stop(startTime + 0.16);
+        }
+
+        function playDigitalChime() {
+            if (!audioCtx || !isBgmEnabled) return;
+            const now = audioCtx.currentTime;
+            [880, 1320, 1760].forEach((f, idx) => {
+                playTechPluck(f, now + idx * 0.07);
+            });
+        }
+
+        let bgmInterval = null;
+        function startCorporateBgmLoop() {
+            if (!audioCtx) return;
+            // Warm inspiring chords: Fmin -> DbMaj -> AbMaj -> EbMaj
+            const chordProgressions = [
+                [174.61, 207.65, 261.63], // F3, Ab3, C4
+                [138.59, 174.61, 207.65], // Db3, F3, Ab3
+                [207.65, 261.63, 311.13], // Ab3, C4, Eb4
+                [155.56, 196.00, 233.08]  // Eb3, G3, Bb3
+            ];
+
+            const arpNotes = [349.23, 415.30, 523.25, 622.25, 698.46, 830.61]; // High sparkles
+
+            let bar = 0;
+            const scheduleBar = () => {
+                if (!audioCtx || !isBgmEnabled || !isPlaying) return;
+                const now = audioCtx.currentTime;
+                const chord = chordProgressions[bar % 4];
+
+                // Play Pad
+                chord.forEach(f => playChordNote(f, now, 3.8, 'sine', 0.05));
+                playChordNote(chord[0] / 2, now, 3.8, 'triangle', 0.07); // Sub bass
+
+                // Play 8-beat Pluck Arpeggio & subtle kick
+                for (let step = 0; step < 8; step++) {
+                    const stepTime = now + step * 0.48;
+                    const arpFreq = arpNotes[(bar * 3 + step) % arpNotes.length];
+                    playTechPluck(arpFreq, stepTime);
+
+                    if (step === 0 || step === 4) {
+                        playSoftKick(stepTime);
+                    }
+                }
+
+                bar++;
+            };
+
+            scheduleBar();
+            bgmInterval = setInterval(scheduleBar, 3840);
+        }
+
+        // 5. BANGLADESHI BANGLA SPEECH SYNTHESIS ENGINE
+        let currentUtterance = null;
+        let spokenSceneId = -1;
+
+        function speakBangla(text, sceneId) {
+            if (!isVoiceEnabled || !('speechSynthesis' in window)) return;
+            if (spokenSceneId === sceneId) return;
+
+            window.speechSynthesis.cancel();
+            spokenSceneId = sceneId;
+
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'bn-BD'; // Bangladeshi Bangla
+            u.rate = 1.05;
+            u.pitch = 1.02;
+
+            // Try to find native Bangladeshi/Bengali voice if browser supports it
+            const voices = window.speechSynthesis.getVoices();
+            const bnVoice = voices.find(v => v.lang.includes('bn') || v.lang.includes('BD'));
+            if (bnVoice) {
+                u.voice = bnVoice;
+            }
+
+            u.onstart = () => {
+                document.querySelectorAll('.wave-bar').forEach(b => b.classList.add('speaking'));
+            };
+            u.onend = () => {
+                document.querySelectorAll('.wave-bar').forEach(b => b.classList.remove('speaking'));
+            };
+            u.onerror = () => {
+                document.querySelectorAll('.wave-bar').forEach(b => b.classList.remove('speaking'));
+            };
+
+            currentUtterance = u;
+            window.speechSynthesis.speak(u);
+        }
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = () => {
+                window.speechSynthesis.getVoices();
+            };
+        }
+
+        // 6. SCENE CONTROLS & CAMERA MOVEMENT
+        function showScene(sceneId) {
+            document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
+            const target = document.getElementById(sceneId);
+            if (target) target.classList.add('active');
+        }
+
+        function highlightElement(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.add('highlight');
+        }
+        function unhighlightElement(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.remove('highlight');
+        }
+
+        function highlightSidebarItems() {
+            const items = ['menu-dash', 'menu-clients', 'menu-packages', 'menu-vouchers', 'menu-routers', 'menu-billing', 'menu-ai'];
+            items.forEach((id, idx) => {
+                setTimeout(() => {
+                    document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('highlight-focus'));
+                    const el = document.getElementById(id);
+                    if (el) el.classList.add('highlight-focus');
+                }, idx * 450);
+            });
+        }
+
+        function showCallout(id) {
+            hideAllCallouts();
+            const c = document.getElementById(id);
+            if (c) {
+                setTimeout(() => c.classList.add('show'), 200);
+            }
+        }
+        function hideAllCallouts() {
+            document.querySelectorAll('.callout-highlight').forEach(c => c.classList.remove('show'));
+        }
+
+        function showRadar(id) {
+            hideAllRadars();
+            const r = document.getElementById(id);
+            if (r) {
+                setTimeout(() => r.classList.add('show'), 200);
+            }
+        }
+        function hideAllRadars() {
+            document.querySelectorAll('.radar-pointer').forEach(r => r.classList.remove('show'));
+        }
+
+        // Animated Metric Counters
+        let countersAnimated = false;
+        function animateCounters() {
+            if (countersAnimated) return;
+            countersAnimated = true;
+            playDigitalChime();
+
+            animateValue('val-active-users', 0, 1482, 1200, '');
+            animateValue('val-online-users', 0, 1190, 1400, '');
+            animateValue('val-today-rev', 0, 28450, 1600, '৳');
+            animateValue('val-voucher-sold', 0, 1260, 1500, '', ' টি');
+        }
+
+        function animateValue(id, start, end, duration, prefix = '', suffix = '') {
+            const obj = document.getElementById(id);
+            if (!obj) return;
+            const startTime = performance.now();
+            function step(time) {
+                const progress = Math.min((time - startTime) / duration, 1);
+                const eased = 1 - (1 - progress) * (1 - progress);
+                const current = Math.floor(eased * (end - start) + start);
+                obj.textContent = prefix + current.toLocaleString('bn-BD') + suffix;
+                if (progress < 1) {
+                    requestAnimationFrame(step);
+                }
+            }
+            requestAnimationFrame(step);
+        }
+
+        // 7. MAIN 60FPS ANIMATION LOOP
+        function updateTimeline(delta) {
+            if (!isPlaying) return;
+
+            currentTime += delta;
+            if (currentTime >= TOTAL_DURATION) {
+                currentTime = 0; // loop presentation
+                spokenSceneId = -1;
+                countersAnimated = false;
+            }
+
+            // Find current scene
+            let elapsed = 0;
+            let activeScene = SCENES[0];
+            let activeIndex = 0;
+
+            for (let i = 0; i < SCENES.length; i++) {
+                if (currentTime >= elapsed && currentTime < elapsed + SCENES[i].duration) {
+                    activeScene = SCENES[i];
+                    activeIndex = i;
+                    break;
+                }
+                elapsed += SCENES[i].duration;
+            }
+
+            // Scene transition check
+            if (activeIndex !== currentSceneIndex) {
+                currentSceneIndex = activeIndex;
+                captionText.innerHTML = activeScene.subtitle;
+                sceneCounter.textContent = `দৃশ্য ${activeIndex + 1}/${SCENES.length}`;
+                activeScene.action(currentTime);
+                speakBangla(activeScene.voice, activeScene.id);
+            }
+
+            // Interpolate 3D Virtual Camera
+            const cam = activeScene.camera;
+            stage3D.style.transform = `perspective(1200px) translate3d(${cam.x}px, ${cam.y}px, ${cam.z}px) rotateX(${cam.rotX}deg) rotateY(${cam.rotY}deg) scale(${cam.scale})`;
+
+            // Update Progress Bar
+            const progressPercent = (currentTime / TOTAL_DURATION) * 100;
+            timelineBar.style.width = `${progressPercent}%`;
+
+            // Format Time
+            const curMin = Math.floor(currentTime / 60).toString().padStart(2, '0');
+            const curSec = Math.floor(currentTime % 60).toString().padStart(2, '0');
+            const totMin = Math.floor(TOTAL_DURATION / 60).toString().padStart(2, '0');
+            const totSec = Math.floor(TOTAL_DURATION % 60).toString().padStart(2, '0');
+            timeDisplay.textContent = `${curMin}:${curSec} / ${totMin}:${totSec}`;
+        }
+
+        function gameLoop(time) {
+            const delta = (time - lastFrameTime) / 1000;
+            lastFrameTime = time;
+
+            renderCanvasBackground();
+            updateTimeline(delta);
+
+            requestAnimationFrame(gameLoop);
+        }
+        requestAnimationFrame(gameLoop);
+
+        // 8. USER INTERACTION HANDLERS
+        function togglePlay() {
+            initAudio();
+            isPlaying = !isPlaying;
+            if (isPlaying) {
+                lastFrameTime = performance.now();
+                playText.textContent = "পজ";
+                playIcon.innerHTML = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+            } else {
+                playText.textContent = "প্লে";
+                playIcon.innerHTML = '<polygon points="5 3 19 12 5 21 5 3"/>';
+                if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            }
+        }
+        playBtn.addEventListener('click', togglePlay);
+
+        restartBtn.addEventListener('click', () => {
+            initAudio();
+            currentTime = 0;
+            spokenSceneId = -1;
+            countersAnimated = false;
+            currentSceneIndex = -1;
+            if (!isPlaying) togglePlay();
+        });
+
+        // Timeline Scrubbing
+        document.getElementById('timeline-container').addEventListener('click', (e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const clickPos = (e.clientX - rect.left) / rect.width;
+            currentTime = clickPos * TOTAL_DURATION;
+            spokenSceneId = -1;
+            countersAnimated = false;
+            currentSceneIndex = -1;
+        });
+
+        // Voice Narration Toggle
+        voiceBtn.addEventListener('click', () => {
+            isVoiceEnabled = !isVoiceEnabled;
+            voiceBtn.classList.toggle('active', isVoiceEnabled);
+            if (!isVoiceEnabled && 'speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            } else {
+                spokenSceneId = -1;
+            }
+        });
+
+        // BGM Music Toggle
+        bgmBtn.addEventListener('click', () => {
+            initAudio();
+            isBgmEnabled = !isBgmEnabled;
+            bgmBtn.classList.toggle('active', isBgmEnabled);
+            if (bgmGainNode && audioCtx) {
+                bgmGainNode.gain.setValueAtTime(isBgmEnabled ? 0.24 : 0, audioCtx.currentTime);
+            }
+        });
+
+        // Aspect Ratio Switcher (16:9 Landscape vs 9:16 Mobile Story)
+        aspectBtn.addEventListener('click', () => {
+            isStoryMode = !isStoryMode;
+            screenFrame.classList.toggle('aspect-story', isStoryMode);
+            aspectText.textContent = isStoryMode ? "9:16 Story" : "16:9 HD";
+            initParticles();
+        });
+
+        // 9. HIGH-DEFINITION VIDEO RECORD & EXPORT ENGINE
+        let mediaRecorder = null;
+        let recordedChunks = [];
+
+        recordBtn.addEventListener('click', async () => {
+            initAudio();
+            if (isRecording) {
+                stopRecording();
+            } else {
+                startRecording();
+            }
+        });
+
+        async function startRecording() {
+            try {
+                isRecording = true;
+                recordBtn.classList.add('recording');
+                recordText.textContent = "রেকর্ডিং হচ্ছে (ক্লিক করে সেভ)...";
+
+                currentTime = 0;
+                spokenSceneId = -1;
+                countersAnimated = false;
+                currentSceneIndex = -1;
+                if (!isPlaying) togglePlay();
+
+                const stream = bgCanvas.captureStream(60);
+
+                if (audioCtx && bgmGainNode) {
+                    const audioDest = audioCtx.createMediaStreamDestination();
+                    bgmGainNode.connect(audioDest);
+                    const audioTrack = audioDest.stream.getAudioTracks()[0];
+                    if (audioTrack) stream.addTrack(audioTrack);
+                }
+
+                recordedChunks = [];
+                mediaRecorder = new MediaRecorder(stream, {
+                    mimeType: 'video/webm;codecs=vp9,opus',
+                    videoBitsPerSecond: 8000000
+                });
+
+                mediaRecorder.ondataavailable = (e) => {
+                    if (e.data.size > 0) recordedChunks.push(e.data);
+                };
+
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(recordedChunks, { type: 'video/webm' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.style.display = 'none';
+                    a.href = url;
+                    a.download = `FullISP_Platform_Promo_Bangla_${Date.now()}.webm`;
+                    document.body.appendChild(a);
+                    a.click();
+                    setTimeout(() => {
+                        document.body.removeChild(a);
+                        window.URL.revokeObjectURL(url);
+                    }, 100);
+
+                    recordBtn.classList.remove('recording');
+                    recordText.textContent = "ভিডিও রেকর্ড ও ডাউনলোড";
+                    isRecording = false;
+                };
+
+                mediaRecorder.start();
+
+                setTimeout(() => {
+                    if (isRecording) stopRecording();
+                }, TOTAL_DURATION * 1000);
+
+            } catch (err) {
+                console.error("Recording error:", err);
+                alert("রেকর্ডিং শুরু করা যায়নি। অনুগ্রহ করে ব্রাউজার পারমিশন নিশ্চিত করুন।");
+                isRecording = false;
+                recordBtn.classList.remove('recording');
+                recordText.textContent = "ভিডিও রেকর্ড ও ডাউনলোড";
+            }
+        }
+
+        function stopRecording() {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+            }
+        }
+
+        // Initialize with user gesture
+        document.body.addEventListener('click', () => {
+            initAudio();
+        }, { once: true });
+
+    </script>
+</body>
+</html>

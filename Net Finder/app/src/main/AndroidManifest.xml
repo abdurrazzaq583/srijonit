@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+      Permission rationale (Google Play review):
+      INTERNET                     - forward captured packets to their real destination
+                                     and run the user-triggered ping / speed / GeoIP tests.
+      ACCESS_NETWORK_STATE         - read the active connection type, gateway and DNS servers.
+      FOREGROUND_SERVICE           - keep VPN-based capture alive while the screen is off.
+      FOREGROUND_SERVICE_SPECIAL_USE - required on API 34+ for the "special use" capture
+                                     foreground service (subtype declared on the service below).
+      POST_NOTIFICATIONS           - show the ongoing "monitoring traffic" notification (API 33+).
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!--
+      QUERY_ALL_PACKAGES is required by this app's core function: mapping each captured
+      network flow to the app that owns it, so the Traffic screen can show the app name,
+      icon and package. Without it PackageManager cannot read other apps' labels/icons on
+      Android 11+ (API 30+) and every flow would appear as "Unknown app".
+
+      This is a user-visible core feature (a network/hotspot diagnostic tool), which
+      matches an approved Play use case. A QUERY_ALL_PACKAGES declaration MUST be filled
+      in under Play Console > App content before release.
+    -->
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
+
+    <application
+        android:name=".NetFinderApp"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:icon="@drawable/ic_speedometer"
+        android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:roundIcon="@drawable/ic_speedometer"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.NetFinder"
+        tools:targetApi="34">
+
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".vpn.NetVpnService"
+            android:exported="false"
+            android:permission="android.permission.BIND_VPN_SERVICE"
+            android:foregroundServiceType="specialUse">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Network diagnostic and traffic monitoring" />
+        </service>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+    </application>
+</manifest>

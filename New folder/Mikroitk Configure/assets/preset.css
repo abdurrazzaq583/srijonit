@@ -1,0 +1,221 @@
+/* ---------- Preset: WinBox setup guide ---------- */
+.preset-guide {
+    margin-top: 28px;
+    padding: clamp(24px, 3.5vw, 44px);
+}
+
+.guide-block {
+    border-top: 1px dashed var(--line);
+    padding-top: 24px;
+    margin-top: 26px;
+}
+
+.guide-block:first-of-type {
+    border-top: 0;
+    margin-top: 0;
+    padding-top: 0;
+}
+
+.guide-block h3 {
+    margin: 0 0 10px;
+    font-size: 19px;
+    letter-spacing: -.4px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    flex-wrap: wrap;
+}
+
+.guide-block h3 b {
+    flex: none;
+    font: 11px Consolas, monospace;
+    color: #fff;
+    background: var(--green);
+    padding: 5px 8px;
+}
+
+.guide-block p {
+    margin: 0 0 14px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #3b4a46;
+    max-width: 860px;
+}
+
+.guide-block code,
+.bullet-list code {
+    font: 12px Consolas, monospace;
+    background: #eceadf;
+    border: 1px solid #dcd9c9;
+    padding: 1px 5px;
+}
+
+pre.code-block {
+    margin: 0 0 14px;
+    padding: 18px 20px;
+    border: 1px solid var(--line);
+    font: 12px/1.75 Consolas, "Courier New", monospace;
+    color: #1c2b28;
+    background: #fbfaf4;
+    white-space: pre;
+    overflow: auto;
+}
+
+.note {
+    font-size: 12.5px;
+    line-height: 1.65;
+    padding: 12px 15px;
+    margin: 0 0 14px;
+    border-left: 3px solid var(--line);
+    background: #f2f1e9;
+    color: #45524e;
+    max-width: 860px;
+}
+
+.note strong {
+    font-weight: 800;
+}
+
+.note.ok {
+    border-left-color: #669528;
+    background: #eef8de;
+    color: #3c5a1c;
+}
+
+.note.warn {
+    border-left-color: #df9a20;
+    background: #fff6df;
+    color: #7a5a12;
+}
+
+.wb-diagram {
+    border: 1px solid var(--line);
+    background: #fbfaf4;
+    padding: 20px 18px 16px;
+    margin-bottom: 26px;
+}
+
+.wb-diagram-title {
+    margin: 0 0 16px;
+    font: 11px Consolas, monospace;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    color: #7a857f;
+    text-align: center;
+}
+
+.wb-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.wb-node {
+    flex: 0 0 auto;
+    min-width: 92px;
+    padding: 9px 12px;
+    border: 1px solid #d5d1bd;
+    background: #fff;
+    text-align: center;
+}
+
+.wb-node em {
+    display: block;
+    font-style: normal;
+    font-weight: 800;
+    font-size: 13.5px;
+    color: #2a3a36;
+}
+
+.wb-node small {
+    font-size: 11px;
+    color: #7d8884;
+}
+
+.wb-node.hot {
+    border-color: var(--green);
+    background: #f1f8e4;
+}
+
+.wb-link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font: 11px Consolas, monospace;
+    color: #6b7672;
+}
+
+.wb-link b {
+    font-size: 12px;
+    color: #2a3a36;
+    letter-spacing: .2px;
+}
+
+.wb-dir {
+    color: var(--green);
+    font-weight: 700;
+}
+
+.wb-diagram-note {
+    margin: 16px 0 0;
+    padding-top: 14px;
+    border-top: 1px dashed var(--line);
+    font-size: 13px;
+    line-height: 1.7;
+    color: #45524e;
+    text-align: center;
+}
+
+.wb-diagram-note code {
+    font: 12px Consolas, monospace;
+    background: #eceadf;
+    border: 1px solid #dcd9c9;
+    padding: 1px 5px;
+}
+
+.wb-diagram-note strong {
+    color: #2a3a36;
+}
+
+.wb-tag {
+    font-size: 13px;
+    line-height: 1.6;
+    color: #45524e;
+    background: #f2f1e9;
+    border: 1px dashed var(--line);
+    padding: 10px 14px;
+    display: flex;
+    align-items: baseline;
+    gap: 9px;
+    flex-wrap: wrap;
+}
+
+.wb-tag span {
+    font: 11px Consolas, monospace;
+    font-weight: 700;
+    letter-spacing: .5px;
+    color: #fff;
+    background: #45524e;
+    padding: 3px 7px;
+}
+
+.bullet-list {
+    margin: 0 0 14px;
+    padding-left: 24px;
+    font-size: 14px;
+    line-height: 1.85;
+    color: #3b4a46;
+    max-width: 860px;
+}
+
+.bullet-list.ordered {
+    list-style: decimal;
+}
+
+.bullet-list li {
+    margin-bottom: 4px;
+    padding-left: 4px;
+}

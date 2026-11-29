@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Page</title>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://scripts.pay.bka.sh/versions/1.2.0-beta/checkout/bKash-checkout.js"></script>
+</head>
+
+<body>
+
+
+    <button id="payBtn">Pay with bKash</button>
+
+    <script>
+        $(document).ready(function () {
+            // Dummy invoice object for demonstration purposes
+            const invoice = {
+                amount: 100,
+                merchant: 'Test Merchant',
+                _id: 'invoice123',
+                billingFor: 'SHUNNOIT_BILL'
+            };
+
+            // Dummy functions to simulate the actual implementation
+            async function paymentSend(paymentData) {
+                // Simulate an API call
+                return new Promise((resolve) => {
+                    setTimeout(() => {
+                        resolve({ status: 'success', paymentID: '123456' });
+                    }, 1000);
+                });
+            }
+
+            async function executePayment({ paymentID }) {
+                // Simulate an API call
+                return new Promise((resolve) => {
+                    setTimeout(() => {
+                        resolve({ status: 'success' });
+                    }, 1000);
+                });
+            }
+
+            // Simulated useBkash function definition
+            function useBkash({ onSuccess, onClose, onCreatePayment, onExecutePayment }) {
+                return {
+                    error: null,
+                    loading: false,
+                    triggerBkash: async function () {
+                        try {
+                            const payment = await onCreatePayment();
+                            if (payment) {
+                                const executeResponse = await onExecutePayment(payment.paymentID);
+                                if (executeResponse.status === 'success') {
+                                    onSuccess();
+                                } else {
+                                    onClose();
+                                }
+                            }
+                        } catch (e) {
+                            console.error('Payment process error:', e);
+                            onClose();
+                        }
+                    }
+                };
+            }
+
+
+            const { error, loading, triggerBkash } = useBkash({
+                onSuccess: function () {
+                    window.location.href = '/payment/success';
+                },
+                onClose: function () {
+                    window.location.href = '/';
+                },
+                onCreatePayment: async function () {
+                    return await paymentSend({
+                        amount: invoice.amount,
+                        merchant: invoice.merchant,
+                        invoice: invoice._id,
+                        billingFor: invoice.billingFor,
+                        receive: 'ShunnoIt'
+                    });
+                },
+                onExecutePayment: async function (paymentID) {
+                    return await executePayment({ paymentID });
+                }
+            });
+
+            $('#payBtn').click(function () {
+
+                console.log('sdlfld')
+                triggerBkash();
+            });
+        });
+
+    </script>
+</body>
+
+</html>

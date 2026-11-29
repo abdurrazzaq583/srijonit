@@ -1,0 +1,681 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ──────────────────────────────────────────────
+// Organization (multi-tenant root)
+// ──────────────────────────────────────────────
+model Organization {
+  id                     String   @id @default(cuid())
+  name                   String
+  slug                   String   @unique
+  logo                   String?
+  country                String   @default("AE")
+  timezone               String   @default("Asia/Dubai")
+  defaultCurrency        String   @default("AED") @map("default_currency")
+   phone                  String?
+   email                  String?
+   website                String?
+  address                String?
+  plan                   Plan     @default(STARTER)
+  stripeCustomerId       String?  @unique @map("stripe_customer_id")
+  stripeSubscriptionId   String?  @unique @map("stripe_subscription_id")
+  subscriptionStatus     String   @default("active") @map("subscription_status")
+  subscriptionEndsAt     DateTime? @map("subscription_ends_at")
+  settings               Json?
+  createdAt              DateTime @default(now()) @map("created_at")
+  updatedAt              DateTime @updatedAt @map("updated_at")
+
+  users                  User[]
+  leads                  Lead[]
+  clients                Client[]
+  properties             Property[]
+  deals                  Deal[]
+  tasks                  Task[]
+  messages               Message[]
+  auditLogs              AuditLog[]
+  commissions            Commission[]
+  aiChatMessages         AIChatMessage[]
+  contracts              Contract[]
+  notifications          Notification[]
+  invitations            Invitation[]
+  calendarEvents         CalendarEvent[]
+
+  @@map("organizations")
+}
+
+enum Plan {
+  STARTER
+  PRO
+  AGENCY
+}
+
+// ──────────────────────────────────────────────
+// User (auth / profiles)
+// ──────────────────────────────────────────────
+model User {
+  id               String   @id @default(cuid())
+  email            String   @unique
+  name             String
+  phone            String?
+  whatsapp         String?
+  avatar           String?
+  jobTitle         String?  @map("job_title")
+  role             Role     @default(AGENT)
+  organizationId   String   @map("organization_id")
+  supabaseUserId   String   @unique @map("supabase_user_id")
+  isActive         Boolean  @default(true) @map("is_active")
+  lastLoginAt      DateTime? @map("last_login_at")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  organization         Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  assignedLeads        Lead[]       @relation("AgentLeads")
+  assignedClients      Client[]     @relation("AgentClients")
+  assignedDeals        Deal[]       @relation("AgentDeals")
+  assignedTasks        Task[]       @relation("AssignedTasks")
+  createdTasks         Task[]       @relation("CreatorTasks")
+  auditLogs            AuditLog[]
+  commissions          Commission[]
+  aiChatMessages       AIChatMessage[]
+  sentMessages         Message[]    @relation("MessageSender")
+  calendarEvents       CalendarEvent[]
+  createdContracts     Contract[]   @relation("ContractCreator")
+  password             UserPassword?
+
+  @@index([organizationId])
+  @@index([supabaseUserId])
+  @@index([role])
+  @@map("users")
+}
+
+model UserPassword {
+  id             String   @id @default(cuid())
+  userId         String   @unique @map("user_id")
+  passwordHash   String   @map("password_hash")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_passwords")
+}
+
+enum Role {
+  OWNER
+  MANAGER
+  AGENT
+}
+
+// ──────────────────────────────────────────────
+// Lead
+// ──────────────────────────────────────────────
+model Lead {
+  id               String      @id @default(cuid())
+  name             String
+  phone            String?
+  whatsapp         String?
+  email            String?
+  nationality      String?
+  budget           Decimal?    @db.Decimal(12, 2)
+  currency         String?     @default("AED")
+  propertyType     String?     @map("property_type")
+  bedrooms         Int?
+  bathrooms        Int?
+  location         String?
+  purpose          String?
+  amenities        String?
+  notes            String?
+  tags             String?
+  status           LeadStatus  @default(NEW)
+  source           String?
+  leadScore        LeadScore?  @map("lead_score")
+  assignedAgentId  String?     @map("assigned_agent_id")
+  organizationId   String      @map("organization_id")
+  aiAnalysis       Json?       @map("ai_analysis")
+  lastContactedAt  DateTime?   @map("last_contacted_at")
+  nextFollowUpAt   DateTime?   @map("next_follow_up_at")
+  createdAt        DateTime    @default(now()) @map("created_at")
+  updatedAt        DateTime    @updatedAt @map("updated_at")
+
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  assignedAgent    User?        @relation("AgentLeads", fields: [assignedAgentId], references: [id], onDelete: SetNull)
+  client           Client?
+  tasks            Task[]
+  messages         Message[]
+
+  @@index([organizationId])
+  @@index([assignedAgentId])
+  @@index([status])
+  @@index([leadScore])
+  @@index([source])
+  @@index([nextFollowUpAt])
+  @@index([createdAt])
+  @@map("leads")
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  VIEWING
+  NEGOTIATION
+  CONVERTED
+  LOST
+}
+
+enum LeadScore {
+  HOT
+  WARM
+  COLD
+}
+
+// ──────────────────────────────────────────────
+// Client (converted lead)
+// ──────────────────────────────────────────────
+model Client {
+  id               String      @id @default(cuid())
+  name             String
+  phone            String?
+  whatsapp         String?
+  email            String?
+  nationality      String?
+  passportNumber   String?     @map("passport_number")
+  address          String?
+  type             ClientType
+  organizationId   String      @map("organization_id")
+  leadId           String?     @unique @map("lead_id")
+  assignedAgentId  String?     @map("assigned_agent_id")
+  createdAt        DateTime    @default(now()) @map("created_at")
+  updatedAt        DateTime    @updatedAt @map("updated_at")
+
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  lead             Lead?        @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  assignedAgent    User?        @relation("AgentClients", fields: [assignedAgentId], references: [id], onDelete: SetNull)
+  deals            Deal[]
+  tasks            Task[]
+  messages         Message[]
+
+  @@index([organizationId])
+  @@index([assignedAgentId])
+  @@index([type])
+  @@map("clients")
+}
+
+enum ClientType {
+  BUYER
+  SELLER
+  TENANT
+  LANDLORD
+}
+
+// ──────────────────────────────────────────────
+// Property
+// ──────────────────────────────────────────────
+model Property {
+  id               String           @id @default(cuid())
+  title            String
+  referenceNumber  String?          @unique @map("reference_number")
+  description      String?
+  developer        String?
+  community        String?
+  location         String?
+  address          String?
+  price            Decimal          @db.Decimal(12, 2)
+  currency         String           @default("AED")
+  propertyType     String           @map("property_type")
+  bedrooms         Int?
+  bathrooms        Int?
+  area             Decimal?         @db.Decimal(10, 2)
+  areaUnit         String?          @default("sqft") @map("area_unit")
+  completionStatus CompletionStatus @map("completion_status")
+  handoverDate     DateTime?        @map("handover_date")
+  paymentPlan      Json?            @map("payment_plan")
+  furnishing       String?
+  amenities        String?
+  status           PropertyStatus   @default(AVAILABLE)
+  isFeatured       Boolean          @default(false) @map("is_featured")
+  images           Json?
+  videoUrl         String?          @map("video_url")
+  brochureUrl      String?          @map("brochure_url")
+  latitude         Decimal?         @db.Decimal(9, 6)
+  longitude        Decimal?         @db.Decimal(9, 6)
+  organizationId   String           @map("organization_id")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
+
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  deals            Deal[]
+
+  @@index([organizationId])
+  @@index([status])
+  @@index([propertyType])
+  @@index([completionStatus])
+  @@index([price])
+  @@index([community])
+  @@index([isFeatured])
+  @@map("properties")
+}
+
+enum CompletionStatus {
+  OFF_PLAN
+  READY
+  UNDER_CONSTRUCTION
+}
+
+enum PropertyStatus {
+  AVAILABLE
+  SOLD
+  RESERVED
+  RENTED
+  OFF_MARKET
+}
+
+// ──────────────────────────────────────────────
+// Deal (sales pipeline)
+// ──────────────────────────────────────────────
+model Deal {
+  id               String     @id @default(cuid())
+  title            String
+  value            Decimal    @db.Decimal(12, 2)
+  currency         String     @default("AED")
+  stage            DealStage  @default(NEW_LEAD)
+  probability      Int?       @default(0)
+  clientId         String?    @map("client_id")
+  propertyId       String?    @map("property_id")
+  organizationId   String     @map("organization_id")
+  assignedAgentId  String?    @map("assigned_agent_id")
+  notes            String?
+  expectedCloseDate DateTime? @map("expected_close_date")
+  closedDate       DateTime?  @map("closed_date")
+  createdAt        DateTime   @default(now()) @map("created_at")
+  updatedAt        DateTime   @updatedAt @map("updated_at")
+
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  client           Client?      @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  property         Property?    @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  assignedAgent    User?        @relation("AgentDeals", fields: [assignedAgentId], references: [id], onDelete: SetNull)
+  tasks            Task[]
+  commissions      Commission[]
+  contracts        Contract[]
+
+  @@index([organizationId])
+  @@index([assignedAgentId])
+  @@index([clientId])
+  @@index([propertyId])
+  @@index([stage])
+  @@index([createdAt])
+  @@map("deals")
+}
+
+enum DealStage {
+  NEW_LEAD
+  CONTACTED
+  VIEWING
+  NEGOTIATION
+  BOOKING
+  SOLD
+  LOST
+}
+
+// ──────────────────────────────────────────────
+// Task
+// ──────────────────────────────────────────────
+model Task {
+  id               String     @id @default(cuid())
+  title            String
+  description      String?
+  type             TaskType
+  status           TaskStatus @default(PENDING)
+  priority         Priority   @default(MEDIUM)
+  dueDate          DateTime?  @map("due_date")
+  dueTime          String?    @map("due_time")
+  reminder         DateTime?
+  leadId           String?    @map("lead_id")
+  clientId         String?    @map("client_id")
+  dealId           String?    @map("deal_id")
+  organizationId   String     @map("organization_id")
+  assignedToId     String?    @map("assigned_to_id")
+  createdById      String?    @map("created_by_id")
+  createdAt        DateTime   @default(now()) @map("created_at")
+  updatedAt        DateTime   @updatedAt @map("updated_at")
+
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  lead             Lead?        @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  client           Client?      @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  deal             Deal?        @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  assignedTo       User?        @relation("AssignedTasks", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdBy        User?        @relation("CreatorTasks", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([assignedToId])
+  @@index([leadId])
+  @@index([clientId])
+  @@index([dealId])
+  @@index([status])
+  @@index([dueDate])
+  @@map("tasks")
+}
+
+enum TaskType {
+  CALL
+  EMAIL
+  WHATSAPP
+  VIEWING
+  MEETING
+  FOLLOW_UP
+  CONTRACT
+  PAYMENT
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+// ──────────────────────────────────────────────
+// Message (WhatsApp / Email logs)
+// ──────────────────────────────────────────────
+model Message {
+  id               String      @id @default(cuid())
+  type             MessageType
+  to               String
+  content          String
+  subject          String?
+  status           MessageStatus @default(SENT)
+  direction        MessageDirection @default(OUTBOUND)
+  templateName     String?      @map("template_name")
+  relatedLeadId    String?      @map("related_lead_id")
+  relatedClientId  String?      @map("related_client_id")
+  senderId         String?      @map("sender_id")
+  organizationId   String       @map("organization_id")
+  createdAt        DateTime     @default(now()) @map("created_at")
+
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  relatedLead      Lead?        @relation(fields: [relatedLeadId], references: [id], onDelete: SetNull)
+  relatedClient    Client?      @relation(fields: [relatedClientId], references: [id], onDelete: SetNull)
+  sender           User?        @relation("MessageSender", fields: [senderId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([relatedLeadId])
+  @@index([relatedClientId])
+  @@index([type])
+  @@index([status])
+  @@index([createdAt])
+  @@map("messages")
+}
+
+enum MessageType {
+  WHATSAPP
+  EMAIL
+}
+
+enum MessageStatus {
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+enum MessageDirection {
+  INBOUND
+  OUTBOUND
+}
+
+// ──────────────────────────────────────────────
+// Contract
+// ──────────────────────────────────────────────
+model Contract {
+  id               String         @id @default(cuid())
+  title            String
+  type             ContractType
+  status           ContractStatus @default(DRAFT)
+  buyerName        String?        @map("buyer_name")
+  sellerName       String?        @map("seller_name")
+  propertyTitle    String?        @map("property_title")
+  dealId           String?        @map("deal_id")
+  propertyId       String?        @map("property_id")
+  price            Decimal?       @db.Decimal(12, 2)
+  currency         String?        @default("AED")
+  commissionPct    Decimal?       @db.Decimal(5, 2) @map("commission_percentage")
+  commissionAmt    Decimal?       @db.Decimal(12, 2) @map("commission_amount")
+  terms            String?
+  content          String?
+  signedAt         DateTime?      @map("signed_at")
+  expiresAt        DateTime?      @map("expires_at")
+  createdById      String?        @map("created_by_id")
+  organizationId   String         @map("organization_id")
+  createdAt        DateTime       @default(now()) @map("created_at")
+  updatedAt        DateTime       @updatedAt @map("updated_at")
+
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  deal             Deal?        @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  createdBy        User?        @relation("ContractCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([dealId])
+  @@index([status])
+  @@map("contracts")
+}
+
+enum ContractType {
+  RESERVATION
+  BOOKING
+  COMMISSION
+  OFFER_LETTER
+  OTHER
+}
+
+enum ContractStatus {
+  DRAFT
+  GENERATED
+  SENT
+  SIGNED
+  CANCELLED
+  EXPIRED
+}
+
+// ──────────────────────────────────────────────
+// Notification
+// ──────────────────────────────────────────────
+model Notification {
+  id               String   @id @default(cuid())
+  title            String
+  message          String
+  type             NotificationType
+  isRead           Boolean  @default(false) @map("is_read")
+  entityId         String?  @map("entity_id")
+  entityType       String?  @map("entity_type")
+  userId           String   @map("user_id")
+  organizationId   String   @map("organization_id")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@index([organizationId])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+enum NotificationType {
+  NEW_LEAD
+  TASK_DUE
+  TASK_OVERDUE
+  VIEWING_REMINDER
+  DEAL_UPDATE
+  CONTRACT_UPDATE
+  PAYMENT
+  TEAM_INVITATION
+  SYSTEM
+}
+
+// ──────────────────────────────────────────────
+// Invitation
+// ──────────────────────────────────────────────
+model Invitation {
+  id               String   @id @default(cuid())
+  email            String
+  role             Role
+  token            String   @unique
+  status           InvitationStatus @default(PENDING)
+  expiresAt        DateTime @map("expires_at")
+  invitedById      String   @map("invited_by_id")
+  organizationId   String   @map("organization_id")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([email])
+  @@index([token])
+  @@index([organizationId])
+  @@map("invitations")
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  EXPIRED
+  CANCELLED
+}
+
+// ──────────────────────────────────────────────
+// CalendarEvent
+// ──────────────────────────────────────────────
+model CalendarEvent {
+  id               String      @id @default(cuid())
+  title            String
+  description      String?
+  type             CalendarEventType
+  startAt          DateTime    @map("start_at")
+  endAt            DateTime    @map("end_at")
+  allDay           Boolean     @default(false) @map("all_day")
+  location         String?
+  leadId           String?     @map("lead_id")
+  clientId         String?     @map("client_id")
+  propertyId       String?     @map("property_id")
+  dealId           String?     @map("deal_id")
+  userId           String      @map("user_id")
+  organizationId   String      @map("organization_id")
+  createdAt        DateTime    @default(now()) @map("created_at")
+  updatedAt        DateTime    @updatedAt @map("updated_at")
+
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user             User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([organizationId])
+  @@index([startAt])
+  @@map("calendar_events")
+}
+
+enum CalendarEventType {
+  VIEWING
+  CALL
+  MEETING
+  FOLLOW_UP
+  REMINDER
+  CONTRACT
+  OTHER
+}
+
+// ──────────────────────────────────────────────
+// AuditLog
+// ──────────────────────────────────────────────
+model AuditLog {
+  id               String   @id @default(cuid())
+  action           String
+  entity           String
+  entityId         String   @map("entity_id")
+  userId           String?  @map("user_id")
+  organizationId   String   @map("organization_id")
+  oldData          Json?    @map("old_data")
+  newData          Json?    @map("new_data")
+  ipAddress        String?  @map("ip_address")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user             User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([userId])
+  @@index([entity, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// ──────────────────────────────────────────────
+// Commission
+// ──────────────────────────────────────────────
+model Commission {
+  id                      String          @id @default(cuid())
+  dealId                  String          @map("deal_id")
+  agentId                 String          @map("agent_id")
+  organizationId          String          @map("organization_id")
+  propertyPrice           Decimal         @db.Decimal(12, 2) @map("property_price")
+  commissionPercentage    Decimal         @db.Decimal(5, 2)  @map("commission_percentage")
+  commissionAmount        Decimal         @db.Decimal(12, 2) @map("commission_amount")
+  agentShare              Decimal?        @db.Decimal(12, 2) @map("agent_share")
+  companyShare            Decimal?        @db.Decimal(12, 2) @map("company_share")
+  currency                String          @default("AED")
+  status                  CommissionStatus @default(PENDING)
+  paidAt                  DateTime?       @map("paid_at")
+  createdAt               DateTime        @default(now()) @map("created_at")
+
+  deal                    Deal            @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  agent                   User            @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  organization            Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([dealId])
+  @@index([agentId])
+  @@index([status])
+  @@map("commissions")
+}
+
+enum CommissionStatus {
+  PENDING
+  DUE
+  PAID
+  CANCELLED
+}
+
+// ──────────────────────────────────────────────
+// AIChatMessage
+// ──────────────────────────────────────────────
+model AIChatMessage {
+  id               String   @id @default(cuid())
+  role             AIRole
+  content          String
+  organizationId   String   @map("organization_id")
+  userId           String?  @map("user_id")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user             User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([userId])
+  @@index([createdAt])
+  @@map("ai_chat_messages")
+}
+
+enum AIRole {
+  USER
+  ASSISTANT
+}

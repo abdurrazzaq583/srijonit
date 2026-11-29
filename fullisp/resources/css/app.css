@@ -1,0 +1,382 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@plugin 'daisyui' {
+    themes: light --default, dark --prefersdark;
+}
+
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+/* The `dark:` variant follows the in-app toggle instead of the OS setting. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/*
+ * App shell (sidebar + topbar + scroll area).
+ * Everything here is expressed with daisyUI semantic tokens so it follows the
+ * active theme and the brand colour injected by <x-brand-style />.
+ */
+@layer components {
+    .app-shell {
+        display: flex;
+        height: 100dvh;
+        width: 100%;
+        overflow: hidden;
+    }
+
+    .app-sidebar {
+        position: fixed;
+        inset-block: 0;
+        inset-inline-start: 0;
+        z-index: 40;
+        display: flex;
+        width: var(--sidebar-width, 17rem);
+        flex-direction: column;
+        background-color: var(--color-base-200);
+        border-inline-end: 1px solid var(--color-base-300);
+        transform: translateX(-100%);
+        transition: transform 0.3s ease-in-out;
+    }
+
+    .app-sidebar.is-open {
+        transform: translateX(0);
+    }
+
+    .app-brand {
+        display: flex;
+        min-height: 4rem;
+        flex-shrink: 0;
+        align-items: center;
+        gap: 0.75rem;
+        padding-inline: 1.25rem;
+        background-color: var(--color-primary);
+        color: var(--color-primary-content);
+    }
+
+    .app-main {
+        display: flex;
+        width: 100%;
+        flex-direction: column;
+        height: 100dvh;
+        overflow: hidden;
+    }
+
+    .app-content {
+        flex: 1 1 auto;
+        overflow-y: auto;
+        overflow-x: hidden;
+        background-color: var(--color-base-100);
+    }
+
+    .app-topbar {
+        display: flex;
+        min-height: 4rem;
+        flex-shrink: 0;
+        align-items: center;
+        gap: 0.5rem;
+        padding-inline: 1.25rem;
+        background-color: color-mix(in srgb, var(--color-base-100) 88%, transparent);
+        border-block-end: 1px solid var(--color-base-300);
+        backdrop-filter: blur(8px);
+    }
+
+    .app-nav {
+        --menu-active-bg: var(--color-primary);
+        --menu-active-fg: var(--color-primary-content);
+        padding-block: 0.75rem;
+    }
+
+    .app-nav .menu-title {
+        font-size: 0.6875rem;
+        letter-spacing: 0.08em;
+        color: color-mix(in oklab, var(--color-base-content) 55%, transparent);
+    }
+}
+
+@media (min-width: 64rem) {
+    .app-sidebar {
+        transform: translateX(0);
+    }
+
+    .app-main {
+        margin-inline-start: var(--sidebar-width, 17rem);
+        width: calc(100% - var(--sidebar-width, 17rem));
+    }
+}
+
+
+/*
+ * Day / Night theme.
+ * ------------------------------------------------------------------------
+ * daisyUI owns the semantic palette (base-100/200/300, base-content, primary,
+ * secondary, accent, neutral, info, success, warning, error + -content) and
+ * flips it through `html[data-theme="light" | "dark"]`, which is exactly what
+ * the toggle in the layouts writes.
+ *
+ * The app also ships a brand colour from `Settings.theme_color`. It is injected
+ * as an unlayered `:root[data-theme=...] { --color-primary: ... }` rule from the
+ * layout (a compiled stylesheet cannot know the runtime value), and it wins over
+ * daisyUI's layered theme vars.
+ *
+ * Legacy pages are still hardcoded to the dark gray scale, so the gray remap
+ * below keeps them readable in light mode until every view is converted to
+ * semantic daisyUI classes. DELETE IT once the conversion is finished.
+ */
+@layer base {
+    html {
+        color-scheme: light;
+    }
+
+    html[data-theme='dark'] {
+        color-scheme: dark;
+    }
+}
+
+[data-theme='light'] {
+    --color-gray-950: #eef2f7;
+    --color-gray-900: #f8fafc;
+    --color-gray-800: #e2e8f0;
+    --color-gray-700: #cbd5e1;
+    --color-gray-600: #94a3b8;
+    --color-gray-500: #64748b;
+    --color-gray-400: #475569;
+    --color-gray-300: #334155;
+    --color-gray-200: #1e293b;
+    --color-gray-100: #0f172a;
+    --color-gray-50: #0f172a;
+}
+
+/* White text on neutral/gray surfaces becomes dark text in light mode ... */
+[data-theme='light'] .text-white {
+    color: #0f172a;
+}
+
+/* ... but stays white on solid colored/primary surfaces (buttons, badges, avatars).
+   Only SOLID classes match here; translucent fills like from-blue-600/20 or
+   bg-blue-600/20 (used by active sidebar items) get dark text in light mode. */
+[data-theme='light'] .text-white:is(
+    [class*='from-amber-500']:not([class*='from-amber-500/']),
+    [class*='from-blue-500']:not([class*='from-blue-500/']),
+    [class*='from-blue-600']:not([class*='from-blue-600/']),
+    [class*='from-emerald-500']:not([class*='from-emerald-500/']),
+    [class*='from-emerald-600']:not([class*='from-emerald-600/']),
+    [class*='from-green-500']:not([class*='from-green-500/']),
+    [class*='from-indigo-400']:not([class*='from-indigo-400/']),
+    [class*='from-indigo-500']:not([class*='from-indigo-500/']),
+    [class*='from-indigo-600']:not([class*='from-indigo-600/']),
+    [class*='from-purple-500']:not([class*='from-purple-500/']),
+    [class*='from-purple-600']:not([class*='from-purple-600/']),
+    [class*='from-red-500']:not([class*='from-red-500/']),
+    [class*='from-red-600']:not([class*='from-red-600/']),
+    [class*='to-blue-500']:not([class*='to-blue-500/']),
+    [class*='to-blue-600']:not([class*='to-blue-600/']),
+    [class*='to-emerald-500']:not([class*='to-emerald-500/']),
+    [class*='to-emerald-600']:not([class*='to-emerald-600/']),
+    [class*='to-indigo-500']:not([class*='to-indigo-500/']),
+    [class*='to-indigo-600']:not([class*='to-indigo-600/']),
+    [class*='to-orange-500']:not([class*='to-orange-500/']),
+    [class*='to-orange-600']:not([class*='to-orange-600/']),
+    [class*='to-purple-500']:not([class*='to-purple-500/']),
+    [class*='to-purple-600']:not([class*='to-purple-600/']),
+    [class*='to-teal-500']:not([class*='to-teal-500/']),
+    [class*='to-teal-600']:not([class*='to-teal-600/']),
+    [class*='bg-amber-400']:not([class*='bg-amber-400/']),
+    [class*='bg-amber-500']:not([class*='bg-amber-500/']),
+    [class*='bg-amber-600']:not([class*='bg-amber-600/']),
+    [class*='bg-blue-500']:not([class*='bg-blue-500/']),
+    [class*='bg-blue-600']:not([class*='bg-blue-600/']),
+    [class*='bg-cyan-500']:not([class*='bg-cyan-500/']),
+    [class*='bg-cyan-600']:not([class*='bg-cyan-600/']),
+    [class*='bg-emerald-400']:not([class*='bg-emerald-400/']),
+    [class*='bg-emerald-500']:not([class*='bg-emerald-500/']),
+    [class*='bg-emerald-600']:not([class*='bg-emerald-600/']),
+    [class*='bg-green-400']:not([class*='bg-green-400/']),
+    [class*='bg-indigo-500']:not([class*='bg-indigo-500/']),
+    [class*='bg-indigo-600']:not([class*='bg-indigo-600/']),
+    [class*='bg-orange-500']:not([class*='bg-orange-500/']),
+    [class*='bg-orange-600']:not([class*='bg-orange-600/']),
+    [class*='bg-pink-600']:not([class*='bg-pink-600/']),
+    [class*='bg-purple-500']:not([class*='bg-purple-500/']),
+    [class*='bg-purple-600']:not([class*='bg-purple-600/']),
+    [class*='bg-red-400']:not([class*='bg-red-400/']),
+    [class*='bg-red-500']:not([class*='bg-red-500/']),
+    [class*='bg-red-600']:not([class*='bg-red-600/']),
+    [class*='bg-rose-600']:not([class*='bg-rose-600/']),
+    [class*='bg-sky-600']:not([class*='bg-sky-600/']),
+    [class*='bg-teal-600']:not([class*='bg-teal-600/']),
+    [class*='bg-yellow-400']:not([class*='bg-yellow-400/']),
+    [class*='bg-yellow-600']:not([class*='bg-yellow-600/'])
+) {
+    color: #ffffff;
+}
+
+[data-theme='light'] :is(
+    [class*='from-amber-500']:not([class*='from-amber-500/']),
+    [class*='from-blue-500']:not([class*='from-blue-500/']),
+    [class*='from-blue-600']:not([class*='from-blue-600/']),
+    [class*='from-emerald-500']:not([class*='from-emerald-500/']),
+    [class*='from-emerald-600']:not([class*='from-emerald-600/']),
+    [class*='from-green-500']:not([class*='from-green-500/']),
+    [class*='from-indigo-400']:not([class*='from-indigo-400/']),
+    [class*='from-indigo-500']:not([class*='from-indigo-500/']),
+    [class*='from-indigo-600']:not([class*='from-indigo-600/']),
+    [class*='from-purple-500']:not([class*='from-purple-500/']),
+    [class*='from-purple-600']:not([class*='from-purple-600/']),
+    [class*='from-red-500']:not([class*='from-red-500/']),
+    [class*='from-red-600']:not([class*='from-red-600/']),
+    [class*='to-blue-500']:not([class*='to-blue-500/']),
+    [class*='to-blue-600']:not([class*='to-blue-600/']),
+    [class*='to-emerald-500']:not([class*='to-emerald-500/']),
+    [class*='to-emerald-600']:not([class*='to-emerald-600/']),
+    [class*='to-indigo-500']:not([class*='to-indigo-500/']),
+    [class*='to-indigo-600']:not([class*='to-indigo-600/']),
+    [class*='to-orange-500']:not([class*='to-orange-500/']),
+    [class*='to-orange-600']:not([class*='to-orange-600/']),
+    [class*='to-purple-500']:not([class*='to-purple-500/']),
+    [class*='to-purple-600']:not([class*='to-purple-600/']),
+    [class*='to-teal-500']:not([class*='to-teal-500/']),
+    [class*='to-teal-600']:not([class*='to-teal-600/']),
+    [class*='bg-amber-400']:not([class*='bg-amber-400/']),
+    [class*='bg-amber-500']:not([class*='bg-amber-500/']),
+    [class*='bg-amber-600']:not([class*='bg-amber-600/']),
+    [class*='bg-blue-500']:not([class*='bg-blue-500/']),
+    [class*='bg-blue-600']:not([class*='bg-blue-600/']),
+    [class*='bg-cyan-500']:not([class*='bg-cyan-500/']),
+    [class*='bg-cyan-600']:not([class*='bg-cyan-600/']),
+    [class*='bg-emerald-400']:not([class*='bg-emerald-400/']),
+    [class*='bg-emerald-500']:not([class*='bg-emerald-500/']),
+    [class*='bg-emerald-600']:not([class*='bg-emerald-600/']),
+    [class*='bg-green-400']:not([class*='bg-green-400/']),
+    [class*='bg-indigo-500']:not([class*='bg-indigo-500/']),
+    [class*='bg-indigo-600']:not([class*='bg-indigo-600/']),
+    [class*='bg-orange-500']:not([class*='bg-orange-500/']),
+    [class*='bg-orange-600']:not([class*='bg-orange-600/']),
+    [class*='bg-pink-600']:not([class*='bg-pink-600/']),
+    [class*='bg-purple-500']:not([class*='bg-purple-500/']),
+    [class*='bg-purple-600']:not([class*='bg-purple-600/']),
+    [class*='bg-red-400']:not([class*='bg-red-400/']),
+    [class*='bg-red-500']:not([class*='bg-red-500/']),
+    [class*='bg-red-600']:not([class*='bg-red-600/']),
+    [class*='bg-rose-600']:not([class*='bg-rose-600/']),
+    [class*='bg-sky-600']:not([class*='bg-sky-600/']),
+    [class*='bg-teal-600']:not([class*='bg-teal-600/']),
+    [class*='bg-yellow-400']:not([class*='bg-yellow-400/']),
+    [class*='bg-yellow-600']:not([class*='bg-yellow-600/'])
+) .text-white {
+    color: #ffffff;
+}
+
+/* Colored text utilities that read too light on white surfaces get darkened
+   in light mode so icons, status pills and accent labels stay readable. */
+[data-theme='light'] .text-blue-400 { color: #2563eb; }
+[data-theme='light'] .text-indigo-400 { color: #4f46e5; }
+[data-theme='light'] .text-purple-400 { color: #7c3aed; }
+[data-theme='light'] .text-violet-400 { color: #7c3aed; }
+[data-theme='light'] .text-fuchsia-400 { color: #c026d3; }
+[data-theme='light'] .text-emerald-400 { color: #059669; }
+[data-theme='light'] .text-green-400 { color: #16a34a; }
+[data-theme='light'] .text-teal-400 { color: #0d9488; }
+[data-theme='light'] .text-red-400 { color: #dc2626; }
+[data-theme='light'] .text-rose-400 { color: #e11d48; }
+[data-theme='light'] .text-pink-400 { color: #db2777; }
+[data-theme='light'] .text-amber-400 { color: #d97706; }
+[data-theme='light'] .text-yellow-400 { color: #ca8a04; }
+[data-theme='light'] .text-orange-400 { color: #ea580c; }
+[data-theme='light'] .text-cyan-400 { color: #0891b2; }
+[data-theme='light'] .text-sky-400 { color: #0284c7; }
+
+/* Theme toggle icons */
+.theme-icon-sun {
+    display: none;
+}
+
+[data-theme='light'] .theme-icon-moon {
+    display: none;
+}
+
+[data-theme='light'] .theme-icon-sun {
+    display: block;
+}
+
+/*
+ * Dark-mode bridge (temporary, mirrors the light-mode bridge above).
+ *
+ * Legacy views are written against a fixed light palette (`bg-white`,
+ * `bg-gray-50` cards, `text-gray-900` headings, `border-gray-200` rules). These
+ * unlayered overrides flip just those utilities onto daisyUI's semantic tokens
+ * so they follow the toggle. Views already carrying `dark:` variants keep
+ * working: their result is an equivalent dark surface, so the collision is
+ * harmless. DELETE this whole block once every view uses `bg-base-*` /
+ * `text-base-content` / `border-base-300`.
+ */
+[data-theme='dark'] .bg-white {
+    background-color: var(--color-base-100);
+}
+
+[data-theme='dark'] .bg-gray-50,
+[data-theme='dark'] .bg-gray-100 {
+    background-color: color-mix(in srgb, var(--color-base-100), #000 4%);
+}
+
+[data-theme='dark'] .bg-gray-200,
+[data-theme='dark'] .bg-gray-300 {
+    background-color: color-mix(in srgb, var(--color-base-100), #000 14%);
+}
+
+[data-theme='dark'] [class*='hover:bg-gray-50']:hover,
+[data-theme='dark'] [class*='hover:bg-gray-100']:hover {
+    background-color: color-mix(in srgb, var(--color-base-100), #000 6%);
+}
+
+[data-theme='dark'] [class*='hover:bg-gray-200']:hover {
+    background-color: color-mix(in srgb, var(--color-base-100), #000 14%);
+}
+
+[data-theme='dark'] .text-gray-400,
+[data-theme='dark'] .text-gray-500 {
+    color: #94a3b8;
+}
+
+[data-theme='dark'] .text-gray-600 {
+    color: #cbd5e1;
+}
+
+[data-theme='dark'] .text-gray-700 {
+    color: #e2e8f0;
+}
+
+[data-theme='dark'] .text-gray-800,
+[data-theme='dark'] .text-gray-900,
+[data-theme='dark'] .text-gray-950 {
+    color: var(--color-base-content);
+}
+
+[data-theme='dark'] .border-gray-100,
+[data-theme='dark'] .border-gray-200,
+[data-theme='dark'] .border-gray-300,
+[data-theme='dark'] .border-gray-400 {
+    border-color: var(--color-base-300);
+}
+
+[data-theme='dark'] .divide-gray-100 > *,
+[data-theme='dark'] .divide-gray-200 > *,
+[data-theme='dark'] .divide-gray-300 > * {
+    border-color: var(--color-base-300);
+}
+
+[data-theme='dark'] .placeholder\:text-gray-400::placeholder {
+    color: #94a3b8;
+}
+
+[data-theme='dark'] input,
+[data-theme='dark'] select,
+[data-theme='dark'] textarea {
+    color-scheme: dark;
+}
+

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Rootbilling</title>
+    <link rel="stylesheet" type="text/css" href="css/normalize.css">
+    <link rel="stylesheet" type="text/css" href="css/demo.css">
+    <link rel="stylesheet" type="text/css" href="css/component.css">
+    <!--[if IE]>
+    <script src="http://html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+</head>
+
+<body>
+    <div class="container demo-1">
+        <div class="content">
+            <div id="large-header" class="large-header">
+                <canvas id="demo-canvas"></canvas>
+                <div class="main-title">
+                    <div class="text-center" id="login"
+                        style="padding:25px; border: 0px dotted yellow; border-radius: 6px">
+                        <P>Log In Page</P>
+
+
+                        <div class="text-end">
+                            <a class="btn btn-primary btn-sm mr-2" href="package.html">Package</a>
+                            <a class="btn btn-success btn-sm" href="signup.html">Sign Up</a>
+                        </div>
+
+
+                        <p class="text-center">
+                            <img id="companyLogo" style="width: 15rem; height: 10rem;" src="img/logo.png" alt="Logo">
+                        </p>
+                        <form class="form-signin" name="login" id="loginForm" method="post">
+                            <input type="hidden" name="dst" value="">
+                            <input type="hidden" name="popup" value="false">
+                            <input style="color: white;" name="username" type="text" class="form-control"
+                                placeholder="Username"><br>
+                            <input style="color: white;" type="password" name="password" class="form-control"
+                                placeholder="Password"><br>
+                            <!-- <p class="text-center text-danger" id="errorMessage"></p> -->
+                            <input id="loginSubmit" name="submit" type="submit" value="Log In"
+                                class="btn btn-lg btn-success btn-block">
+
+                        </form>
+                        <br><br>
+                        <div>
+
+                        </div>
+                        <div style="padding: 2px; border-top: 1px dotted yellow;">
+                            <marquee width="100%" bgcolor="transparent" scrollamount="4">
+                                <span style="color:orange;"><strong>Rootbilling software</strong></span>
+                            </marquee>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="js/TweenLite.min.js"></script>
+    <script src="js/EasePack.min.js"></script>
+    <script src="js/rAF.js"></script>
+    <script src="js/demo-1.js"></script>
+    <script src="/md5.js"></script>
+    <script type="text/javascript">
+
+
+
+        $(document).ready(function () {
+
+            // BASE URL
+            // const baseURL = `http://10.0.0.224:9090/api/v1`
+            // -> PRODUCTION URL
+            const baseURL = 'https://shunnoit.top/rootbilling/api/v1';
+            $.ajax({
+                url: 'baseURL/hot-spot-client-auth/login', // Replace with your endpoint URL
+                type: 'POST',
+                data: {
+                    key1: 'value1',
+                    key2: 'value2'
+                },
+                beforeSend: function () {
+                    // Show loading indicator
+                    $('#loginLoading').show();
+                    $('#loginSubmit').hide();
+                },
+                success: function (response) {
+
+                    // if(response.code ==201){
+                    localStorage.setItem('hotspot-billing-token', response.data.accessToken)
+                    localStorage.setItem('hotspot-billing-user', response.data.user)
+                    // }
+                    // Handle the response from the server
+                    console.log(response);
+                },
+                error: function (jqXHR, textStatus, errorThrown) {
+                    // Handle any errors that occurred during the request
+                    console.log('Error:', textStatus, errorThrown);
+                },
+                complete: function () {
+                    // Show loading indicator
+                    $('#loginLoading').hide();
+                    $('#loginSubmit').show();
+                }
+            });
+            // GET JSON 
+            let userInfo = null
+            $.getJSON('https://catfact.ninja/fact', function (data) {
+                console.log(data)
+            });
+
+
+            var chapId = "<?php echo $chap_id; ?>";
+            var chapChallenge = "<?php echo $chap_challenge; ?>";
+            var linkLoginOnly = "<?php echo $link_login_only; ?>";
+            var linkStatus = "<?php echo $link_status; ?>";
+            var error = "<?php echo isset($error) ? $error : ''; ?>";
+
+            $('input[name="dst"]').val(linkStatus);
+
+            if (error) {
+                $('#errorMessage').text(error);
+            }
+
+            // if (chapId) {
+            $('#loginForm').on('submit', function (event) {
+                event.preventDefault();
+                var username = $('input[name="username"]').val();
+                var password = $('input[name="password"]').val();
+                var hashedPassword = hexMD5(chapId + password + chapChallenge);
+
+                $.ajax({
+                    url: `${baseURL}/hot-spot-client-auth/login`, // Replace with your endpoint URL
+                    type: 'POST',
+                    data: {
+                        username,
+                        password,
+                    },
+                    beforeSend: function () {
+                        // Show loading indicator
+                        $('#loadingIndicator').show();
+                    },
+                    success: function (response) {
+                        // Handle the response from the server
+                        console.log(response);
+                    },
+                    error: function (jqXHR, textStatus, errorThrown) {
+                        // Handle any errors that occurred during the request
+                        console.log('Error:', textStatus, errorThrown);
+                    },
+                    complete: function () {
+                        // Hide loading indicator
+                        $('#loadingIndicator').hide();
+                    }
+                });
+
+            });
+            // }
+
+            $('input[name="username"]').focus();
+        });
+    </script>
+</body>
+
+</html>

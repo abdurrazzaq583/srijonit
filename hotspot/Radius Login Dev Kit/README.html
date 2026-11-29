@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>R-net Service — Login Page &amp; Error Simulator | Developer Guide</title>
+<style>
+  :root{
+    --brand:#0052FF;
+    --brand-soft:#eaf1ff;
+    --ink:#0f172a;
+    --muted:#64748b;
+    --line:#e2e8f0;
+    --ok:#10b981;
+    --warn:#f59e0b;
+    --danger:#ef4444;
+    --code:#0f172a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Hind Siliguri','Segoe UI',system-ui,-apple-system,sans-serif;
+    background:#f4f7fb;color:var(--ink);line-height:1.6;
+    padding:28px 14px 60px;
+  }
+  .wrap{max-width:960px;margin:0 auto}
+
+  /* Header */
+  .hero{
+    background:linear-gradient(135deg,#0052FF 0%,#0b3fd0 55%,#062b8f 100%);
+    color:#fff;border-radius:18px;padding:26px 24px;position:relative;overflow:hidden;
+    box-shadow:0 18px 40px -22px rgba(0,82,255,.9);
+  }
+  .hero::after{
+    content:"";position:absolute;right:-60px;top:-70px;width:240px;height:240px;
+    border-radius:50%;background:rgba(255,255,255,.09);
+  }
+  .hero h1{font-size:22px;font-weight:800;letter-spacing:.01em}
+  .hero p{font-size:12.5px;opacity:.9;margin-top:4px}
+  .badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+  .badge{
+    font-size:10px;font-weight:700;padding:3px 9px;border-radius:999px;
+    background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);
+  }
+
+  /* Sections */
+  section{margin-top:22px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 20px 22px;box-shadow:0 2px 10px rgba(15,23,42,.04)}
+  h2{font-size:16px;font-weight:800;display:flex;align-items:center;gap:9px;margin-bottom:12px}
+  h2 .n{
+    width:26px;height:26px;border-radius:9px;background:var(--brand-soft);color:var(--brand);
+    display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;
+  }
+  h3{font-size:13px;font-weight:800;margin:16px 0 6px;color:#0b1220}
+  p{font-size:12.5px;color:#334155;margin-bottom:8px}
+  .muted{color:var(--muted);font-size:11.5px}
+  ul,ol{margin:6px 0 10px 20px}
+  li{font-size:12.5px;color:#334155;margin-bottom:5px}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;background:#f1f5f9;border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:#0b3fd0}
+
+  /* Code block */
+  pre{
+    background:var(--code);color:#e2e8f0;border-radius:12px;padding:14px 16px;overflow:auto;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.65;
+    margin:8px 0 12px;
+  }
+  pre .c{color:#7c8aa5}
+  pre .s{color:#86efac}
+  pre .k{color:#93c5fd}
+
+  /* Tables */
+  table{width:100%;border-collapse:collapse;margin:8px 0 6px;font-size:11.5px}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+  th{background:#f8fafc;font-weight:800;color:#0b1220;font-size:11px;text-transform:uppercase;letter-spacing:.03em}
+  td code{font-size:10.5px}
+  tbody tr:nth-child(even){background:#fbfdff}
+
+  /* File tree */
+  .tree{
+    background:#0f172a;color:#cbd5e1;border-radius:12px;padding:14px 16px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.8;
+    overflow:auto;margin:8px 0 12px;
+  }
+  .tree b{color:#fff}
+  .tree i{color:#7c8aa5;font-style:normal}
+
+  /* Callouts */
+  .note{
+    border-left:4px solid var(--brand);background:var(--brand-soft);
+    border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;font-size:12px;color:#12306b;
+  }
+  .warn{border-left-color:var(--warn);background:#fffbeb;color:#7c4a03}
+  .danger{border-left-color:var(--danger);background:#fef2f2;color:#7f1d1d}
+  .ok{border-left-color:var(--ok);background:#ecfdf5;color:#065f46}
+
+  /* Flow */
+  .flow{display:flex;flex-direction:column;gap:0;margin:10px 0 4px}
+  .step{display:flex;gap:10px;align-items:flex-start}
+  .step .dot{
+    width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;margin-top:2px;
+  }
+  .step .txt{flex:1;padding-bottom:14px;border-left:2px dashed #dbe3ee;margin-left:12px;padding-left:14px}
+  .step:last-child .txt{border-left:2px solid transparent}
+  .step .txt b{display:block;font-size:12.5px}
+  .step .txt span{font-size:11.5px;color:var(--muted)}
+
+  /* Grid cards */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:8px 0}
+  .card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fbfdff}
+  .card b{font-size:12px;display:block;margin-bottom:3px}
+  .card span{font-size:11.5px;color:var(--muted)}
+
+  .kbd{font-family:ui-monospace,monospace;font-size:11px;background:#fff;border:1px solid #cbd5e1;border-bottom-width:2px;border-radius:6px;padding:1px 6px;color:#0f172a}
+
+  footer{text-align:center;font-size:11px;color:var(--muted);margin-top:26px;line-height:1.8}
+
+  @media print{
+    body{background:#fff;padding:0}
+    section{box-shadow:none;break-inside:avoid}
+    .hero{box-shadow:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <h1>R-net Service — Hotspot Login Page</h1>
+    <p>Developer Guide + Error Simulator (MikroTik Hotspot)</p>
+    <div class="badges">
+      <span class="badge">Version 2.0</span>
+      <span class="badge">Built: 2026-11-13</span>
+      <span class="badge">Bangla + English</span>
+      <span class="badge">Register / Voucher / Self-Care modals</span>
+      <span class="badge">No framework, no build step</span>
+    </div>
+  </header>
+
+  <!-- 1 -->
+  <section>
+    <h2><span class="n">1</span> এক নজরে (TL;DR)</h2>
+    <p>
+      এটি <b>R-net Service</b>-এর MikroTik Hotspot লগইন পেজ। ইউজার ভুল ইউজারনেম/পাসওয়ার্ড দিলে
+      MikroTik যে ইংরেজি এরর পাঠায়, পেজটি সেটাকে <b>বাংলা + English</b> ফ্রেন্ডলি মেসেজে বদলে লগইন
+      মোডালের ভেতরে দেখায়। এর সাথে ৬টি সার্ভিস কার্ড (রেজিস্টার, লগইন, ভাউচার, সেলফ কেয়ার,
+      হেল্পলাইন, পাসওয়ার্ড ভুলে গেছি) আছে।
+    </p>
+    <p class="muted">
+      <b>v2-তে নতুন:</b> রেজিস্টার, ভাউচার আর সেলফ কেয়ার কার্ড এখন বাইরের লিংকে যায় না —
+      পেজের ভেতরেই মোডালে চলে (মোবাইল → OTP → পিন → প্যাকেজ → পেমেন্ট)।
+    </p>
+    <div class="grid">
+      <div class="card">
+        <b>🧪 Simulator</b>
+        <span>রাউটার ছাড়াই সব এরর মেসেজ টেস্ট করা যায় — <code>simulator/login.html</code></span>
+      </div>
+      <div class="card">
+        <b>📄 Production file</b>
+        <span>রাউটারে যেটা যাবে — <code>login.html</code> (MikroTik <code>$(...)</code> ট্যাগ সহ)</span>
+      </div>
+      <div class="card">
+        <b>🌐 Language</b>
+        <span>সব এরর মেসেজ বাংলা টাইটেল + ইংরেজি সাব-টাইটেল + সমাধানের হিন্ট</span>
+      </div>
+    </div>
+    <div class="note">
+      <b>সবচেয়ে জরুরি:</b> সিমুলেটর ফোল্ডার (<code>simulator/</code>) শুধু টেস্টের জন্য —
+      রাউটারে কখনো আপলোড করবেন না। রাউটারে যাবে শুধু <code>login.html</code> + <code>img/</code>।
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section>
+    <h2><span class="n">2</span> ফোল্ডার স্ট্রাকচার</h2>
+    <div class="tree">
+<b>Radius Login Dev Kit/</b>
+├── <b>GUIDE.txt</b>            <i>← প্লেইন টেক্সট গাইড (Notepad-এ খুলবে, সব কিছু একসাথে)</i>
+├── <b>README.html</b>          <i>← একই ডকুমেন্টেশন, সুন্দর ডিজাইনে</i>
+├── <b>README.md</b>            <i>← একই কথা, Markdown-এ (GitHub/editor-এর জন্য)</i>
+├── <b>login.html</b>           <i>← PRODUCTION ফাইল (রাউটারে যাবে)</i>
+├── <b>md5.js</b>               <i>← CHAP লগইন চালু থাকলে দরকার</i>
+├── <b>img/</b>                 <i>← logo.jpg + fastzone1-3.jpg</i>
+└── <b>simulator/</b>           <i>← টেস্ট কপি (রাউটারে যাবে না)</i>
+    ├── <b>login.html</b>       <i>← একই পেজ, MikroTik ট্যাগ ছাড়া</i>
+    ├── <b>sim.css</b>          <i>← সিমুলেটর প্যানেলের ডিজাইন</i>
+    └── <b>sim.js</b>           <i>← ফেক লগইন + এরর সিমুলেটর লজিক</i>
+    </div>
+    <p class="muted">
+      সিমুলেটর <code>../img/</code> ব্যবহার করে, তাই আলাদা করে ছবি কপি করতে হয় না।
+      পুরো কিট ইন্টারনেট ছাড়াই চলে (কোনো CDN/বিল্ড নেই)।
+    </p>
+  </section>
+
+  <!-- 3 -->
+  <section>
+    <h2><span class="n">3</span> ৩ ধাপে টেস্ট</h2>
+    <ol>
+      <li><code>simulator/login.html</code> ফাইলটা ব্রাউজারে ডাবল-ক্লিক করে খুলুন (Chrome/Edge/Firefox — যেকোনোটা)।</li>
+      <li>নিচে ডানদিকে <span class="kbd">🧪 Simulator</span> বাটনে ক্লিক করুন — প্যানেল খুলবে।</li>
+      <li>টেস্ট লগইন দিন: <b>ইউজার <code>123456</code> / পাসওয়ার্ড <code>123456</code></b> → সফল কার্ড।
+          এর বদলে যা খুশি ভুল দিন → MikroTik-এর আসল এরর কার্ড।</li>
+      <li>প্যানেল বন্ধ করে <b>রেজিস্টার</b> কার্ডে ক্লিক করুন → মোবাইল <code>01712345678</code>,
+          OTP <code>123456</code>, পিন <code>1234</code> (দুইবার) → প্যাকেজ → পেমেন্ট → সফল।</li>
+    </ol>
+    <div class="ok">
+      <b>টিপ:</b> প্যানেলে <b>১৪টা এরর চিপ (১–১৪)</b> একসাথে দেখা যায়। যেটাতে চাপবেন, রাউটার থেকে
+      ঠিক সেটাই আসার মতো করে লগইন মোডালে দেখাবে।
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section>
+    <h2><span class="n">4</span> সিমুলেটর প্যানেলের প্রতিটি অপশন</h2>
+    <table>
+      <thead><tr><th style="width:32%">কন্ট্রোল</th><th>কী করে</th></tr></thead>
+      <tbody>
+        <tr><td>🧪 Simulator বাটন</td><td>প্যানেল খোলে/বন্ধ হয়। পেজের বাইরে ফিক্সড, তাই ডিজাইন নষ্ট করে না।</td></tr>
+        <tr><td>১৪টা এরর চিপ (১–১৪)</td><td>সব MikroTik এরর একসাথে দেখা যায়, স্ক্রল করা লাগে না। প্রতিটার বাংলা নাম + নম্বর; হোভার করলে আসল raw মেসেজ টুলটিপে দেখায়।</td></tr>
+        <tr><td>চিপে ক্লিক</td><td>ওই মেসেজটা ঠিক রাউটার থেকে আসার মতো ইনজেক্ট করে লগইন মোডাল খোলে।</td></tr>
+        <tr><td>কাস্টম মেসেজ</td><td>নিজের raw string লিখে টেস্ট — নতুন কোনো এরর ম্যাপ হচ্ছে কিনা দেখা যায় (Enter চাপলেও চলবে)।</td></tr>
+        <tr><td>✅ সফল লগইন</td><td>সবুজ “লগইন সফল” কার্ড দেখায় (আসল রাউটারে এটা MikroTik নিজে করে)।</td></tr>
+        <tr><td>🔄 রিসেট</td><td>মোডাল/সাকসেস/এরর সব বন্ধ করে ফর্ম খালি করে দেয়।</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 5 -->
+  <section>
+    <h2><span class="n">5</span> এরর ক্যাটালগ — কোনটা কখন আসে</h2>
+    <p class="muted">বাঁ দিকের raw টেক্সটটাই MikroTik পাঠায়; ডান দিকের দুটো আমাদের পেজে দেখানো হয়।</p>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:34%">MikroTik raw error</th>
+          <th style="width:26%">বাংলা</th>
+          <th style="width:22%">English</th>
+          <th>কখন হয়</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>invalid username or password</code><br><code>wrong password</code></td>
+          <td>ইউজারনেম বা পাসওয়ার্ড ভুল</td>
+          <td>Invalid username or password</td>
+          <td>ইউজারনেম/পাস ভুল, বা দুটোই ভুল</td>
+        </tr>
+        <tr>
+          <td><code>user X is already logged in</code><br><code>mac limit exceeded</code></td>
+          <td>এই একাউন্ট ইতিমধ্যে অন্য ডিভাইসে চালু আছে</td>
+          <td>User is already logged in</td>
+          <td>Concurrent/MAC limit ১, কিন্তু ইউজার ২য় ডিভাইসে ঢুকছে</td>
+        </tr>
+        <tr>
+          <td><code>invalid MAC address</code></td>
+          <td>ডিভাইসের MAC মেলেনি</td>
+          <td>Invalid MAC address</td>
+          <td>MAC bind করা, কিন্তু অন্য MAC দিয়ে চেষ্টা</td>
+        </tr>
+        <tr>
+          <td><code>no more sessions allowed for user X</code></td>
+          <td>এই ইউজারের আর সেশন খোলা যাচ্ছে না</td>
+          <td>No more sessions allowed</td>
+          <td>Shared-users limit পার হয়ে গেছে</td>
+        </tr>
+        <tr>
+          <td><code>user X has reached uptime limit</code><br><code>traffic limit reached</code></td>
+          <td>প্যাকেজের মেয়াদ বা ডাটা শেষ</td>
+          <td>Uptime / traffic limit reached</td>
+          <td>সময় বা ডাটা লিমিট শেষ (expired)</td>
+        </tr>
+        <tr>
+          <td><code>user X is disabled</code></td>
+          <td>একাউন্টটি বন্ধ আছে</td>
+          <td>User is disabled</td>
+          <td>প্রোফাইল/ইউজার disable করা</td>
+        </tr>
+        <tr>
+          <td><code>cannot assign ip address - no more free addresses</code></td>
+          <td>নেটওয়ার্কে ফ্রি IP নেই</td>
+          <td>No more free IP addresses</td>
+          <td>IP pool খালি</td>
+        </tr>
+        <tr>
+          <td><code>RADIUS server is not responding</code></td>
+          <td>সার্ভারের সাথে সংযোগ হচ্ছে না</td>
+          <td>RADIUS server is not responding</td>
+          <td>RADIUS/Billing সার্ভার ডাউন বা unreachable</td>
+        </tr>
+        <tr>
+          <td><code>too many failed login attempts</code></td>
+          <td>অনেকবার ভুল চেষ্টা হয়েছে</td>
+          <td>Too many failed login attempts</td>
+          <td>Brute-force protection ট্রিগার</td>
+        </tr>
+        <tr>
+          <td><code>user X not found</code></td>
+          <td>ইউজার খুঁজে পাওয়া যায়নি</td>
+          <td>User not found</td>
+          <td>নো-ইউজার মোডে ইউজারনেম মেলেনি</td>
+        </tr>
+        <tr>
+          <td><code>(যেকোনো অজানা টেক্সট)</code></td>
+          <td>লগইন করা যায়নি</td>
+          <td>Login failed</td>
+          <td>Fallback — ম্যাপ না মিললে</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note">
+      পেজে সবসময় নিচে ছোট করে <code>MikroTik: &lt;raw message&gt;</code> লাইনটাও দেখানো হয় —
+      যাতে ডিবাগ করার সময় আসল টেক্সটটা হারিয়ে না যায়।
+    </div>
+
+    <h3>🔄 MAC Fresh বাটন (শুধু MAC / device-limit এররে)</h3>
+    <p>
+      নিচের ৩টা এররে এরর কার্ডের ভেতরে অতিরিক্ত একটা কমলা বাটন দেখায় — <b>MAC Fresh</b>।
+      বাকি সব এররে বাটনটা লুকানো থাকে (DOM-এ থাকে, শুধু <code>hidden</code>)।
+    </p>
+    <table>
+      <thead><tr><th style="width:60%">কোন এররে দেখায়</th><th>বাটন কোথায় যায়</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><code>user X is already logged in</code> / <code>mac limit exceeded</code></td>
+          <td rowspan="3"><code>https://torongo.app/portal/hasan-wi-fi-zone/login</code></td>
+        </tr>
+        <tr><td><code>invalid MAC address</code></td></tr>
+        <tr><td><code>no more sessions allowed for user X</code></td></tr>
+      </tbody>
+    </table>
+    <p>
+      বাটনের উপরে ছোট করে লেখা থাকে: “<b>MAC Fresh</b> করলে আপনার আগের সব ডিভাইসের MAC ফ্রেশ
+      হয়ে যাবে, এবং আপনি নতুন ডিভাইস দিয়ে নতুন করে লগইন করতে পারবেন।”
+      ইউজার চাপলে নতুন ট্যাবে ওই লিংক খোলে এবং তার পুরনো ডিভাইসগুলো ফ্রেশ হয়ে যায়।
+    </p>
+    <div class="note">
+      কন্ট্রোলটা <code>LOGIN_ERROR_MAP</code> এর এন্ট্রিতে <code>macFresh: true</code> দিলেই চালু হয়।
+      কোনো এররে বাটন না চাইলে ওই লাইনটা মুছে দিলেই হবে — HTML/JS আর কিছু বদলাতে হবে না।
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section>
+    <h2><span class="n">6</span> ভেতরে আসলে কী হচ্ছে</h2>
+
+    <div class="flow">
+      <div class="step">
+        <div class="dot">1</div>
+        <div class="txt"><b>ইউজার ফর্ম সাবমিট করে</b><span>মোডালের <code>&lt;form name="login"&gt;</code> POST হয় <code>$(link-login-only)</code>-তে।</span></div>
+      </div>
+      <div class="step">
+        <div class="dot">2</div>
+        <div class="txt"><b>MikroTik লগইন রিজেক্ট করে</b><span>পেজটা আবার লোড হয় এবং <code>$(error)</code> এ ইংরেজি এরর বসিয়ে দেয়। <code>$(if error)</code> ব্লক তখন অ্যাক্টিভ হয়।</span></div>
+      </div>
+      <div class="step">
+        <div class="dot">3</div>
+        <div class="txt"><b>মোডাল অটো-ওপেন হয়</b><span><code>class="modal-overlay $(if error)active$(endif)"</code> — error থাকলেই <code>active</code> ক্লাস বসে।</span></div>
+      </div>
+      <div class="step">
+        <div class="dot">4</div>
+        <div class="txt"><b>raw টেক্সট লুকানো div-এ রাখা হয়</b><span><code>&lt;div id="rawLoginError" hidden&gt;$(error)&lt;/div&gt;</code> — এখান থেকে JS টেক্সট পড়ে, তাই HTML ভাঙার ভয় নেই।</span></div>
+      </div>
+      <div class="step">
+        <div class="dot">5</div>
+        <div class="txt"><b>describeLoginError(raw)</b><span><code>LOGIN_ERROR_MAP</code> অ্যারের রেগেক্সগুলো ক্রম অনুযায়ী ম্যাচ করে প্রথমটা রিটার্ন করে; কিছু না মিললে fallback।</span></div>
+      </div>
+      <div class="step">
+        <div class="dot">6</div>
+        <div class="txt"><b>renderLoginError()</b><span>emoji + বাংলা টাইটেল + English + hint + raw কোড বসিয়ে এরর বক্স shake অ্যানিমেশন দিয়ে দেখায়।</span></div>
+      </div>
+    </div>
+
+    <h3>কোড ম্যাপ (login.html)</h3>
+    <table>
+      <thead><tr><th style="width:34%">যা খুঁজছেন</th><th>কোথায়</th></tr></thead>
+      <tbody>
+        <tr><td>এরর ম্যাপিং টেবিল</td><td><code>var LOGIN_ERROR_MAP = [ ... ]</code> — পেজের একদম নিচের <code>&lt;script&gt;</code> এ</td></tr>
+        <tr><td>ম্যাচিং ফাংশন</td><td><code>function describeLoginError(raw)</code></td></tr>
+        <tr><td>রেন্ডার ফাংশন</td><td><code>function renderLoginError()</code></td></tr>
+        <tr><td>এরর বক্সের HTML</td><td><code>#loginErrorBox</code> (modal-এর ভেতরে, <code>$(if error)</code> ব্লকে)</td></tr>
+        <tr><td>কার্ডগুলোর ডিজাইন</td><td>CSS: <code>.service-btn</code>, <code>.svc-register</code> … <code>.svc-forgot</code></td></tr>
+        <tr><td>কার্ডের অর্ডার/লিংক</td><td><code>&lt;div class="services-grid"&gt;</code> — ৬টি ব্লক</td></tr>
+      </tbody>
+    </table>
+
+    <h3>একটা ম্যাপ এন্ট্রি দেখতে এমন</h3>
+<pre><span class="c">// LOGIN_ERROR_MAP এর ভেতরে একটা আইটেম</span>
+{
+  <span class="k">re</span>: /invalid (user ?name|username)( or |\/)?(password)?|wrong password/i,
+  <span class="k">emoji</span>: <span class="s">"🔒"</span>,
+  <span class="k">bn</span>: <span class="s">"ইউজারনেম বা পাসওয়ার্ড ভুল"</span>,
+  <span class="k">en</span>: <span class="s">"Invalid username or password"</span>,
+  <span class="k">hint</span>: <span class="s">"ইউজারনেম ও পাসওয়ার্ড ঠিক করে আবার চেষ্টা করুন…"</span>
+}</pre>
+    <div class="warn">
+      <b>ক্রম গুরুত্বপূর্ণ:</b> অ্যারেতে যেটা আগে, সেটা আগে ম্যাচ হয়। যেমন
+      <code>too many failed attempts</code> সবার আগে রাখা আছে, নাহলে “failed login” শব্দে অন্য এন্ট্রি ম্যাচ করে ফেলতে পারে।
+      আর <code>no more sessions allowed</code> অবশ্যই <code>already logged in / session limit</code>-এর <b>আগে</b> থাকবে।
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section>
+    <h2><span class="n">7</span> নতুন এরর যোগ করা</h2>
+    <p>নতুন কোনো MikroTik মেসেজ সাপোর্ট করতে চাইলে <code>LOGIN_ERROR_MAP</code>-এ একটা অবজেক্ট যোগ করুন — ব্যস, আর কিছু বদলাতে হবে না:</p>
+<pre>{
+  <span class="k">re</span>: /your new router message/i,
+  <span class="k">emoji</span>: <span class="s">"⚠️"</span>,
+  <span class="k">bn</span>: <span class="s">"বাংলা টাইটেল"</span>,
+  <span class="k">en</span>: <span class="s">"English subtitle"</span>,
+  <span class="k">hint</span>: <span class="s">"ইউজারকে কী করতে বলবেন"</span>
+}</pre>
+    <p class="muted">
+      যোগ করার পর সিমুলেটর খুলে <b>কাস্টম মেসেজ</b> বক্সে ওই টেক্সটটা লিখে টেস্ট করে নিন।
+      পাশাপাশি <code>simulator/sim.js</code> এর <code>SIM_ERRORS</code> অ্যারেতেও লাইনটা যোগ করলে
+      প্যানেলের চিপেও দেখা যাবে।
+    </p>
+  </section>
+
+  <!-- 8 -->
+  <section>
+    <h2><span class="n">8</span> ডিজাইন কাস্টমাইজ</h2>
+
+    <h3>কার্ডের রঙ</h3>
+    <p>প্রতিটা কার্ডের রঙ একটাই লাইনে ঠিক হয় (CSS):</p>
+<pre>.svc-register { <span class="k">--svc</span>: #10b981; <span class="k">--svc-soft</span>: rgba(16,185,129,.12);
+                <span class="k">--svc-line</span>: rgba(16,185,129,.45); <span class="k">--svc-shadow</span>: rgba(16,185,129,.40); }</pre>
+    <table>
+      <thead><tr><th>কার্ড</th><th>ক্লাস</th><th>এখনকার রঙ</th></tr></thead>
+      <tbody>
+        <tr><td>রেজিস্টার</td><td><code>.svc-register</code></td><td>সবুজ <code>#10b981</code></td></tr>
+        <tr><td>ইউজার লগইন</td><td><code>.svc-login</code></td><td>নীল <code>#2563eb</code></td></tr>
+        <tr><td>ভাউচার</td><td><code>.svc-voucher</code></td><td>কমলা <code>#f59e0b</code></td></tr>
+        <tr><td>সেলফ কেয়ার</td><td><code>.svc-selfcare</code></td><td>বেগুনি <code>#8b5cf6</code></td></tr>
+        <tr><td>হেল্পলাইন</td><td><code>.svc-help</code></td><td>গোলাপি <code>#f43f5e</code></td></tr>
+        <tr><td>পাসওয়ার্ড ভুলে গেছি</td><td><code>.svc-forgot</code></td><td>সায়ান <code>#0891b2</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3>কার্ডের অর্ডার / লিংক</h3>
+    <p><code>services-grid</code>-এর ভেতরের ৬টা ব্লকের ক্রম বদলালেই অর্ডার বদলে যাবে। লেআউট flex-wrap —
+      ৩টা করে দুই সারি, শেষ সারি অটো-সেন্টার।</p>
+
+    <h3>হেল্পলাইন নম্বর</h3>
+    <p>পেজে <code>01728261208</code> মোট ৬ জায়গায় আছে (হেডার, ফুটার, হেল্পলাইন কার্ড, এরর হিন্ট)।
+      বদলাতে চাইলে সবার আগে <code>Ctrl+H</code> (Find &amp; Replace) ব্যবহার করুন।</p>
+
+    <h3>MAC Fresh বাটনের লিংক</h3>
+    <p>এরর বক্সের ভেতরে <code>id="macFreshBox"</code> ব্লকে একটাই লিংক:</p>
+<pre>&lt;a href=<span class="s">"https://torongo.app/portal/hasan-wi-fi-zone/login"</span>
+   target=<span class="s">"_blank"</span> class=<span class="s">"mac-fresh-btn"</span>&gt;🔄 MAC Fresh করুন&lt;/a&gt;</pre>
+    <p class="muted">বাটনের রঙ বদলাতে চাইলে CSS-এ <code>.mac-fresh-btn</code> এর <code>background</code> লাইনটা বদলান।</p>
+
+    <div class="warn">
+      <b>জানা সীমাবদ্ধতা:</b> “পাসওয়ার্ড ভুলে গেছি” কার্ডের লিংক আপাতত
+      <code>https://torongo.app/portal/radius-isp/login</code> — আসল reset URL পেলে শুধু ওই এক লাইন বদলালেই হবে।
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section>
+    <h2><span class="n">9</span> রাউটারে ডিপ্লয় (MikroTik)</h2>
+    <ol>
+      <li>WinBox → <b>Files</b> (অথবা WebFig → Files) খুলুন।</li>
+      <li>হটস্পটের ফোল্ডারে (সাধারণত <code>hotspot/</code>) <code>login.html</code> আপলোড করুন — আগের ফাইলের ব্যাকআপ রেখে।</li>
+      <li><code>img/</code> ফোল্ডারটা আগে থেকেই থাকলে ছবি আবার দিতে হবে না; নতুন হলে <code>logo.jpg</code> ও
+          <code>fastzone1-3.jpg</code> আপলোড করুন।</li>
+      <li>CHAP লগইন চালু থাকলে <code>md5.js</code>-ও ওই ফোল্ডারে থাকতে হবে (আগে থেকেই থাকে)।</li>
+      <li>একটা ক্লায়েন্ট ডিভাইস দিয়ে টেস্ট করুন — ভুল পাসওয়ার্ড দিয়ে দেখুন বাংলা এরর কার্ড আসছে কিনা।</li>
+    </ol>
+    <div class="danger">
+      <b>করবেন না:</b> <code>simulator/</code> ফোল্ডারের <code>login.html</code>, <code>sim.css</code>,
+      <code>sim.js</code> রাউটারে আপলোড করবেন না — ওগুলোতে ফেক লগইন লজিক আছে, রিয়েল হটস্পট ভেঙে যাবে।
+    </div>
+  </section>
+
+  <!-- 10 -->
+  <section>
+    <h2><span class="n">10</span> টেস্ট চেকলিস্ট</h2>
+    <p class="muted">ডেভেলপার হিসেবে এগুলো একবার চালিয়ে দেখলেই পুরোটা বোঝা হয়ে যাবে।</p>
+    <table>
+      <thead><tr><th style="width:6%">#</th><th style="width:46%">কী টেস্ট করবেন</th><th>প্রত্যাশিত ফলাফল</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><code>123456 / 123456</code></td><td>সবুজ “লগইন সফল হয়েছে” কার্ড</td></tr>
+        <tr><td>2</td><td><code>123456 / wrong</code></td><td>🔒 ইউজারনেম বা পাসওয়ার্ড ভুল</td></tr>
+        <tr><td>3</td><td>১৪টা এরর চিপ (১–১৪)</td><td>টেবিল (সেকশন ৫) অনুযায়ী হুবহু বাংলা+English</td></tr>
+        <tr><td>4</td><td>কাস্টম মেসেজ: <code>hello world</code></td><td>⚠️ Login failed (fallback)</td></tr>
+        <tr><td>5</td><td>🌙 ডার্ক মোড বাটন</td><td>এরর বক্সসহ পুরো পেজ ডার্কে ঠিক দেখায়</td></tr>
+        <tr><td>6</td><td>মোবাইল ভিউ (DevTools → 390px)</td><td>কার্ড ৩+৩, কোনো horizontal scroll নেই</td></tr>
+        <tr><td>7</td><td>কার্ডে হোভার</td><td>উঠে আসে + ম্যাচিং রঙের শ্যাডো</td></tr>
+        <tr><td>8</td><td>Console (F12)</td><td>কোনো error নেই</td></tr>
+        <tr><td>9</td><td>MAC/device এরর (যেমন <code>invalid MAC address</code>)</td><td>এরর কার্ডে কমলা <b>MAC Fresh</b> বাটন দেখা যায়, ট্যাপে torongo লিংক নতুন ট্যাবে খোলে</td></tr>
+        <tr><td>10</td><td>অন্য এরর (যেমন <code>traffic limit reached</code>)</td><td>MAC Fresh বাটন <b>দেখা যায় না</b></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 11 -->
+  <section>
+    <h2><span class="n">11</span> টেক নোট</h2>
+    <ul>
+      <li>কোনো লাইব্রেরি/ফ্রেমওয়ার্ক নেই — শুধু HTML + CSS + vanilla JS, তাই রাউটারের লোড কম।</li>
+      <li>MikroTik ট্যাগ: <code>$(error)</code>, <code>$(username)</code>, <code>$(link-login-only)</code>,
+          <code>$(mac)</code>, <code>$(ip)</code>, <code>$(if ...)</code> — রাউটারই এগুলো সার্ভ করার সময় বসায়।</li>
+      <li>সিমুলেটরে এই ট্যাগগুলো ফাঁকা করে দেওয়া হয়েছে, তাই সেটা রাউটারে অচল (ইচ্ছাকৃত)।</li>
+      <li>এরর ম্যাচিং ক্লায়েন্ট-সাইড, তাই রাউটারের ভাষা ইংরেজি হলেই সবচেয়ে ভালো কাজ করে।</li>
+      <li>ফাইল সাইজ: <code>login.html</code> ≈ 90 KB (v2 ফ্লো সহ), ছবি ≈ 2.8 MB (শুধু একবার লোড হয়)।</li>
+    </ul>
+  </section>
+
+  <!-- 12 -->
+  <section>
+    <h2><span class="n">12</span> v2 — রেজিস্টার / ভাউচার / সেলফ কেয়ার মোডাল ফ্লো</h2>
+    <p>
+      v1-এ এই তিনটি কার্ড বাইরের ওয়েবসাইটে যেত। <b>v2-তে কোনো hyperlink নেই</b> — সবই পেজের
+      ভেতরের মোডালে হয়।
+    </p>
+
+    <table>
+      <thead><tr><th style="width:26%">ফ্লো</th><th>ধাপ</th></tr></thead>
+      <tbody>
+        <tr><td><b>রেজিস্টার</b></td><td>মোবাইল নম্বর → OTP → পিন সেট (৪ ডিজিট ×২) → প্যাকেজ → পেমেন্ট → সফল</td></tr>
+        <tr><td><b>ভাউচার</b></td><td>মোবাইল নম্বর → OTP → পিন সেট → ভাউচার নম্বর → সফল</td></tr>
+        <tr><td><b>সেলফ কেয়ার</b></td><td>মোবাইল/ইউজারনেম + পিন → একাউন্ট কার্ড (প্যাকেজ, মেয়াদ, ডাটা, MAC)</td></tr>
+      </tbody>
+    </table>
+
+    <div class="note">
+      <b>পিন স্ক্রিনে যা লেখা থাকে:</b><br>
+      “পরবর্তীতে লগইন করার জন্য এই পিনটি সেট করুন এবং মনে রাখুন”<br>
+      “পিনটি গোপন রাখুন, কারো সাথে শেয়ার করবেন না”
+    </div>
+
+    <h3 style="font-size:13px;margin:14px 0 6px">ডেমো বনাম লাইভ</h3>
+    <p class="muted">
+      <code>login.html</code>-এর একদম শেষ <code>&lt;script&gt;</code>-এ আছে:
+    </p>
+    <pre><span class="k">var</span> RNET_DEMO = <span class="s">true</span>;        <span class="c">// false = আসল API</span>
+<span class="k">var</span> RNET_DEMO_OTP = <span class="s">"123456"</span>;</pre>
+    <p class="muted">
+      ডেমোতে OTP সবসময় <code>123456</code>, পেমেন্ট ১.২ সেকেন্ড পরে সফল, সেলফ কেয়ার লগইন
+      <code>123456</code> / <code>123456</code>। লাইভ করতে নিচের ৫টি ফাংশনে আসল endpoint বসিয়ে
+      <code>RNET_DEMO = false</code> করুন — ডেমো হিন্টগুলো নিজেই লুকিয়ে যাবে।
+    </p>
+    <pre><span class="k">RNET_API</span>.sendOtp(phone)                        <span class="c">// → { ok: true }</span>
+<span class="k">RNET_API</span>.verifyOtp(phone, code)                <span class="c">// → { ok: true }</span>
+<span class="k">RNET_API</span>.register({ phone, pin, pkg, method }) <span class="c">// → { ok: true }</span>
+<span class="k">RNET_API</span>.activateVoucher({ phone, pin, voucher })
+<span class="k">RNET_API</span>.selfCare({ user, pass })              <span class="c">// → { ok: true, account: {...} }</span></pre>
+
+    <div class="ok">
+      <b>নোট:</b> সত্যিকারের OTP পাঠাতে SMS গেটওয়ে / সার্ভার লাগবে — সেটাই একমাত্র বাকি কাজ।
+      UI, ভ্যালিডেশন, ধাপ, এরর মেসেজ সব রেডি।
+    </div>
+
+    <h3 style="font-size:13px;margin:14px 0 6px">কোড কোথায়</h3>
+    <table>
+      <thead><tr><th style="width:34%">জিনিস</th><th>নাম / আইডি</th></tr></thead>
+      <tbody>
+        <tr><td>ডেমো সুইচ</td><td><code>RNET_DEMO</code></td></tr>
+        <tr><td>API হুক</td><td><code>RNET_API</code></td></tr>
+        <tr><td>প্যাকেজ ডেটা</td><td><code>RNET_PACKAGES</code></td></tr>
+        <tr><td>ধাপ বদলানো</td><td><code>flowSetStep('regModal', 3)</code></td></tr>
+        <tr><td>OTP বক্স</td><td><code>#regOtpBoxes</code>, <code>#vouOtpBoxes</code></td></tr>
+        <tr><td>প্যাকেজ / পেমেন্ট</td><td><code>#regPkgList</code>, <code>#regPayGrid</code></td></tr>
+        <tr><td>সেলফ কেয়ার একাউন্ট</td><td><code>#scModal</code> (ধাপ ২)</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <footer>
+    <b>R-net Service</b> · Hotspot Login Page v2.0 · Built 2026-11-13<br>
+    সহায়তা: 01728261208 · এই ডকুমেন্টটা সিমুলেটরের সাথেই পাঠিয়ে দিন, ডেভেলপার নিজেই সব টেস্ট করে দেখতে পারবে।
+  </footer>
+
+</div>
+</body>
+</html>

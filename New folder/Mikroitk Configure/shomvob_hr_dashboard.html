@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shomvob HR - Dashboard</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            darkGreen: '#074836',
+                            activeGreen: '#0fa36d',
+                            green: '#00875a',
+                            amber: '#f59e0b',
+                            rose: '#e53e3e',
+                            lightBg: '#f2f5f7'
+                        }
+                    },
+                    boxShadow: {
+                        'soft-card': '0 4px 20px -2px rgba(15, 23, 42, 0.05)',
+                        'subtle-panel': '0 25px 60px -15px rgba(0, 0, 0, 0.12)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(135deg, #d8e5e0 0%, #e8f0ed 50%, #d4e3dc 100%);
+        }
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-3 sm:p-6 lg:p-8 flex items-center justify-center">
+
+    <!-- Main Dashboard Container mimicking the 3D-angled showcase tablet -->
+    <div class="w-full max-w-[1360px] bg-[#f8fafc] rounded-[32px] shadow-subtle-panel border border-white/60 overflow-hidden flex flex-col lg:flex-row min-h-[800px]">
+        
+        <!-- SIDEBAR -->
+        <aside class="w-full lg:w-60 bg-[#074836] text-white flex flex-col justify-between p-6 shrink-0">
+            <div>
+                <!-- Brand / Logo -->
+                <div class="flex items-center gap-3 mb-8 px-2">
+                    <!-- Shomvob Tri-Leaf / Person Logo Icon -->
+                    <div class="w-10 h-10 rounded-2xl bg-white flex items-center justify-center shadow-md shrink-0">
+                        <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none">
+                            <circle cx="16" cy="9" r="4.5" fill="#00875a"/>
+                            <path d="M7 23C7 18.5 11 16 16 16C21 16 25 18.5 25 23L23 25H9L7 23Z" fill="#a3e635"/>
+                            <path d="M12 25H20L19 28H13L12 25Z" fill="#00875a"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold tracking-tight text-white leading-none">
+                            Shomvob <span class="text-emerald-400 font-medium">HR</span>
+                        </h1>
+                    </div>
+                </div>
+
+                <!-- Navigation Menu -->
+                <nav class="space-y-1 text-sm font-semibold">
+                    <!-- Dashboard (Active) -->
+                    <a href="#" class="flex items-center gap-3.5 px-4 py-3 rounded-2xl bg-[#0fa36d] text-white transition-all shadow-sm">
+                        <i data-lucide="layout-grid" class="w-5 h-5 text-white"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <!-- Employees -->
+                    <a href="#" class="flex items-center gap-3.5 px-4 py-3 rounded-2xl text-slate-300 hover:text-white hover:bg-white/5 transition-all">
+                        <i data-lucide="users" class="w-5 h-5 text-slate-300"></i>
+                        <span>Employees</span>
+                    </a>
+                    <!-- Attendance -->
+                    <a href="#" class="flex items-center gap-3.5 px-4 py-3 rounded-2xl text-slate-300 hover:text-white hover:bg-white/5 transition-all">
+                        <i data-lucide="calendar-check" class="w-5 h-5 text-slate-300"></i>
+                        <span>Attendance</span>
+                    </a>
+                    <!-- Leave -->
+                    <a href="#" class="flex items-center gap-3.5 px-4 py-3 rounded-2xl text-slate-300 hover:text-white hover:bg-white/5 transition-all">
+                        <i data-lucide="git-fork" class="w-5 h-5 text-slate-300 rotate-180"></i>
+                        <span>Leave</span>
+                    </a>
+                    <!-- Payroll -->
+                    <a href="#" class="flex items-center gap-3.5 px-4 py-3 rounded-2xl text-slate-300 hover:text-white hover:bg-white/5 transition-all">
+                        <i data-lucide="dollar-sign" class="w-5 h-5 text-slate-300"></i>
+                        <span>Payroll</span>
+                    </a>
+                    <!-- Roster / Report -->
+                    <a href="#" class="flex items-center gap-3.5 px-4 py-3 rounded-2xl text-slate-300 hover:text-white hover:bg-white/5 transition-all">
+                        <i data-lucide="bar-chart-2" class="w-5 h-5 text-slate-300"></i>
+                        <span>Roster</span>
+                    </a>
+                    <!-- Settings -->
+                    <a href="#" class="flex items-center gap-3.5 px-4 py-3 rounded-2xl text-slate-300 hover:text-white hover:bg-white/5 transition-all">
+                        <i data-lucide="settings" class="w-5 h-5 text-slate-300"></i>
+                        <span>Settings</span>
+                    </a>
+                </nav>
+            </div>
+
+            <!-- Bottom Indicator -->
+            <div class="pt-6 border-t border-emerald-900/50 flex items-center justify-between text-xs text-emerald-300/80 px-2">
+                <span>HR Cloud v1.0</span>
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Active
+                </span>
+            </div>
+        </aside>
+
+        <!-- MAIN DASHBOARD CONTENT -->
+        <main class="flex-1 bg-[#f4f7f6] p-5 sm:p-7 lg:p-9 flex flex-col justify-between overflow-y-auto">
+            <div>
+                <!-- Top Header -->
+                <header class="flex items-center justify-between mb-6">
+                    <div>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-slate-800 tracking-tight">Dashboard</h2>
+                    </div>
+
+                    <!-- Notification Bell Icon (clean, no heavy wrapper) -->
+                    <div class="flex items-center">
+                        <button class="relative p-2 text-slate-700 hover:text-slate-900 focus:outline-none transition-colors" title="Notifications">
+                            <i data-lucide="bell" class="w-6 h-6"></i>
+                            <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full"></span>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- 4 Top Cards (PURE ICONS WITHOUT ANY BACKGROUND BOXES/CIRCLES) -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-5 mb-6">
+                    
+                    <!-- Card 1: Total Employees -->
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-soft-card border border-slate-100/80 flex items-center gap-4">
+                        <!-- Pure Group Icon with green color & NO background -->
+                        <div class="shrink-0 flex items-center justify-center">
+                            <i data-lucide="users" class="w-8 h-8 text-[#00875a] stroke-[2.2]"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500 tracking-tight whitespace-nowrap">Total Employees</p>
+                            <h3 class="text-2xl sm:text-3xl font-bold text-slate-800 tracking-tight mt-0.5">256</h3>
+                        </div>
+                    </div>
+
+                    <!-- Card 2: Present Today -->
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-soft-card border border-slate-100/80 flex items-center gap-4">
+                        <!-- Pure Single User Icon with green color & NO background -->
+                        <div class="shrink-0 flex items-center justify-center">
+                            <i data-lucide="user" class="w-8 h-8 text-[#00875a] stroke-[2.2]"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500 tracking-tight whitespace-nowrap">Present Today</p>
+                            <h3 class="text-2xl sm:text-3xl font-bold text-slate-800 tracking-tight mt-0.5">188</h3>
+                        </div>
+                    </div>
+
+                    <!-- Card 3: On Leave -->
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-soft-card border border-slate-100/80 flex items-center gap-4">
+                        <!-- Pure Single User Icon with amber color & NO background -->
+                        <div class="shrink-0 flex items-center justify-center">
+                            <i data-lucide="user" class="w-8 h-8 text-[#f59e0b] stroke-[2.2]"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500 tracking-tight whitespace-nowrap">On Leave</p>
+                            <h3 class="text-2xl sm:text-3xl font-bold text-slate-800 tracking-tight mt-0.5">28</h3>
+                        </div>
+                    </div>
+
+                    <!-- Card 4: Absent -->
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-soft-card border border-slate-100/80 flex items-center gap-4">
+                        <!-- Pure Single User Icon with red color & NO background -->
+                        <div class="shrink-0 flex items-center justify-center">
+                            <i data-lucide="user" class="w-8 h-8 text-[#e53e3e] stroke-[2.2]"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500 tracking-tight whitespace-nowrap">Absent</p>
+                            <h3 class="text-2xl sm:text-3xl font-bold text-slate-800 tracking-tight mt-0.5">40</h3>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- MIDDLE SECTION: Donut Charts (Attendance Overview & Leave Overview) -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 mb-6">
+                    
+                    <!-- Attendance Overview -->
+                    <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-soft-card border border-slate-100/80">
+                        <h4 class="text-base font-bold text-slate-800 mb-4 sm:mb-6">Attendance Overview</h4>
+                        <div class="flex flex-col sm:flex-row items-center justify-around gap-6">
+                            <!-- Donut Canvas with Center Text -->
+                            <div class="relative w-44 h-44 shrink-0 flex items-center justify-center">
+                                <canvas id="attendanceChart"></canvas>
+                                <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
+                                    <span class="text-2xl font-bold text-slate-800 leading-none">188</span>
+                                    <span class="text-xs text-slate-400 font-medium mt-1">Present</span>
+                                </div>
+                            </div>
+                            <!-- Legend List -->
+                            <div class="space-y-3.5 w-full sm:w-48 text-sm">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-2.5">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-[#00875a]"></span>
+                                        <span class="text-slate-600 font-medium text-xs sm:text-sm">Present</span>
+                                    </div>
+                                    <span class="font-bold text-slate-800 text-xs sm:text-sm">188</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-2.5">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-[#e53e3e]"></span>
+                                        <span class="text-slate-600 font-medium text-xs sm:text-sm">Absent</span>
+                                    </div>
+                                    <span class="font-bold text-slate-800 text-xs sm:text-sm">40</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-2.5">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span>
+                                        <span class="text-slate-600 font-medium text-xs sm:text-sm">On Leave</span>
+                                    </div>
+                                    <span class="font-bold text-slate-800 text-xs sm:text-sm">28</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Leave Overview -->
+                    <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-soft-card border border-slate-100/80">
+                        <h4 class="text-base font-bold text-slate-800 mb-4 sm:mb-6">Leave Overview</h4>
+                        <div class="flex flex-col sm:flex-row items-center justify-around gap-6">
+                            <!-- Donut Canvas with Center Text -->
+                            <div class="relative w-44 h-44 shrink-0 flex items-center justify-center">
+                                <canvas id="leaveChart"></canvas>
+                                <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
+                                    <span class="text-2xl font-bold text-slate-800 leading-none">28</span>
+                                    <span class="text-xs text-slate-400 font-medium mt-1">Total</span>
+                                </div>
+                            </div>
+                            <!-- Legend List -->
+                            <div class="space-y-3.5 w-full sm:w-48 text-sm">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-2.5">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-[#00875a]"></span>
+                                        <span class="text-slate-600 font-medium text-xs sm:text-sm">Approved</span>
+                                    </div>
+                                    <span class="font-bold text-slate-800 text-xs sm:text-sm">18</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-2.5">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span>
+                                        <span class="text-slate-600 font-medium text-xs sm:text-sm">Pending</span>
+                                    </div>
+                                    <span class="font-bold text-slate-800 text-xs sm:text-sm">7</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-2.5">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-[#e53e3e]"></span>
+                                        <span class="text-slate-600 font-medium text-xs sm:text-sm">Rejected</span>
+                                    </div>
+                                    <span class="font-bold text-slate-800 text-xs sm:text-sm">3</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- BOTTOM SECTION: Check-ins & Monthly Payroll Summary -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+                    
+                    <!-- Recent Check-ins -->
+                    <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-soft-card border border-slate-100/80">
+                        <h4 class="text-base font-bold text-slate-800 mb-5">Recent Check-ins</h4>
+                        <div class="space-y-4">
+                            
+                            <!-- Person 1: Tanvir Ahmed -->
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <img class="w-10 h-10 rounded-full object-cover" 
+                                         src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=faces" 
+                                         alt="Tanvir Ahmed"
+                                         onerror="this.src='https://placehold.co/100x100/e2e8f0/475569?text=TA'">
+                                    <div>
+                                        <p class="text-sm font-semibold text-slate-800">Tanvir Ahmed</p>
+                                        <p class="text-xs text-slate-400">9:02 AM</p>
+                                    </div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-50 text-[#00875a] border border-emerald-200/80">
+                                    Present
+                                </span>
+                            </div>
+
+                            <!-- Person 2: Nusrat Jahan -->
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <img class="w-10 h-10 rounded-full object-cover" 
+                                         src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&h=100&fit=crop&crop=faces" 
+                                         alt="Nusrat Jahan"
+                                         onerror="this.src='https://placehold.co/100x100/e2e8f0/475569?text=NJ'">
+                                    <div>
+                                        <p class="text-sm font-semibold text-slate-800">Nusrat Jahan</p>
+                                        <p class="text-xs text-slate-400">9:15 AM</p>
+                                    </div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-50 text-[#00875a] border border-emerald-200/80">
+                                    Present
+                                </span>
+                            </div>
+
+                            <!-- Person 3: Rifat Hasan -->
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <img class="w-10 h-10 rounded-full object-cover" 
+                                         src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=faces" 
+                                         alt="Rifat Hasan"
+                                         onerror="this.src='https://placehold.co/100x100/e2e8f0/475569?text=RH'">
+                                    <div>
+                                        <p class="text-sm font-semibold text-slate-800">Rifat Hasan</p>
+                                        <p class="text-xs text-slate-400">9:21 AM</p>
+                                    </div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-50 text-[#00875a] border border-emerald-200/80">
+                                    Present
+                                </span>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- Monthly Payroll Summary -->
+                    <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-soft-card border border-slate-100/80 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="text-base font-bold text-slate-800">Monthly Payroll Summary</h4>
+                                <a href="#" class="text-xs font-semibold text-[#00875a] hover:underline">View Details</a>
+                            </div>
+
+                            <p class="text-xs text-slate-400 font-medium">Total Payroll</p>
+                            <h3 class="text-2xl font-extrabold text-slate-800 mb-3 tracking-tight">2,45,80,000</h3>
+
+                            <!-- Due & Paid Legend -->
+                            <div class="flex items-center gap-6 text-xs mb-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-sm bg-[#00875a]"></span>
+                                    <span class="text-slate-600 font-medium">Due</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-sm bg-[#f59e0b]"></span>
+                                    <span class="text-slate-600 font-medium">Paid</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bar Chart -->
+                        <div class="h-28 w-full mt-2">
+                            <canvas id="payrollBarChart"></canvas>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Render Lucide SVG Icons
+        lucide.createIcons();
+
+        // 1. Attendance Overview Donut Chart
+        const attendanceCtx = document.getElementById('attendanceChart').getContext('2d');
+        new Chart(attendanceCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Present', 'Absent', 'On Leave'],
+                datasets: [{
+                    data: [188, 40, 28],
+                    backgroundColor: [
+                        '#00875a', // Green
+                        '#e53e3e', // Red
+                        '#cbd5e1'  // Light grey
+                    ],
+                    borderWidth: 0,
+                    hoverOffset: 3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '76%',
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        enabled: true,
+                        callbacks: {
+                            label: function(ctx) {
+                                return ` ${ctx.label}: ${ctx.raw}`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 2. Leave Overview Donut Chart
+        const leaveCtx = document.getElementById('leaveChart').getContext('2d');
+        new Chart(leaveCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Approved', 'Pending', 'Rejected'],
+                datasets: [{
+                    data: [18, 7, 3],
+                    backgroundColor: [
+                        '#00875a', // Green
+                        '#f59e0b', // Amber
+                        '#e53e3e'  // Red
+                    ],
+                    borderWidth: 0,
+                    hoverOffset: 3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '76%',
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        enabled: true,
+                        callbacks: {
+                            label: function(ctx) {
+                                return ` ${ctx.label}: ${ctx.raw}`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 3. Monthly Payroll Summary Bar Chart
+        const payrollCtx = document.getElementById('payrollBarChart').getContext('2d');
+        new Chart(payrollCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Jan', 'Feb', 'Apr', 'May'],
+                datasets: [
+                    {
+                        label: 'Paid',
+                        data: [25, 18, 32, 45],
+                        backgroundColor: '#f59e0b', // Amber
+                        borderRadius: 3,
+                        barThickness: 9,
+                    },
+                    {
+                        label: 'Due',
+                        data: [65, 45, 80, 95],
+                        backgroundColor: '#00875a', // Deep Green
+                        borderRadius: 3,
+                        barThickness: 9,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#0f172a',
+                        padding: 8,
+                        titleFont: { size: 11 },
+                        bodyFont: { size: 11 }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        border: { display: false },
+                        ticks: {
+                            font: { size: 11, family: 'Plus Jakarta Sans' },
+                            color: '#94a3b8'
+                        }
+                    },
+                    y: {
+                        display: false,
+                        grid: { display: false },
+                        border: { display: false }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

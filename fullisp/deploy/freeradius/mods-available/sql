@@ -1,0 +1,71 @@
+# FreeRADIUS 3.x `sql` module, reading the app's own database.
+#
+# Install:
+#   cp mods-available/sql /etc/freeradius/3.0/mods-available/sql
+#   ln -s ../mods-available/sql /etc/freeradius/3.0/mods-enabled/sql
+#   freeradius -CX      # always check before restarting
+#   systemctl restart freeradius
+#
+# The table and column names are the FreeRADIUS stock schema, which is what
+# app/Services/RadiusSyncService.php writes to. Nothing needs remapping.
+#
+# Two names are worth spelling out because getting them wrong fails silently in
+# a way that looks like a password problem:
+#
+#   * The database is `radius_db`, NOT `database`. An unrecognised key is
+#     ignored, the driver falls back to its default of "radius", and every
+#     query then fails against the wrong schema.
+#
+#   * The driver is `rlm_sql_mysql`. The Debian package ships the section as
+#     `dialect = "sqlite"` with `driver = "rlm_sql_null"`, which only logs the
+#     queries it would have run.
+#
+# The per-dialect queries themselves are NOT set here on purpose. They come
+# from mods-config/sql/main/mysql/queries.conf, which is the stock FreeRADIUS 3
+# SQL. That matters because the stock queries insert the upstream accounting
+# column names (acctstarttime, acctuniqueid, ...) rather than the
+# MikroTik-flavoured ones an older schema used; the app's migrations now match
+# the upstream layout so these queries can be used unmodified.
+
+sql {
+    dialect = "mysql"
+    driver = "rlm_sql_mysql"
+
+    # The Windows host, as seen from WSL. Set this to the gateway address
+    # rather than localhost: the MariaDB server runs on Windows, so from
+    # inside the VM it is only reachable at the host's address on the
+    # virtual network.
+    server = "172.31.48.1"
+    port = 3306
+
+    # The app owns this database; see database-grants.sql for the account.
+    # It is SELECT-only except for the accounting tables.
+    login = "radius"
+    password = "change-me-db-password"
+    radius_db = "fullisp_platform"
+
+    # This connection never crosses a network boundary, so the stock TLS
+    # stanza is commented out rather than pointed at certificates that are
+    # not installed.
+
+    # Reads
+    radcheck_table = "radcheck"
+    radreply_table = "radreply"
+    radgroupcheck_table = "radgroupcheck"
+    radgroupreply_table = "radgroupreply"
+    radusergroup_table = "radusergroup"
+
+    # Writes
+    radacct_table = "radacct"
+    radpostauth_table = "radpostauth"
+
+    # Sessions are looked up with the username as sent by the router. Using
+    # SQL-User-Name instead would strip any realm before the lookup.
+    sql_user_name = "%{User-Name}"
+
+    # Logging a rejected login is the whole point of radpostauth, and the
+    # stored User-Password is a one-way crypt hash in production.
+    post-auth {
+        query = "INSERT INTO radpostauth (username, pass, reply, authdate) VALUES ('%{SQL-User-Name}', '%{%{User-Password}:-%{Chap-Password}}', '%{reply:Packet-Type}', '%S.%M')"
+    }
+}

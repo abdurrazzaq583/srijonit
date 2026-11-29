@@ -1,0 +1,3077 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>R-net Service</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #0052FF;
+  --primary-hover: #0052FF;
+  --secondary: #3b82f6;
+  --bg-color: #f8fafc;
+  --card-bg: #ffffff;
+  --header-bg: #ffffff;
+  --text-dark: #0f172a;
+  --text-muted: #64748b;
+  --border-color: #e2e8f0;
+  --input-bg: #ffffff;
+  --tag-bg: #f1f5f9;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --service-border: #10b981;
+  --service-icon-bg: rgba(16, 185, 129, 0.1);
+  --service-icon-color: #059669;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Hind Siliguri', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg-color);
+  color: var(--text-dark);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  -webkit-font-smoothing: antialiased;
+}
+.portal-container {
+  width: 100%;
+  max-width: 440px;
+  background: var(--card-bg);
+  min-height: 100vh;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.06);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header Branding Bar */
+.brand-header {
+  padding: 12px 14px;
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+.brand-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.brand-logo {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+  background: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: bold;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
+.brand-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.brand-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-dark);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.brand-tagline {
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.brand-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.mode-toggle-btn {
+  background: var(--tag-bg);
+  border: 1px solid var(--border-color);
+  color: var(--text-dark);
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.2s ease;
+}
+.mode-toggle-btn:hover { background: var(--border-color); }
+.helpline-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: rgba(37, 99, 235, 0.08);
+  border: 1px solid var(--border-color);
+  color: var(--primary);
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Notice Ticker Ribbon */
+.notice-ribbon {
+  background: #fef2f2;
+  border-top: 1px solid #fee2e2;
+  border-bottom: 1px solid #fee2e2;
+  color: #dc2626;
+  padding: 6px 12px;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+}
+.notice-badge {
+  font-weight: 800;
+  font-size: 10px;
+  background: #dc2626;
+  color: #fff;
+  padding: 1px 6px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.notice-marquee {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.notice-marquee marquee {
+  display: block;
+  width: 100%;
+}
+
+/* Banner Headline Strip */
+.headline-strip {
+  background: var(--primary);
+  color: #ffffff;
+  padding: 6px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Banner Slider */
+.slider-container {
+  width: 100%;
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #0f172a;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border-color);
+}
+.slide-item {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  background-size: cover;
+  background-position: center;
+}
+.slide-item.active { opacity: 1; }
+.slider-dots {
+  position: absolute;
+  bottom: 8px;
+  right: 10px;
+  display: flex;
+  gap: 4px;
+  z-index: 10;
+  background: rgba(15, 23, 42, 0.6);
+  padding: 2px 6px;
+  border-radius: 12px;
+  backdrop-filter: blur(4px);
+}
+.dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.4);
+  cursor: pointer;
+  transition: all 0.3s;
+}
+.dot.active {
+  width: 14px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+/* Tutorial Video Bar */
+.tutorial-video-bar {
+  margin: 10px 14px 0 14px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #e11d48;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-decoration: none;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+  transition: transform 0.2s;
+}
+.tutorial-video-bar:hover {
+  transform: translateY(-1px);
+}
+.video-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.video-badge {
+  font-size: 8.5px;
+  background: rgba(225, 29, 72, 0.15);
+  color: #be123c;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+/* Alternative Services Section */
+.services-section {
+  padding: 12px 14px 4px 14px;
+}
+.section-label {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.section-label::before,
+.section-label::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+}
+.section-label::before {
+  background: linear-gradient(90deg, transparent, var(--border-color));
+}
+.section-label::after {
+  background: linear-gradient(90deg, var(--border-color), transparent);
+}
+.services-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* Per-card accent colours */
+.svc-register { --svc: #10b981; --svc-soft: rgba(16, 185, 129, 0.12); --svc-line: rgba(16, 185, 129, 0.45); --svc-shadow: rgba(16, 185, 129, 0.40); }
+.svc-selfcare { --svc: #8b5cf6; --svc-soft: rgba(139, 92, 246, 0.12); --svc-line: rgba(139, 92, 246, 0.45); --svc-shadow: rgba(139, 92, 246, 0.40); }
+.svc-login    { --svc: #2563eb; --svc-soft: rgba(37, 99, 235, 0.12);  --svc-line: rgba(37, 99, 235, 0.45);  --svc-shadow: rgba(37, 99, 235, 0.40); }
+.svc-voucher  { --svc: #f59e0b; --svc-soft: rgba(245, 158, 11, 0.14); --svc-line: rgba(245, 158, 11, 0.50); --svc-shadow: rgba(245, 158, 11, 0.40); }
+.svc-help     { --svc: #f43f5e; --svc-soft: rgba(244, 63, 94, 0.12);  --svc-line: rgba(244, 63, 94, 0.45);  --svc-shadow: rgba(244, 63, 94, 0.40); }
+.svc-forgot   { --svc: #0891b2; --svc-soft: rgba(8, 145, 178, 0.12);  --svc-line: rgba(8, 145, 178, 0.45);  --svc-shadow: rgba(8, 145, 178, 0.40); }
+
+.service-btn {
+  flex: 0 0 calc((100% - 16px) / 3);
+  max-width: calc((100% - 16px) / 3);
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #ffffff 0%, #f9fbff 100%);
+  border: 1px solid var(--svc-line, var(--service-border));
+  border-radius: 12px;
+  padding: 16px 6px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  font-family: inherit;
+  text-decoration: none;
+  color: var(--text-dark);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 14px -12px rgba(15, 23, 42, 0.35);
+}
+.service-btn::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(90deg, transparent, var(--svc, var(--service-border)), transparent);
+  opacity: 0.85;
+}
+.service-btn:hover {
+  transform: translateY(-3px);
+  border-color: var(--svc, var(--service-border));
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05), 0 12px 22px -14px var(--svc-shadow, rgba(16, 185, 129, 0.45));
+}
+.service-btn:active {
+  transform: translateY(-1px) scale(0.985);
+}
+.service-icon-wrap {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: var(--svc-soft, var(--service-icon-bg));
+  color: var(--svc, var(--service-icon-color));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  line-height: 1;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+  transition: transform 0.22s ease;
+}
+.service-btn:hover .service-icon-wrap {
+  transform: scale(1.1) rotate(-4deg);
+}
+.service-title {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  letter-spacing: 0.01em;
+}
+.service-subtitle {
+  font-size: 8.5px;
+  line-height: 1.2;
+  color: var(--text-muted);
+  text-align: center;
+}
+body.dark-mode .service-btn {
+  background: linear-gradient(180deg, #182135 0%, #151c2c 100%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 18px -14px rgba(0, 0, 0, 0.9);
+}
+body.dark-mode .service-icon-wrap {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* Packages Showcase Section (Cards Grid like Online Portal) */
+.packages-section {
+  padding: 10px 14px 16px 14px;
+  flex: 1;
+}
+.packages-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.packages-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-dark);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.packages-count {
+  font-size: 10px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.packages-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.pkg-card {
+  padding: 12px 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--card-bg);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  position: relative;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.pkg-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(0,0,0,0.05);
+}
+.pkg-card.popular {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+.popular-tag {
+  position: absolute;
+  top: -8px;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 7.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 10px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+.pkg-top {
+  margin-bottom: 2px;
+  width: 100%;
+}
+.pkg-duration {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-dark);
+  display: block;
+}
+.pkg-name {
+  font-size: 8.5px;
+  color: var(--text-muted);
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+.pkg-price-wrap {
+  margin: 6px 0;
+}
+.pkg-price {
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--text-dark);
+}
+.pkg-buy-btn {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: none;
+  display: block;
+  text-align: center;
+  transition: opacity 0.2s;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.pkg-buy-btn:hover {
+  opacity: 0.9;
+}
+
+/* Promo Banner 1 & 2 */
+.promo-banner-1 {
+  width: 100%;
+  overflow: hidden;
+  margin: 10px 0 0 0;
+  border-top: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border-color);
+  line-height: 0;
+}
+.promo-banner-1 img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.promo-banner-2 {
+  width: 100%;
+  overflow: hidden;
+  margin: 10px 0 0 0;
+  display: flex;
+  flex-direction: column;
+}
+.promo-banner-2 img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-top: 1px solid var(--border-color);
+}
+.promo-2-strip {
+  background: var(--primary);
+  color: #ffffff;
+  padding: 10px 14px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+.promo-2-sub {
+  font-size: 8.5px;
+  opacity: 0.9;
+  font-weight: 400;
+  margin-top: 2px;
+}
+
+/* Device Info Card */
+.device-info-card {
+  margin: 10px 14px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--card-bg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+}
+.device-status-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10b981;
+}
+.speed-pill {
+  font-size: 8px;
+  font-weight: 800;
+  background: rgba(37, 99, 235, 0.1);
+  color: var(--primary);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+.device-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.device-chip {
+  font-size: 9px;
+  font-family: monospace;
+  color: var(--text-muted);
+  background: var(--tag-bg);
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border-color);
+}
+.speed-gauge-box {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background: rgba(37, 99, 235, 0.08);
+  border: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: var(--primary);
+}
+.gauge-sub {
+  font-size: 6px;
+  font-weight: 800;
+  margin-top: 1px;
+}
+
+/* Why Choose Us Section */
+.why-us-section {
+  margin: 4px 14px 12px 14px;
+}
+.why-us-header {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-dark);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.why-us-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.why-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 8px 4px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+}
+.why-icon {
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+.why-title {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+.why-sub {
+  font-size: 7.5px;
+  color: var(--text-muted);
+}
+
+/* Helpline Card */
+.helpline-card {
+  margin: 0 14px 14px 14px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--card-bg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+}
+.helpline-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.helpline-icon {
+  font-size: 16px;
+  color: var(--primary);
+}
+.helpline-sub {
+  font-size: 8px;
+  color: var(--text-muted);
+  display: block;
+}
+.helpline-num {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-dark);
+}
+.call-now-btn {
+  background: var(--primary);
+  color: #ffffff;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 9.5px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+/* Modal Overlay & Card */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.25s ease;
+  padding: 16px;
+  backdrop-filter: blur(5px);
+}
+.modal-overlay.active {
+  opacity: 1;
+  visibility: visible;
+}
+.modal-card {
+  background: var(--card-bg);
+  width: 100%;
+  max-width: 320px;
+  max-height: 92vh;
+  overflow-y: auto;
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+  position: relative;
+  border: 1px solid var(--border-color);
+  color: var(--text-dark);
+  animation: modalPop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes modalPop {
+  0% { transform: scale(0.92); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  background: var(--tag-bg);
+  border: 1px solid var(--border-color);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  transition: all 0.2s;
+}
+.modal-close:hover {
+  background: var(--border-color);
+  color: var(--text-dark);
+}
+.modal-header {
+  text-align: center;
+  margin-bottom: 14px;
+  padding-right: 16px;
+}
+.modal-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text-dark);
+}
+.modal-subtitle {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.error-box {
+  background: linear-gradient(180deg, #fff6f6 0%, #ffffff 100%);
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  padding: 10px 11px;
+  margin-bottom: 12px;
+  text-align: left;
+  animation: errShake 0.45s ease;
+}
+@keyframes errShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-3px); }
+  40% { transform: translateX(3px); }
+  60% { transform: translateX(-2px); }
+  80% { transform: translateX(2px); }
+}
+.err-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.err-emoji {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: rgba(220, 38, 38, 0.10);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  line-height: 1;
+}
+.err-texts {
+  flex: 1;
+  min-width: 0;
+}
+.err-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #b91c1c;
+  line-height: 1.35;
+}
+.err-en {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #dc2626;
+  opacity: 0.8;
+  margin-top: 1px;
+  line-height: 1.3;
+}
+.err-hint {
+  font-size: 9.5px;
+  color: #7f1d1d;
+  line-height: 1.5;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed #fecaca;
+}
+.err-code {
+  margin-top: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 8px;
+  color: #b91c1c;
+  opacity: 0.6;
+  word-break: break-word;
+}
+
+/* MAC Fresh action (shown only for MAC / device-limit errors) */
+.mac-fresh {
+  margin-top: 9px;
+}
+.mac-fresh-info {
+  font-size: 9.5px;
+  line-height: 1.55;
+  color: #7f1d1d;
+  margin-bottom: 7px;
+}
+.mac-fresh-info b { color: #b91c1c; }
+.mac-fresh-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 3px 8px rgba(217, 119, 6, 0.35);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.mac-fresh-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(217, 119, 6, 0.45);
+}
+.mac-fresh-btn:active {
+  transform: translateY(0) scale(0.99);
+}
+body.dark-mode .mac-fresh-info { color: #fecaca; }
+body.dark-mode .mac-fresh-info b { color: #fca5a5; }
+body.dark-mode .error-box {
+  background: linear-gradient(180deg, rgba(127, 29, 29, 0.25) 0%, rgba(21, 28, 44, 0.92) 100%);
+  border-color: rgba(248, 113, 113, 0.35);
+}
+body.dark-mode .err-emoji { background: rgba(248, 113, 113, 0.16); }
+body.dark-mode .err-title { color: #fca5a5; }
+body.dark-mode .err-en { color: #f87171; }
+body.dark-mode .err-hint { color: #fecaca; border-top-color: rgba(248, 113, 113, 0.3); }
+body.dark-mode .err-code { color: #fca5a5; }
+.form-group {
+  margin-bottom: 10px;
+}
+.form-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-dark);
+}
+.form-input {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--input-bg);
+  color: var(--text-dark);
+  font-size: 11.5px;
+  outline: none;
+  transition: border-color 0.2s;
+  font-family: inherit;
+}
+.form-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+}
+.modal-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+.modal-login-btn {
+  flex: 1;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+  transition: opacity 0.2s;
+}
+.modal-login-btn:hover {
+  opacity: 0.95;
+}
+.modal-cancel-btn {
+  padding: 9px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--tag-bg);
+  color: var(--text-dark);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.modal-cancel-btn:hover {
+  background: var(--border-color);
+}
+.modal-footer {
+  text-align: center;
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+}
+
+/* Footer Strip */
+.footer-strip {
+  background: var(--header-bg);
+  border-top: 1px solid var(--border-color);
+  padding: 12px 14px;
+  text-align: center;
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: auto;
+}
+.footer-contact {
+  margin-bottom: 4px;
+}
+.footer-contact a {
+  color: var(--primary);
+  text-decoration: none;
+  font-weight: 700;
+}
+
+/* Dark Mode Overrides */
+body.dark-mode {
+  --bg-color: #0b0f19;
+  --card-bg: #151c2c;
+  --header-bg: #1e293b;
+  --text-dark: #f8fafc;
+  --text-muted: #94a3b8;
+  --border-color: #243048;
+  --input-bg: #0b0f19;
+  --tag-bg: #1e293b;
+}
+.theme-icon-dark { display: none; }
+body.dark-mode .theme-icon-light { display: none; }
+body.dark-mode .theme-icon-dark { display: inline-block; }
+
+/* ============================================================
+   v2 — REGISTER / VOUCHER / SELF-CARE FLOW MODALS
+   ============================================================ */
+.modal-card.flow {
+  max-width: 340px;
+  padding: 16px;
+  --flow: #2563eb;
+  --flow-soft: rgba(37, 99, 235, 0.12);
+}
+.modal-card.flow-reg  { --flow: #10b981; --flow-soft: rgba(16, 185, 129, 0.12); }
+.modal-card.flow-vou  { --flow: #f59e0b; --flow-soft: rgba(245, 158, 11, 0.14); }
+.modal-card.flow-self { --flow: #8b5cf6; --flow-soft: rgba(139, 92, 246, 0.12); }
+.modal-card.flow-fp   { --flow: #0891b2; --flow-soft: rgba(8, 145, 178, 0.12); }
+
+/* progress bar */
+.flow-steps { display: flex; gap: 4px; margin: 0 0 13px; }
+.flow-steps i {
+  flex: 1;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--border-color);
+  transition: background 0.25s ease, opacity 0.25s ease;
+}
+.flow-steps i.done { background: var(--flow); }
+.flow-steps i.now  { background: var(--flow); opacity: 0.45; }
+
+/* head */
+.flow-head { display: flex; align-items: flex-start; gap: 9px; margin-bottom: 12px; padding-right: 24px; }
+.flow-ico {
+  width: 34px; height: 34px; flex-shrink: 0;
+  border-radius: 10px;
+  background: var(--flow-soft);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; line-height: 1;
+}
+.flow-title { font-size: 13px; font-weight: 800; line-height: 1.3; color: var(--text-dark); }
+.flow-desc { font-size: 9.8px; color: var(--text-muted); line-height: 1.55; margin-top: 2px; }
+
+/* steps */
+.flow-step { display: none; }
+.flow-step.on { display: block; animation: flowIn 0.22s ease; }
+@keyframes flowIn {
+  from { opacity: 0; transform: translateX(7px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* actions */
+.flow-actions { display: flex; gap: 8px; margin-top: 14px; }
+.flow-next {
+  flex: 1;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 8px;
+  background: var(--flow);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 12px var(--flow-soft);
+  transition: opacity 0.2s, transform 0.15s;
+}
+.flow-next:hover { opacity: 0.94; }
+.flow-next:active { transform: scale(0.99); }
+.flow-next:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+.flow-back {
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--tag-bg);
+  color: var(--text-dark);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.flow-back:hover { background: var(--border-color); }
+.flow-back[hidden] { display: none; }
+
+/* inline error */
+.flow-err {
+  display: none;
+  margin-top: 9px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: rgba(220, 38, 38, 0.08);
+  border: 1px solid rgba(220, 38, 38, 0.28);
+  color: #b91c1c;
+  font-size: 9.8px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.flow-err.on { display: block; animation: errShake 0.4s ease; }
+body.dark-mode .flow-err {
+  color: #fca5a5;
+  background: rgba(248, 113, 113, 0.10);
+  border-color: rgba(248, 113, 113, 0.30);
+}
+
+/* hint / note */
+.flow-hint {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin-top: 10px;
+  padding: 8px 9px;
+  border-radius: 8px;
+  background: var(--flow-soft);
+  border: 1px dashed var(--flow);
+  font-size: 9.3px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+.flow-hint b { color: var(--text-dark); }
+.flow-hint .hi { flex-shrink: 0; }
+
+/* phone input */
+.phone-wrap {
+  display: flex;
+  align-items: stretch;
+  border: 1.5px solid var(--border-color);
+  border-radius: 9px;
+  background: var(--input-bg);
+  overflow: hidden;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.phone-wrap:focus-within { border-color: var(--flow); box-shadow: 0 0 0 3px var(--flow-soft); }
+.phone-pre {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  background: var(--tag-bg);
+  border-right: 1px solid var(--border-color);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.phone-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  padding: 11px 10px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--text-dark);
+}
+.phone-input::placeholder { letter-spacing: 0.05em; font-weight: 500; }
+
+/* OTP boxes */
+.otp-row { display: flex; gap: 6px; }
+.otp-box {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  text-align: center;
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text-dark);
+  background: var(--input-bg);
+  border: 1.5px solid var(--border-color);
+  border-radius: 9px;
+  outline: none;
+  transition: border-color 0.18s, box-shadow 0.18s;
+}
+.otp-box:focus { border-color: var(--flow); box-shadow: 0 0 0 3px var(--flow-soft); }
+.otp-box.filled { border-color: var(--flow); }
+.otp-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 9px;
+}
+.otp-sent { font-size: 9.3px; color: var(--text-muted); }
+.otp-sent b { color: var(--text-dark); }
+.otp-resend {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-family: inherit;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--flow);
+  cursor: pointer;
+}
+.otp-resend:disabled { color: var(--text-muted); cursor: not-allowed; }
+
+/* PIN */
+.pin-field { position: relative; margin-bottom: 8px; }
+.pin-input {
+  width: 100%;
+  padding: 11px 40px 11px 12px;
+  border: 1.5px solid var(--border-color);
+  border-radius: 9px;
+  background: var(--input-bg);
+  color: var(--text-dark);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.42em;
+  text-align: center;
+  outline: none;
+  transition: border-color 0.18s, box-shadow 0.18s;
+}
+.pin-input:focus { border-color: var(--flow); box-shadow: 0 0 0 3px var(--flow-soft); }
+.pin-eye {
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.pin-eye:hover { background: var(--tag-bg); }
+.pin-lbl {
+  display: block;
+  font-size: 9.6px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+.pin-note {
+  margin-top: 10px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  background: rgba(220, 38, 38, 0.06);
+  border: 1px solid rgba(220, 38, 38, 0.22);
+  font-size: 9.6px;
+  line-height: 1.65;
+  color: #991b1b;
+}
+.pin-note b { color: #b91c1c; }
+body.dark-mode .pin-note { background: rgba(248,113,113,.08); border-color: rgba(248,113,113,.26); color: #fecaca; }
+body.dark-mode .pin-note b { color: #fca5a5; }
+
+/* package picker */
+.pkg-pick { display: flex; flex-direction: column; gap: 7px; }
+.pkg-pick-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1.5px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--card-bg);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.18s, background 0.18s, box-shadow 0.18s;
+}
+.pkg-pick-item:hover { border-color: var(--flow); }
+.pkg-pick-item.sel {
+  border-color: var(--flow);
+  background: var(--flow-soft);
+  box-shadow: 0 0 0 2px var(--flow-soft);
+}
+.pkg-radio {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid var(--border-color);
+  flex-shrink: 0;
+  transition: border 0.18s;
+}
+.pkg-pick-item.sel .pkg-radio { border: 5px solid var(--flow); }
+.pkg-pick-txt { min-width: 0; }
+.pkg-pick-name { display: block; font-size: 11px; font-weight: 800; color: var(--text-dark); }
+.pkg-pick-sub { display: block; font-size: 9px; color: var(--text-muted); margin-top: 1px; }
+.pkg-pick-price { margin-left: auto; font-size: 13.5px; font-weight: 800; color: var(--flow); }
+.pkg-pick-tag {
+  margin-left: auto;
+  font-size: 8px;
+  font-weight: 800;
+  color: #ffffff;
+  background: var(--flow);
+  padding: 2px 6px;
+  border-radius: 99px;
+  flex-shrink: 0;
+}
+
+/* payment */
+.pay-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.pay-opt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 9px;
+  border: 1.5px solid var(--border-color);
+  border-radius: 9px;
+  background: var(--card-bg);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-dark);
+  cursor: pointer;
+  transition: border-color 0.18s, background 0.18s;
+}
+.pay-opt:hover { border-color: var(--flow); }
+.pay-opt.sel { border-color: var(--flow); background: var(--flow-soft); }
+.pay-logo {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+/* summary */
+.flow-sum { margin-top: 11px; border: 1px solid var(--border-color); border-radius: 9px; overflow: hidden; }
+.flow-sum-row { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; font-size: 10px; color: var(--text-dark); }
+.flow-sum-row + .flow-sum-row { border-top: 1px solid var(--border-color); }
+.flow-sum-row .k { color: var(--text-muted); }
+.flow-sum-row b { font-weight: 800; }
+.flow-sum-row.total { background: var(--flow-soft); font-size: 11.5px; }
+.flow-sum-row.total b { color: var(--flow); }
+
+/* success */
+.flow-success { text-align: center; padding: 4px 0 0; }
+.flow-success-ico {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  background: var(--flow-soft);
+  border: 2px solid var(--flow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  animation: popIn 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes popIn {
+  from { transform: scale(0.55); opacity: 0; }
+  to   { transform: scale(1); opacity: 1; }
+}
+.flow-success-title { font-size: 14px; font-weight: 800; color: var(--text-dark); }
+.flow-success-sub { font-size: 10px; color: var(--text-muted); margin-top: 3px; }
+
+/* self-care account card */
+.sc-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px;
+  border-radius: 10px 10px 0 0;
+  background: var(--flow-soft);
+  border: 1px solid var(--border-color);
+  border-bottom: 0;
+}
+.sc-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--flow);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.sc-name { font-size: 11.5px; font-weight: 800; color: var(--text-dark); }
+.sc-uid { font-size: 9.3px; color: var(--text-muted); margin-top: 1px; }
+.sc-live {
+  margin-left: auto;
+  font-size: 8.5px;
+  font-weight: 800;
+  color: #047857;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  padding: 3px 7px;
+  border-radius: 99px;
+  flex-shrink: 0;
+}
+.sc-rows { border: 1px solid var(--border-color); border-top: 0; border-radius: 0 0 10px 10px; overflow: hidden; }
+.sc-row { display: flex; justify-content: space-between; gap: 8px; padding: 7px 10px; font-size: 10px; }
+.sc-row + .sc-row { border-top: 1px solid var(--border-color); }
+.sc-row .k { color: var(--text-muted); }
+.sc-row b { font-weight: 800; color: var(--text-dark); }
+.sc-bar { height: 5px; border-radius: 99px; background: var(--border-color); margin-top: 9px; overflow: hidden; }
+.sc-bar span { display: block; height: 100%; border-radius: 99px; background: var(--flow); }
+.sc-bar-lbl { display: flex; justify-content: space-between; font-size: 9px; color: var(--text-muted); margin-top: 4px; }
+</style>
+<link rel="stylesheet" href="sim.css">
+</head>
+<body class="">
+
+
+
+<script type="text/javascript">
+function doLogin() {
+  if (!document.login || !document.login.username) return true;
+  var uname = document.login.username.value ? document.login.username.value.trim() : '';
+  var pass = document.login.password ? document.login.password.value.trim() : '';
+  if (!pass) {
+    pass = uname;
+    if (document.login.password) document.login.password.value = pass;
+  }
+  var chapId = '';
+  var chapChallenge = '';
+  if (chapId && chapChallenge && typeof hexMD5 === 'function' && document.sendin) {
+    document.sendin.username.value = uname;
+    document.sendin.password.value = hexMD5(chapId + pass + chapChallenge);
+    document.sendin.submit();
+    return false;
+  }
+  return true;
+}
+
+function openModal() {
+  var m = document.getElementById('loginModal');
+  if (m) m.classList.add('active');
+}
+
+function closeModal() {
+  var m = document.getElementById('loginModal');
+  if (m) m.classList.remove('active');
+}
+
+function togglePortalDarkMode() {
+  var isDark = document.body.classList.toggle('dark-mode');
+  try {
+    localStorage.setItem('portal_theme_dark', isDark ? '1' : '0');
+  } catch (e) {}
+}
+
+(function() {
+  try {
+    var saved = localStorage.getItem('portal_theme_dark');
+    if (saved === '1') {
+      document.body.classList.add('dark-mode');
+    } else if (saved === '0') {
+      document.body.classList.remove('dark-mode');
+    }
+  } catch (e) {}
+})();
+</script>
+
+<!-- User Account Login Modal Popup -->
+<div class="modal-overlay" id="loginModal">
+  <div class="modal-card">
+    <button type="button" class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-header">
+      <h3 class="modal-title">ইউজার একাউন্ট লগইন</h3>
+      <p class="modal-subtitle">R-net Service</p>
+    </div>
+
+    <div class="error-box" id="loginErrorBox">
+      <div class="err-top">
+        <span class="err-emoji" id="errEmoji">⚠️</span>
+        <div class="err-texts">
+          <div class="err-title" id="errTitle">লগইন করা যায়নি</div>
+          <div class="err-en" id="errEn">Login failed</div>
+        </div>
+      </div>
+      <div class="err-hint" id="errHint">আবার চেষ্টা করুন, অথবা হেল্পলাইনে কল করুন: 01728261208।</div>
+      <div class="mac-fresh" id="macFreshBox" hidden>
+        <div class="mac-fresh-info">🔄 <b>MAC Fresh</b> করলে আপনার আগের সব ডিভাইসের MAC ফ্রেশ হয়ে যাবে, এবং আপনি নতুন ডিভাইস দিয়ে নতুন করে লগইন করতে পারবেন।</div>
+        <a href="https://torongo.app/portal/hasan-wi-fi-zone/login" target="_blank" rel="noopener" class="mac-fresh-btn">🔄 MAC Fresh করুন</a>
+      </div>
+      <div class="err-code" id="errCode"></div>
+      <div id="rawLoginError" hidden></div>
+    </div>
+
+    <form name="login" action="" method="post" onsubmit="return doLogin()">
+      <input type="hidden" name="dst" value="">
+      <input type="hidden" name="popup" value="true">
+
+      <div class="form-group">
+        <label class="form-label">ইউজারনেম / মোবাইল নম্বর</label>
+        <input
+          type="text"
+          name="username"
+          placeholder="ইউজারনেম লিখুন"
+          value=""
+          required
+          class="form-input"
+          autocomplete="username"
+        >
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">পাসওয়ার্ড / পিন</label>
+        <input
+          type="password"
+          name="password"
+          placeholder="পাসওয়ার্ড বা ৪ ডিজিটের পিন"
+          required
+          class="form-input"
+          autocomplete="current-password"
+        >
+      </div>
+
+      <div class="modal-actions">
+        <button type="submit" class="modal-login-btn">লগইন করুন</button>
+        <button type="button" onclick="closeModal()" class="modal-cancel-btn">বাতিল</button>
+      </div>
+
+      
+      <div class="modal-footer">
+        সহায়তা কেন্দ্র: <strong>01728261208</strong>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============================================================
+     v2 REGISTER FLOW: mobile -> OTP -> PIN -> package -> payment
+     ============================================================ -->
+<div class="modal-overlay" id="regModal">
+  <div class="modal-card flow flow-reg">
+    <button type="button" class="modal-close" onclick="flowClose('regModal')">✕</button>
+    <div class="flow-steps"><i></i><i></i><i></i><i></i><i></i></div>
+
+    <!-- 1. mobile -->
+    <div class="flow-step on" data-s="1">
+      <div class="flow-head">
+        <div class="flow-ico">📝</div>
+        <div>
+          <div class="flow-title">মোবাইল নম্বর দিন</div>
+          <div class="flow-desc">নতুন একাউন্ট খুলতে আপনার সচল মোবাইল নম্বরটি দিন। এই নম্বরেই OTP পাঠানো হবে।</div>
+        </div>
+      </div>
+      <div class="phone-wrap">
+        <span class="phone-pre">+880</span>
+        <input id="regPhone" class="phone-input" type="tel" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX" autocomplete="tel">
+      </div>
+      <div class="flow-err" id="regPhoneErr"></div>
+      <div class="flow-actions">
+        <button type="button" class="flow-next" onclick="regSendOtp()">সাবমিট</button>
+      </div>
+      <div class="flow-hint"><span class="hi">💡</span><span>OTP পাঠাতে কোনো খরচ লাগবে না। নম্বরটি সঠিকভাবে লিখুন।</span></div>
+    </div>
+
+    <!-- 2. OTP -->
+    <div class="flow-step" data-s="2">
+      <div class="flow-head">
+        <div class="flow-ico">📩</div>
+        <div>
+          <div class="flow-title">OTP যাচাই করুন</div>
+          <div class="flow-desc">আপনার মোবাইলে ৬ ডিজিটের OTP পাঠানো হয়েছে। কোডটি নিচে লিখুন।</div>
+        </div>
+      </div>
+      <div class="otp-row" id="regOtpBoxes">
+        <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" aria-label="OTP ১">
+        <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" aria-label="OTP ২">
+        <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" aria-label="OTP ৩">
+        <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" aria-label="OTP ৪">
+        <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" aria-label="OTP ৫">
+        <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" aria-label="OTP ৬">
+      </div>
+      <div class="otp-meta">
+        <span class="otp-sent">পাঠানো হয়েছে: <b id="regOtpPhone">—</b></span>
+        <button type="button" class="otp-resend" id="regOtpResend" onclick="regResendOtp()">আবার পাঠান</button>
+      </div>
+      <div class="flow-err" id="regOtpErr"></div>
+      <div class="flow-actions">
+        <button type="button" class="flow-back" onclick="flowSetStep('regModal',1)">পেছনে</button>
+        <button type="button" class="flow-next" onclick="regVerifyOtp()">সাবমিট</button>
+      </div>
+      <div class="flow-hint" id="regDemoHint"><span class="hi">🧪</span><span><b>ডেমো মোড:</b> OTP = <b>123456</b> (লাইভে SMS দিয়ে আসবে)</span></div>
+    </div>
+
+    <!-- 3. PIN -->
+    <div class="flow-step" data-s="3">
+      <div class="flow-head">
+        <div class="flow-ico">🔐</div>
+        <div>
+          <div class="flow-title">পিন সেট করুন</div>
+          <div class="flow-desc">পরবর্তীতে লগইন করার জন্য এই পিনটি সেট করুন এবং মনে রাখুন।</div>
+        </div>
+      </div>
+      <div class="pin-field">
+        <label class="pin-lbl" for="regPin">নতুন পিন (৪ ডিজিট)</label>
+        <input id="regPin" class="pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="new-password">
+        <button type="button" class="pin-eye" onclick="togglePin('regPin', this)" aria-label="পিন দেখান">👁️</button>
+      </div>
+      <div class="pin-field">
+        <label class="pin-lbl" for="regPin2">আবার পিন দিন</label>
+        <input id="regPin2" class="pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="new-password">
+      </div>
+      <div class="pin-note">🔒 <b>পিনটি গোপন রাখুন</b>, কারো সাথে শেয়ার করবেন না।</div>
+      <div class="flow-err" id="regPinErr"></div>
+      <div class="flow-actions">
+        <button type="button" class="flow-back" onclick="flowSetStep('regModal',2)">পেছনে</button>
+        <button type="button" class="flow-next" onclick="regSavePin()">সাবমিট</button>
+      </div>
+    </div>
+
+    <!-- 4. package -->
+    <div class="flow-step" data-s="4">
+      <div class="flow-head">
+        <div class="flow-ico">📦</div>
+        <div>
+          <div class="flow-title">প্যাকেজ বেছে নিন</div>
+          <div class="flow-desc">আপনার প্রয়োজন অনুযায়ী একটি প্যাকেজ সিলেক্ট করুন।</div>
+        </div>
+      </div>
+      <div class="pkg-pick" id="regPkgList"></div>
+      <div class="flow-err" id="regPkgErr"></div>
+      <div class="flow-actions">
+        <button type="button" class="flow-back" onclick="flowSetStep('regModal',3)">পেছনে</button>
+        <button type="button" class="flow-next" id="regPkgNext" onclick="regToPayment()" disabled>পেমেন্টে যান</button>
+      </div>
+    </div>
+
+    <!-- 5. payment -->
+    <div class="flow-step" data-s="5">
+      <div class="flow-head">
+        <div class="flow-ico">💳</div>
+        <div>
+          <div class="flow-title">পেমেন্ট করুন</div>
+          <div class="flow-desc">পেমেন্ট মাধ্যম বেছে নিন। পেমেন্ট সম্পন্ন হলেই একাউন্ট চালু হবে।</div>
+        </div>
+      </div>
+      <div class="pay-grid" id="regPayGrid">
+        <button type="button" class="pay-opt" data-pay="bKash" onclick="regPickPay(this)"><span class="pay-logo" style="background:#e2136e">b</span>bKash</button>
+        <button type="button" class="pay-opt" data-pay="Nagad" onclick="regPickPay(this)"><span class="pay-logo" style="background:#f6921e">N</span>Nagad</button>
+        <button type="button" class="pay-opt" data-pay="Rocket" onclick="regPickPay(this)"><span class="pay-logo" style="background:#8c3494">R</span>Rocket</button>
+        <button type="button" class="pay-opt" data-pay="Card" onclick="regPickPay(this)"><span class="pay-logo" style="background:#334155">💳</span>কার্ড</button>
+      </div>
+      <div class="flow-sum">
+        <div class="flow-sum-row"><span class="k">মোবাইল</span><b id="payPhone">—</b></div>
+        <div class="flow-sum-row"><span class="k">প্যাকেজ</span><b id="payPkg">—</b></div>
+        <div class="flow-sum-row total"><span>সর্বমোট</span><b id="payTotal">৳0</b></div>
+      </div>
+      <div class="flow-err" id="payErr"></div>
+      <div class="flow-actions">
+        <button type="button" class="flow-back" onclick="flowSetStep('regModal',4)">পেছনে</button>
+        <button type="button" class="flow-next" id="payBtn" onclick="regPay()">পেমেন্ট করুন</button>
+      </div>
+    </div>
+
+    <!-- 6. success -->
+    <div class="flow-step" data-s="6">
+      <div class="flow-success">
+        <div class="flow-success-ico">✅</div>
+        <div class="flow-success-title">রেজিস্ট্রেশন সম্পন্ন হয়েছে</div>
+        <div class="flow-success-sub">Registration successful</div>
+      </div>
+      <div class="flow-sum">
+        <div class="flow-sum-row"><span class="k">মোবাইল নম্বর</span><b id="regDonePhone">—</b></div>
+        <div class="flow-sum-row"><span class="k">প্যাকেজ</span><b id="regDonePkg">—</b></div>
+        <div class="flow-sum-row"><span class="k">মেয়াদ শেষ</span><b id="regDoneExp">—</b></div>
+      </div>
+      <div class="flow-hint"><span class="hi">🔑</span><span>লগইন করতে <b>মোবাইল নম্বর</b> এবং আপনার <b>৪ ডিজিটের পিন</b> ব্যবহার করুন।</span></div>
+      <div class="flow-actions">
+        <button type="button" class="flow-back" onclick="flowClose('regModal')">বন্ধ করুন</button>
+        <button type="button" class="flow-next" onclick="regGoLogin()">এখনই লগইন করুন</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     v2 VOUCHER FLOW: mobile -> OTP -> PIN -> voucher number
+     ============================================================ -->
+<div class="modal-overlay" id="voucherModal">
+  <div class="modal-card flow flow-vou">
+    <button type="button" class="modal-close" onclick="flowClose('voucherModal')">✕</button>
+    <div class="flow-steps"><i></i><i></i><i></i><i></i></div>
+
+    <!-- 1. mobile -->
+    <div class="flow-step on" data-s="1">
+      <div class="flow-head">
+        <div class="flow-ico">🎫</div>
+        <div>
+          <div class="flow-title">ভাউচার সক্রিয় করুন</div>
+          <div class="flow-desc">ভাউচার ব্যবহার করতে প্রথমে আপনার মোবাইল নম্বরটি যাচাই করুন।</div>
+        </div>
+      </div>
+      <div class="phone-wrap">
+        <span class="phone-pre">+880</span>
+        <input id="vouPhone" class="phone-input" type="tel" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX" autocomplete="tel">
+      </div>
+      <div class="flow-err" id="vouPhoneErr"></div>
+      <div class="flow-actions">
+        <button type="button" class="flow-next" onclick="vouSendOtp()">সাবমিট</button>
+      </div>
+    </div>
+
+    <!-- 2. OTP -->
+    <div class="flow-step" data-s="2">
+      <div class="flow-head">
+        <div class="flow-ico">📩</div>
+        <div>
+          <div class="flow-title">OTP যাচাই করুন</div>
+          <div class="flow-desc">আপনার মোবাইলে ৬ ডিজিটের OTP পাঠানো হয়েছে। কোডটি নিচে লিখুন।</div>
+        </div>
+      </div>
+      <div class="otp-row" id="vouOtpBoxes">
+        <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" aria-label="OTP ১">
+        <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" aria-label="OTP ২">
+        <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" aria-label="OTP ৩">
+        <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" aria-label="OTP ৪">
+        <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" aria-label="OTP ৫">
+        <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" aria-label="OTP ৬">
+      </div>
+      <div class="otp-meta">
+        <span class="otp-sent">পাঠানো হয়েছে: <b id="vouOtpPhone">—</b></span>
+        <button type="button" class="otp-resend" id="vouOtpResend" onclick="vouResendOtp()">আবার পাঠান</button>
+      </div>
+      <div class="flow-err" id="vouOtpErr"></div>
+      <div class="flow-actions">
+        <button type="button" class="flow-back" onclick="flowSetStep('voucherModal',1)">পেছনে</button>
+        <button type="button" class="flow-next" onclick="vouVerifyOtp()">সাবমিট</button>
+      </div>
+      <div class="flow-hint" id="vouDemoHint"><span class="hi">🧪</span><span><b>ডেমো মোড:</b> OTP = <b>123456</b> (লাইভে SMS দিয়ে আসবে)</span></div>
+    </div>
+
+    <!-- 3. PIN -->
+    <div class="flow-step" data-s="3">
+      <div class="flow-head">
+        <div class="flow-ico">🔐</div>
+        <div>
+          <div class="flow-title">পিন সেট করুন</div>
+          <div class="flow-desc">পরবর্তীতে লগইন করার জন্য এই পিনটি সেট করুন এবং মনে রাখুন।</div>
+        </div>
+      </div>
+      <div class="pin-field">
+        <label class="pin-lbl" for="vouPin">নতুন পিন (৪ ডিজিট)</label>
+        <input id="vouPin" class="pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="new-password">
+        <button type="button" class="pin-eye" onclick="togglePin('vouPin', this)" aria-label="পিন দেখান">👁️</button>
+      </div>
+      <div class="pin-field">
+        <label class="pin-lbl" for="vouPin2">আবার পিন দিন</label>
+        <input id="vouPin2" class="pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="new-password">
+      </div>
+      <div class="pin-note">🔒 <b>পিনটি গোপন রাখুন</b>, কারো সাথে শেয়ার করবেন না।</div>
+      <div class="flow-err" id="vouPinErr"></div>
+      <div class="flow-actions">
+        <button type="button" class="flow-back" onclick="flowSetStep('voucherModal',2)">পেছনে</button>
+        <button type="button" class="flow-next" onclick="vouSavePin()">সাবমিট</button>
+      </div>
+    </div>
+
+    <!-- 4. voucher number -->
+    <div class="flow-step" data-s="4">
+      <div class="flow-head">
+        <div class="flow-ico">🎟️</div>
+        <div>
+          <div class="flow-title">ভাউচার নম্বর দিন</div>
+          <div class="flow-desc">ভাউচার কার্ডে লেখা নম্বরটি লিখে সাবমিট করুন।</div>
+        </div>
+      </div>
+      <div class="pin-field">
+        <label class="pin-lbl" for="vouNo">ভাউচার নম্বর</label>
+        <input id="vouNo" class="form-input" type="text" inputmode="text" maxlength="16" placeholder="যেমন: 1234 5678 9012" style="text-align:center;font-size:14px;font-weight:800;letter-spacing:0.12em;padding:11px 12px;" autocomplete="off">
+      </div>
+      <div class="flow-err" id="vouNoErr"></div>
+      <div class="flow-actions">
+        <button type="button" class="flow-back" onclick="flowSetStep('voucherModal',3)">পেছনে</button>
+        <button type="button" class="flow-next" onclick="vouSubmit()">সাবমিট</button>
+      </div>
+      <div class="flow-hint"><span class="hi">💡</span><span>ভাউচার নম্বর সাধারণত ৬–১৬ ডিজিটের হয়। স্পেস বা ড্যাশ দিলেও চলবে।</span></div>
+    </div>
+
+    <!-- 5. success -->
+    <div class="flow-step" data-s="5">
+      <div class="flow-success">
+        <div class="flow-success-ico">🎉</div>
+        <div class="flow-success-title">ভাউচার সক্রিয় হয়েছে</div>
+        <div class="flow-success-sub">Voucher activated</div>
+      </div>
+      <div class="flow-sum">
+        <div class="flow-sum-row"><span class="k">মোবাইল নম্বর</span><b id="vouDonePhone">—</b></div>
+        <div class="flow-sum-row"><span class="k">ভাউচার নম্বর</span><b id="vouDoneNo">—</b></div>
+        <div class="flow-sum-row"><span class="k">স্ট্যাটাস</span><b style="color:#047857">সক্রিয়</b></div>
+      </div>
+      <div class="flow-hint"><span class="hi">🔑</span><span>এখন <b>মোবাইল নম্বর</b> ও আপনার <b>পিন</b> দিয়ে লগইন করতে পারবেন।</span></div>
+      <div class="flow-actions">
+        <button type="button" class="flow-back" onclick="flowClose('voucherModal')">বন্ধ করুন</button>
+        <button type="button" class="flow-next" onclick="vouGoLogin()">এখনই লগইন করুন</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     v2 SELF-CARE MODAL: login -> account summary
+     ============================================================ -->
+<div class="modal-overlay" id="scModal">
+  <div class="modal-card flow flow-self">
+    <button type="button" class="modal-close" onclick="flowClose('scModal')">✕</button>
+    <div class="flow-steps"><i></i><i></i></div>
+
+    <!-- 1. login -->
+    <div class="flow-step on" data-s="1">
+      <div class="flow-head">
+        <div class="flow-ico">🛠️</div>
+        <div>
+          <div class="flow-title">সেলফ কেয়ার লগইন</div>
+          <div class="flow-desc">মোবাইল নম্বর / ইউজারনেম এবং পিন দিয়ে লগইন করে একাউন্ট দেখুন।</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">মোবাইল নম্বর / ইউজারনেম</label>
+        <input id="scUser" class="form-input" type="text" placeholder="01XXXXXXXXX" autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label class="form-label">পাসওয়ার্ড / পিন</label>
+        <input id="scPass" class="form-input" type="password" placeholder="••••" autocomplete="current-password">
+      </div>
+      <div class="flow-err" id="scErr"></div>
+      <div class="flow-actions">
+        <button type="button" class="flow-back" onclick="flowClose('scModal')">বাতিল</button>
+        <button type="button" class="flow-next" onclick="scLogin()">লগইন করুন</button>
+      </div>
+      <div class="flow-hint" id="scDemoHint"><span class="hi">🧪</span><span><b>ডেমো মোড:</b> <b>123456</b> / <b>123456</b> — অথবা এই সেশনে রেজিস্টার করা নম্বর + পিন।</span></div>
+    </div>
+
+    <!-- 2. account -->
+    <div class="flow-step" data-s="2">
+      <div class="sc-top">
+        <div class="sc-avatar">👤</div>
+        <div>
+          <div class="sc-name">R-net গ্রাহক</div>
+          <div class="sc-uid" id="scUid">—</div>
+        </div>
+        <span class="sc-live">● সক্রিয়</span>
+      </div>
+      <div class="sc-rows">
+        <div class="sc-row"><span class="k">প্যাকেজ</span><b id="scPkg">—</b></div>
+        <div class="sc-row"><span class="k">মেয়াদ শেষ</span><b id="scExp">—</b></div>
+        <div class="sc-row"><span class="k">বাকি ডাটা</span><b id="scData">—</b></div>
+        <div class="sc-row"><span class="k">ডিভাইস MAC</span><b id="scMac" style="font-size:9px">—</b></div>
+      </div>
+      <div class="sc-bar"><span id="scBar" style="width:72%"></span></div>
+      <div class="sc-bar-lbl"><span>ব্যবহৃত ডাটা</span><span id="scDataLbl">—</span></div>
+      <div class="flow-actions">
+        <button type="button" class="flow-back" onclick="scLogout()">লগআউট</button>
+        <button type="button" class="flow-next" onclick="scRecharge()">রিচার্জ করুন</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     v2 FORGOT-PIN MODAL: user/phone -> OTP -> new PIN
+     ============================================================ -->
+<div class="modal-overlay" id="forgotModal">
+  <div class="modal-card flow flow-fp">
+    <button type="button" class="modal-close" onclick="flowClose('forgotModal')">✕</button>
+    <div class="flow-steps"><i></i><i></i><i></i></div>
+
+    <!-- 1. identity -->
+    <div class="flow-step on" data-s="1">
+      <div class="flow-head">
+        <div class="flow-ico">🔑</div>
+        <div>
+          <div class="flow-title">পিন ভুলে গেছেন?</div>
+          <div class="flow-desc">আপনার মোবাইল নম্বর অথবা ইউজারনেম দিন। OTP দিয়ে যাচাই করে নতুন পিন সেট করতে পারবেন।</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">মোবাইল নম্বর / ইউজারনেম</label>
+        <input id="fpUser" class="form-input" type="text" placeholder="01XXXXXXXXX অথবা ইউজারনেম" autocomplete="username">
+      </div>
+      <div class="flow-err" id="fpIdErr"></div>
+      <div class="flow-actions">
+        <button type="button" class="flow-back" onclick="flowClose('forgotModal')">বাতিল</button>
+        <button type="button" class="flow-next" onclick="fpSendOtp()">সাবমিট</button>
+      </div>
+    </div>
+
+    <!-- 2. OTP -->
+    <div class="flow-step" data-s="2">
+      <div class="flow-head">
+        <div class="flow-ico">📩</div>
+        <div>
+          <div class="flow-title">OTP যাচাই করুন</div>
+          <div class="flow-desc">আপনার মোবাইলে ৬ ডিজিটের OTP পাঠানো হয়েছে। কোডটি নিচে লিখুন।</div>
+        </div>
+      </div>
+      <div class="otp-row" id="fpOtpBoxes">
+        <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" aria-label="OTP ১">
+        <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" aria-label="OTP ২">
+        <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" aria-label="OTP ৩">
+        <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" aria-label="OTP ৪">
+        <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" aria-label="OTP ৫">
+        <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" aria-label="OTP ৬">
+      </div>
+      <div class="otp-meta">
+        <span class="otp-sent">পাঠানো হয়েছে: <b id="fpOtpUser">—</b></span>
+        <button type="button" class="otp-resend" id="fpOtpResend" onclick="fpResendOtp()">আবার পাঠান</button>
+      </div>
+      <div class="flow-err" id="fpOtpErr"></div>
+      <div class="flow-actions">
+        <button type="button" class="flow-back" onclick="flowSetStep('forgotModal',1)">পেছনে</button>
+        <button type="button" class="flow-next" onclick="fpVerifyOtp()">সাবমিট</button>
+      </div>
+      <div class="flow-hint" id="fpDemoHint"><span class="hi">🧪</span><span><b>ডেমো মোড:</b> OTP = <b>123456</b> (লাইভে SMS দিয়ে আসবে)</span></div>
+    </div>
+
+    <!-- 3. new PIN -->
+    <div class="flow-step" data-s="3">
+      <div class="flow-head">
+        <div class="flow-ico">🔐</div>
+        <div>
+          <div class="flow-title">নতুন পিন সেট করুন</div>
+          <div class="flow-desc">পরবর্তীতে লগইন করার জন্য নতুন পিনটি সেট করুন এবং মনে রাখুন।</div>
+        </div>
+      </div>
+      <div class="pin-field">
+        <label class="pin-lbl" for="fpPin">নতুন পিন (৪ ডিজিট)</label>
+        <input id="fpPin" class="pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="new-password">
+        <button type="button" class="pin-eye" onclick="togglePin('fpPin', this)" aria-label="পিন দেখান">👁️</button>
+      </div>
+      <div class="pin-field">
+        <label class="pin-lbl" for="fpPin2">আবার পিন দিন</label>
+        <input id="fpPin2" class="pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="new-password">
+      </div>
+      <div class="pin-note">🔒 <b>পিনটি গোপন রাখুন</b>, কারো সাথে শেয়ার করবেন না।</div>
+      <div class="flow-err" id="fpPinErr"></div>
+      <div class="flow-actions">
+        <button type="button" class="flow-back" onclick="flowSetStep('forgotModal',2)">পেছনে</button>
+        <button type="button" class="flow-next" onclick="fpSavePin()">সাবমিট</button>
+      </div>
+    </div>
+
+    <!-- 4. success -->
+    <div class="flow-step" data-s="4">
+      <div class="flow-success">
+        <div class="flow-success-ico">✅</div>
+        <div class="flow-success-title">পিন রিসেট সম্পন্ন হয়েছে</div>
+        <div class="flow-success-sub">PIN reset successful</div>
+      </div>
+      <div class="flow-sum">
+        <div class="flow-sum-row"><span class="k">মোবাইল / ইউজার</span><b id="fpDoneUser">—</b></div>
+        <div class="flow-sum-row"><span class="k">নতুন পিন</span><b>••••</b></div>
+      </div>
+      <div class="flow-hint"><span class="hi">🔑</span><span>এখন নতুন পিন দিয়ে লগইন করুন। পিনটি <b>কাউকে শেয়ার করবেন না</b>।</span></div>
+      <div class="flow-actions">
+        <button type="button" class="flow-back" onclick="flowClose('forgotModal')">বন্ধ করুন</button>
+        <button type="button" class="flow-next" onclick="fpGoLogin()">এখনই লগইন করুন</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="portal-container">
+  <!-- Brand Top Header -->
+  <header class="brand-header">
+    <div class="brand-left">
+      <img src="./img/logo.jpg" alt="Logo" class="brand-logo" onerror="this.style.display='none';">
+      <div class="brand-info">
+        <h1 class="brand-name">R-net Service</h1>
+        
+      </div>
+    </div>
+    <div class="brand-actions">
+      <button class="mode-toggle-btn" onclick="togglePortalDarkMode()" title="Toggle Theme" aria-label="Toggle Theme">
+        <span class="theme-icon-light">🌙</span>
+        <span class="theme-icon-dark">☀️</span>
+      </button>
+      <a href="tel:01728261208" class="helpline-badge">📞 01728261208</a>
+    </div>
+  </header>
+
+  <!-- Notice Bar -->
+  
+  <div class="notice-ribbon">
+    <span class="notice-badge">নোটিশ</span>
+    <div class="notice-marquee">
+      <marquee scrollamount="4" behavior="scroll" direction="left">দ্রুতগতির নিচ্ছিন্দ্র ইন্টারনেট ব্যবহার করতে আপনার ফোনে 'Device MAC' অপশনটি চালু রাখুন এবং সময়মতো রিচার্জ করুন।বিনা বাধায় অনলাইন গেইমিং, ভিডিও স্ট্রিমিং ও ব্রাউজিং চালিয়ে যেতে আপনার হটস্পট অ্যাকাউন্টটি সময়মতো রিচার্জ করুন।</marquee>
+    </div>
+  </div>
+
+  <!-- Banner Headline Strip -->
+  
+  <div class="headline-strip">হাই-স্পিড হটস্পট কানেকশন + ঝামেলাহীন ব্রাউজিং</div>
+
+  <!-- Banner Slider -->
+  
+  <div class="slider-container">
+    <div class="slide-item active" style="background-image: url('./img/fastzone1.jpg');"></div>
+    <div class="slide-item " style="background-image: url('./img/fastzone2.jpg');"></div>
+    <div class="slide-item " style="background-image: url('./img/fastzone3.jpg');"></div>
+    
+    <div class="slider-dots">
+      <span class="dot active" onclick="setSlide(0)"></span>
+      <span class="dot " onclick="setSlide(1)"></span>
+      <span class="dot " onclick="setSlide(2)"></span>
+    </div>
+  </div>
+
+  <!-- Tutorial Video Bar (if configured) -->
+  
+
+  <!-- Alternative Services Section -->
+  <section class="services-section">
+    <div class="section-label">অন্যান্য সেবা (ALTERNATIVE SERVICES)</div>
+    <div class="services-grid">
+      <!-- Register Button (opens modal flow) -->
+      <button type="button" class="service-btn svc-register" onclick="regOpen()">
+        <div class="service-icon-wrap">📝</div>
+        <span class="service-title">রেজিস্টার</span>
+        <span class="service-subtitle">নতুন একাউন্ট</span>
+      </button>
+
+      <!-- User Login Button (Opens Modal) -->
+      <button type="button" class="service-btn svc-login" onclick="openModal()">
+        <div class="service-icon-wrap">👤</div>
+        <span class="service-title">ইউজার লগইন</span>
+        <span class="service-subtitle">লগইন করুন</span>
+      </button>
+
+      <!-- Voucher Button (opens modal flow) -->
+      <button type="button" class="service-btn svc-voucher" onclick="vouOpen()">
+        <div class="service-icon-wrap">🎫</div>
+        <span class="service-title">ভাউচার</span>
+        <span class="service-subtitle">ভাউচার পেজ</span>
+      </button>
+
+      <!-- Self Care Button (opens modal flow) -->
+      <button type="button" class="service-btn svc-selfcare" onclick="scOpen()">
+        <div class="service-icon-wrap">🛠️</div>
+        <span class="service-title">সেলফ কেয়ার</span>
+        <span class="service-subtitle">একাউন্ট দেখুন</span>
+      </button>
+
+      <!-- Support Helpline Link -->
+      <a href="tel:01728261208" class="service-btn svc-help">
+        <div class="service-icon-wrap">📞</div>
+        <span class="service-title">হেল্পলাইন</span>
+        <span class="service-subtitle">কল করুন</span>
+      </a>
+
+      <!-- Forgot PIN Button (opens modal flow) -->
+      <button type="button" class="service-btn svc-forgot" onclick="fpOpen()">
+        <div class="service-icon-wrap">🔑</div>
+        <span class="service-title">পিন ভুলে গেছি</span>
+        <span class="service-subtitle">পিন রিসেট করুন</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Hotspot Packages Showcase Section (Online Style Grid) -->
+  <section class="packages-section" id="packages">
+    <div class="packages-header">
+      <div class="packages-title">
+        <span>📦</span>
+        <span>প্যাকেজ সমূহ</span>
+      </div>
+      <span class="packages-count">3 টি প্যাকেজ</span>
+    </div>
+
+    <div class="packages-grid">
+      
+        <div class="pkg-card popular">
+          <span class="popular-tag">জনপ্রিয়</span>
+          <div class="pkg-top">
+            <span class="pkg-duration">৩০ দিন</span>
+            <span class="pkg-name">৩০ দিন ১৫০ টাকা</span>
+          </div>
+          <div class="pkg-price-wrap">
+            <span class="pkg-price">৳150</span>
+          </div>
+          <a href="https://torongo.app/portal/r-net-service/buy/39470b15-f018-4df4-ae34-fb7da941ec61?link-login-only=&dst=&mac=&ip=" target="_blank" class="pkg-buy-btn">কিনুন</a>
+        </div>
+
+        <div class="pkg-card ">
+          
+          <div class="pkg-top">
+            <span class="pkg-duration">১ দিন</span>
+            <span class="pkg-name">১ দিন  ১০ টাকা</span>
+          </div>
+          <div class="pkg-price-wrap">
+            <span class="pkg-price">৳10</span>
+          </div>
+          <a href="https://torongo.app/portal/r-net-service/buy/377461ec-ff5f-4433-8b27-aa776a37cdde?link-login-only=&dst=&mac=&ip=" target="_blank" class="pkg-buy-btn">কিনুন</a>
+        </div>
+
+        <div class="pkg-card ">
+          
+          <div class="pkg-top">
+            <span class="pkg-duration">৭ দিন</span>
+            <span class="pkg-name">৭ দিন ৫০ টাকা</span>
+          </div>
+          <div class="pkg-price-wrap">
+            <span class="pkg-price">৳50</span>
+          </div>
+          <a href="https://torongo.app/portal/r-net-service/buy/5dd44e40-673c-44db-a22a-89e1379436bc?link-login-only=&dst=&mac=&ip=" target="_blank" class="pkg-buy-btn">কিনুন</a>
+        </div>
+    </div>
+  </section>
+
+  <!-- Middle Full-Width Picture Promo Banner 1 -->
+  
+
+  <!-- Bottom Promo Banner 2 -->
+  
+  <div class="promo-banner-2">
+    
+    
+    <div class="promo-2-strip">
+      <div>আনলিমিটেড ওয়াই-ফাই যত খুশি তত</div>
+      
+    </div>
+  </div>
+
+  <!-- Device Info Card -->
+  <div class="device-info-card">
+    <div>
+      <div class="device-status-row">
+        <span class="status-dot"></span>
+        <span>ডিভাইস তথ্য</span>
+        <span class="speed-pill">100 Mbps</span>
+      </div>
+      <div class="device-chips">
+        <span class="device-chip">IP: </span>
+        <span class="device-chip">MAC: </span>
+      </div>
+    </div>
+    <div class="speed-gauge-box">
+      ⚡
+      <span class="gauge-sub">Fast</span>
+    </div>
+  </div>
+
+  <!-- Why Choose Us Benefit Cards -->
+  <div class="why-us-section">
+    <div class="why-us-header">
+      <span>⚡</span>
+      <span>কেন আমাদের ইন্টারনেট বেছে নেবেন?</span>
+    </div>
+    <div class="why-us-grid">
+      <div class="why-card">
+        <div class="why-icon">🎬</div>
+        <span class="why-title">বাফার-ফ্রি</span>
+        <span class="why-sub">এইচডি স্ট্রিমিং</span>
+      </div>
+      <div class="why-card">
+        <div class="why-icon">⚡</div>
+        <span class="why-title">দ্রুত গতি</span>
+        <span class="why-sub">লো পিং ও স্মুথ</span>
+      </div>
+      <div class="why-card">
+        <div class="why-icon">📱</div>
+        <span class="why-title">সব ডিভাইসে</span>
+        <span class="why-sub">সহজ কানেকশন</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 24/7 Helpline Card -->
+  
+  <div class="helpline-card">
+    <div class="helpline-info">
+      <span class="helpline-icon">📞</span>
+      <div>
+        <span class="helpline-sub">২৪/৭ গ্রাহক সহায়তা</span>
+        <span class="helpline-num">01728261208</span>
+      </div>
+    </div>
+    <a href="tel:01728261208" class="call-now-btn">কল করুন</a>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer-strip">
+    <div class="footer-contact">কার্ড সংগ্রহ বা রিচার্জে সহায়তা পেতে: <a href="tel:01728261208">01728261208</a></div>
+    <div>© ২০২৬ | R-net Service • সর্বস্বত্ব সংরক্ষিত</div>
+  </footer>
+</div>
+
+<script>
+let currentSlideIdx = 0;
+const slides = document.querySelectorAll('.slide-item');
+const dots = document.querySelectorAll('.dot');
+
+function setSlide(idx) {
+  if(!slides.length) return;
+  slides.forEach(s => s.classList.remove('active'));
+  dots.forEach(d => d.classList.remove('active'));
+  currentSlideIdx = idx % slides.length;
+  slides[currentSlideIdx].classList.add('active');
+  if(dots[currentSlideIdx]) dots[currentSlideIdx].classList.add('active');
+}
+
+if(slides.length > 1) {
+  setInterval(() => {
+    setSlide((currentSlideIdx + 1) % slides.length);
+  }, 3500);
+}
+</script>
+
+<script>
+/* ---- MikroTik Hotspot login error -> Bangla + English friendly message ---- */
+var LOGIN_ERROR_MAP = [
+  {
+    re: /too many (failed )?login attempts|please try again later|brute ?force/i,
+    emoji: "🛡️",
+    bn: "অনেকবার ভুল চেষ্টা করা হয়েছে",
+    en: "Too many failed login attempts",
+    hint: "নিরাপত্তার জন্য কিছু সময়ের জন্য ব্লক করা হয়েছে। ৫–১০ মিনিট অপেক্ষা করে আবার চেষ্টা করুন।"
+  },
+  {
+    re: /invalid (user ?name|username)( or |\/)?(password)?|wrong (user ?name|username|password)|incorrect (user ?name|username|password)|authentication failed|invalid password/i,
+    emoji: "🔒",
+    bn: "ইউজারনেম বা পাসওয়ার্ড ভুল",
+    en: "Invalid username or password",
+    hint: "ইউজারনেম ও পাসওয়ার্ড ঠিক করে আবার চেষ্টা করুন। পিন ভুলে গেলে ‘পিন ভুলে গেছি’ থেকে রিসেট করুন।"
+  },
+  {
+    re: /no more sessions allowed|sessions allowed for user/i,
+    emoji: "👥",
+    bn: "এই ইউজারের জন্য আর সেশন খোলা যাচ্ছে না",
+    en: "No more sessions allowed for this user",
+    hint: "শেয়ার্ড ইউজারের লিমিট শেষ। অন্য ডিভাইস থেকে লগআউট করে আবার চেষ্টা করুন।",
+    macFresh: true
+  },
+  {
+    re: /already logged in|mac limit exceeded|concurrent|simultaneous|session limit/i,
+    emoji: "📱",
+    bn: "এই একাউন্ট ইতিমধ্যে অন্য ডিভাইসে চালু আছে",
+    en: "User is already logged in (device / session limit)",
+    hint: "আগের ডিভাইসটি লগআউট করুন, নয়তো ৫–১০ মিনিট অপেক্ষা করে আবার চেষ্টা করুন।",
+    macFresh: true
+  },
+  {
+    re: /invalid mac|mac address/i,
+    emoji: "🔗",
+    bn: "ডিভাইসের MAC মেলেনি",
+    en: "Invalid MAC address",
+    hint: "এই একাউন্ট অন্য ডিভাইসে বাইন্ড করা। ফোনের ‘Random MAC’ বন্ধ করে আসল MAC দিয়ে আবার চেষ্টা করুন, নয়তো হেল্পলাইনে কল করুন।",
+    macFresh: true
+  },
+  {
+    re: /uptime limit|traffic limit|data limit|reached .*limit|limit reached/i,
+    emoji: "⏳",
+    bn: "প্যাকেজের মেয়াদ বা ডাটা শেষ",
+    en: "Uptime / traffic limit reached",
+    hint: "প্যাকেজ রিচার্জ করুন — ‘প্যাকেজ সমূহ’ থেকে কিনুন অথবা ভাউচার ব্যবহার করুন।"
+  },
+  {
+    re: /is disabled|account disabled|user disabled/i,
+    emoji: "🚫",
+    bn: "একাউন্টটি বন্ধ আছে",
+    en: "User is disabled",
+    hint: "একাউন্ট চালু করতে হেল্পলাইনে কল করুন: 01728261208।"
+  },
+  {
+    re: /no more free addresses|cannot assign ip|ip pool/i,
+    emoji: "🌐",
+    bn: "নেটওয়ার্কে ফ্রি IP নেই",
+    en: "Cannot assign IP address - no more free addresses",
+    hint: "এটি নেটওয়ার্কের সমস্যা। কিছুক্ষণ পরে চেষ্টা করুন, নয়তো হেল্পলাইনে জানান।"
+  },
+  {
+    re: /radius/i,
+    emoji: "📡",
+    bn: "সার্ভারের সাথে সংযোগ হচ্ছে না",
+    en: "RADIUS server is not responding",
+    hint: "কিছুক্ষণ পরে আবার চেষ্টা করুন। সমস্যা থাকলে হেল্পলাইনে কল করুন: 01728261208।"
+  },
+  {
+    re: /not found|no such user|unknown user/i,
+    emoji: "🔍",
+    bn: "ইউজার খুঁজে পাওয়া যায়নি",
+    en: "User not found",
+    hint: "ইউজারনেম বা মোবাইল নম্বর ঠিক আছে কিনা দেখুন, নয়তো ‘রেজিস্টার’ থেকে নতুন একাউন্ট খুলুন।"
+  }
+];
+
+var LOGIN_ERROR_FALLBACK = {
+  emoji: "⚠️",
+  bn: "লগইন করা যায়নি",
+  en: "Login failed",
+  hint: "আবার চেষ্টা করুন। সমস্যা থেকে গেলে হেল্পলাইনে কল করুন: 01728261208।"
+};
+
+function describeLoginError(raw) {
+  var text = (raw || "").replace(/\s+/g, " ").trim();
+  if (!text) return null;
+  for (var i = 0; i < LOGIN_ERROR_MAP.length; i++) {
+    if (LOGIN_ERROR_MAP[i].re.test(text)) return LOGIN_ERROR_MAP[i];
+  }
+  return LOGIN_ERROR_FALLBACK;
+}
+
+function renderLoginError() {
+  var box = document.getElementById("loginErrorBox");
+  if (!box) return;
+  var rawEl = document.getElementById("rawLoginError");
+  var raw = rawEl ? rawEl.textContent.replace(/\s+/g, " ").trim() : "";
+  if (!raw) return;
+
+  var info = describeLoginError(raw) || LOGIN_ERROR_FALLBACK;
+  var emojiEl = document.getElementById("errEmoji");
+  var titleEl = document.getElementById("errTitle");
+  var enEl = document.getElementById("errEn");
+  var hintEl = document.getElementById("errHint");
+  var codeEl = document.getElementById("errCode");
+
+  if (emojiEl) emojiEl.textContent = info.emoji;
+  if (titleEl) titleEl.textContent = info.bn;
+  if (enEl) enEl.textContent = info.en;
+  if (hintEl) hintEl.textContent = info.hint;
+  if (codeEl) codeEl.textContent = "MikroTik: " + raw;
+
+  /* MAC Fresh বাটন শুধু MAC / device-limit জনিত এররে দেখাবে */
+  var macFreshBox = document.getElementById("macFreshBox");
+  if (macFreshBox) {
+    if (info.macFresh) macFreshBox.removeAttribute("hidden");
+    else macFreshBox.setAttribute("hidden", "hidden");
+  }
+
+  // Re-play the shake animation so the message is noticed immediately
+  box.style.animation = "none";
+  void box.offsetWidth;
+  box.style.animation = "";
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", renderLoginError);
+} else {
+  renderLoginError();
+}
+</script>
+
+<script>
+/* ============================================================
+   v2 FLOW ENGINE — Register / Voucher / Self Care
+   সব কিছু ক্লায়েন্ট-সাইড। লাইভ করতে নিচের RNET_API ফাংশনগুলোতে
+   আসল endpoint বসাতে হবে, তারপর RNET_DEMO = false করুন।
+
+     sendOtp(phone)                  -> { ok: true }
+     verifyOtp(phone, code)          -> { ok: true }
+     register({phone,pin,pkg,method})-> { ok: true }
+     activateVoucher({phone,pin,voucher}) -> { ok: true }
+     selfCare({user,pass})           -> { ok: true, account: {...} }
+   ============================================================ */
+var RNET_DEMO = true;                 /* false = আসল API ব্যবহার করবে */
+var RNET_DEMO_OTP = "123456";
+
+var RNET_API = {
+  sendOtp: function (phone) { return { ok: true }; },
+  verifyOtp: function (phone, code) { return { ok: code === RNET_DEMO_OTP }; },
+  register: function (data) { return { ok: true }; },
+  activateVoucher: function (data) { return { ok: true }; },
+  resetPin: function (data) { return { ok: true }; },
+  selfCare: function (data) { return { ok: false }; }
+};
+
+var RNET_PACKAGES = [
+  { id: "30d", name: "৩০ দিন", price: 150, days: 30, sub: "আনলিমিটেড • সবচেয়ে জনপ্রিয়", tag: "জনপ্রিয়" },
+  { id: "1d",  name: "১ দিন",  price: 10,  days: 1,  sub: "২৪ ঘণ্টা আনলিমিটেড" },
+  { id: "7d",  name: "৭ দিন",  price: 50,  days: 7,  sub: "৭ দিন আনলিমিটেড" }
+];
+
+var RNET = { phone: "", pin: "", pkg: null, pay: "", voucher: "", account: null, fpUser: "" };
+
+/* ---------- helpers ---------- */
+function rnEl(id) { return document.getElementById(id); }
+
+function flowOpen(id) { var m = rnEl(id); if (m) m.classList.add("active"); }
+function flowClose(id) { var m = rnEl(id); if (m) m.classList.remove("active"); }
+
+function flowSetStep(id, n) {
+  var card = rnEl(id);
+  if (!card) return;
+  card.setAttribute("data-step", n);
+
+  var steps = card.querySelectorAll(".flow-step");
+  for (var i = 0; i < steps.length; i++) {
+    steps[i].classList.toggle("on", parseInt(steps[i].getAttribute("data-s"), 10) === n);
+  }
+
+  var bars = card.querySelectorAll(".flow-steps i");
+  for (var j = 0; j < bars.length; j++) {
+    if (n > bars.length || j < n - 1) bars[j].className = "done";
+    else if (j === n - 1) bars[j].className = "now";
+    else bars[j].className = "";
+  }
+
+  var body = card.querySelector(".modal-card");
+  if (body) body.scrollTop = 0;
+}
+
+function flowErr(id, msg) {
+  var el = rnEl(id);
+  if (!el) return;
+  if (!msg) { el.classList.remove("on"); el.textContent = ""; return; }
+  el.textContent = msg;
+  el.classList.remove("on");
+  void el.offsetWidth;
+  el.classList.add("on");
+}
+
+function onlyDigits(v, max) {
+  var s = String(v || "").replace(/\D/g, "");
+  return max ? s.slice(0, max) : s;
+}
+
+function bnNum(v) {
+  return String(v).replace(/[0-9]/g, function (d) { return "০১২৩৪৫৬৭৮৯".charAt(parseInt(d, 10)); });
+}
+
+var BN_MONTHS = ["জানু", "ফেব", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্ট", "অক্টো", "নভে", "ডিসে"];
+
+function expiryText(days) {
+  var d = new Date();
+  d.setDate(d.getDate() + (days || 30));
+  return bnNum(d.getDate()) + " " + BN_MONTHS[d.getMonth()] + " " + bnNum(d.getFullYear());
+}
+
+function validPhone(p) { return /^01[3-9]\d{8}$/.test(p); }
+
+function getPkg(id) {
+  for (var i = 0; i < RNET_PACKAGES.length; i++) if (RNET_PACKAGES[i].id === id) return RNET_PACKAGES[i];
+  return null;
+}
+
+/* ---------- OTP boxes ---------- */
+function otpBoxes(rowId) {
+  var row = rnEl(rowId);
+  return row ? row.querySelectorAll("input") : [];
+}
+
+function otpValue(rowId) {
+  var b = otpBoxes(rowId), s = "";
+  for (var i = 0; i < b.length; i++) s += b[i].value;
+  return s;
+}
+
+function otpClear(rowId) {
+  var b = otpBoxes(rowId);
+  for (var i = 0; i < b.length; i++) { b[i].value = ""; b[i].classList.remove("filled"); }
+}
+
+function otpInit(rowId) {
+  var boxes = otpBoxes(rowId);
+  for (var i = 0; i < boxes.length; i++) {
+    (function (box, idx) {
+      box.addEventListener("input", function () {
+        box.value = onlyDigits(box.value, 1);
+        box.classList.toggle("filled", !!box.value);
+        if (box.value && idx < boxes.length - 1) boxes[idx + 1].focus();
+      });
+      box.addEventListener("keydown", function (e) {
+        if (e.key === "Backspace" && !box.value && idx > 0) {
+          e.preventDefault();
+          boxes[idx - 1].focus();
+          boxes[idx - 1].value = "";
+          boxes[idx - 1].classList.remove("filled");
+        } else if (e.key === "ArrowLeft" && idx > 0) {
+          boxes[idx - 1].focus();
+        } else if (e.key === "ArrowRight" && idx < boxes.length - 1) {
+          boxes[idx + 1].focus();
+        }
+      });
+      box.addEventListener("paste", function (e) {
+        var raw = (e.clipboardData || window.clipboardData).getData("text");
+        var t = onlyDigits(raw, boxes.length);
+        if (!t) return;
+        e.preventDefault();
+        for (var k = 0; k < boxes.length; k++) {
+          boxes[k].value = t.charAt(k) || "";
+          boxes[k].classList.toggle("filled", !!boxes[k].value);
+        }
+        boxes[Math.min(t.length, boxes.length - 1)].focus();
+      });
+      box.addEventListener("focus", function () { if (box.select) box.select(); });
+    })(boxes[i], i);
+  }
+}
+
+/* ---------- resend timer ---------- */
+var rnOtpTimer = null;
+
+function startResend(btnId, secs) {
+  var btn = rnEl(btnId);
+  if (!btn) return;
+  if (rnOtpTimer) { clearInterval(rnOtpTimer); rnOtpTimer = null; }
+  var left = secs || 30;
+  btn.disabled = true;
+  btn.textContent = "আবার পাঠান (" + bnNum(left) + ")";
+  rnOtpTimer = setInterval(function () {
+    left--;
+    if (left <= 0) {
+      clearInterval(rnOtpTimer);
+      rnOtpTimer = null;
+      btn.disabled = false;
+      btn.textContent = "আবার পাঠান";
+    } else {
+      btn.textContent = "আবার পাঠান (" + bnNum(left) + ")";
+    }
+  }, 1000);
+}
+
+function togglePin(id, btn) {
+  var el = rnEl(id);
+  if (!el) return;
+  if (el.type === "password") { el.type = "text"; btn.textContent = "🙈"; }
+  else { el.type = "password"; btn.textContent = "👁️"; }
+}
+
+/* ---------- package list ---------- */
+function renderPkgList() {
+  var wrap = rnEl("regPkgList");
+  if (!wrap) return;
+  var html = "";
+  for (var i = 0; i < RNET_PACKAGES.length; i++) {
+    var p = RNET_PACKAGES[i];
+    html += '<button type="button" class="pkg-pick-item" data-pkg="' + p.id + '" onclick="regPickPkg(\'' + p.id + '\')">' +
+      '<span class="pkg-radio"></span>' +
+      '<span class="pkg-pick-txt">' +
+        '<span class="pkg-pick-name">' + p.name + ' প্যাকেজ</span>' +
+        '<span class="pkg-pick-sub">' + p.sub + '</span>' +
+      '</span>' +
+      (p.tag ? '<span class="pkg-pick-tag">' + p.tag + '</span>' : '') +
+      '<span class="pkg-pick-price">৳' + p.price + '</span>' +
+      '</button>';
+  }
+  wrap.innerHTML = html;
+}
+
+/* ============================================================
+   REGISTER
+   ============================================================ */
+function regOpen() {
+  RNET.phone = ""; RNET.pin = ""; RNET.pkg = null; RNET.pay = "";
+  rnEl("regPhone").value = "";
+  rnEl("regPin").value = ""; rnEl("regPin2").value = "";
+  otpClear("regOtpBoxes");
+  flowErr("regPhoneErr", ""); flowErr("regOtpErr", ""); flowErr("regPinErr", "");
+  flowErr("regPkgErr", ""); flowErr("payErr", "");
+
+  var items = rnEl("regPkgList").querySelectorAll(".pkg-pick-item");
+  for (var i = 0; i < items.length; i++) items[i].classList.remove("sel");
+  var pays = rnEl("regPayGrid").querySelectorAll(".pay-opt");
+  for (var j = 0; j < pays.length; j++) pays[j].classList.remove("sel");
+
+  rnEl("regPkgNext").disabled = true;
+  rnEl("payBtn").disabled = false;
+  rnEl("payBtn").textContent = "পেমেন্ট করুন";
+
+  flowSetStep("regModal", 1);
+  flowOpen("regModal");
+  setTimeout(function () { rnEl("regPhone").focus(); }, 260);
+}
+
+function regSendOtp() {
+  var phone = onlyDigits(rnEl("regPhone").value, 11);
+  rnEl("regPhone").value = phone;
+  if (!validPhone(phone)) {
+    flowErr("regPhoneErr", "সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন। যেমন: 01712345678");
+    return;
+  }
+  var res = RNET_API.sendOtp(phone);
+  if (!res || !res.ok) {
+    flowErr("regPhoneErr", "OTP পাঠানো যায়নি। একটু পরে আবার চেষ্টা করুন।");
+    return;
+  }
+  flowErr("regPhoneErr", "");
+  RNET.phone = phone;
+  rnEl("regOtpPhone").textContent = phone;
+  otpClear("regOtpBoxes");
+  flowSetStep("regModal", 2);
+  startResend("regOtpResend", 30);
+  setTimeout(function () { var b = otpBoxes("regOtpBoxes")[0]; if (b) b.focus(); }, 240);
+}
+
+function regResendOtp() {
+  if (!RNET.phone) return;
+  RNET_API.sendOtp(RNET.phone);
+  otpClear("regOtpBoxes");
+  flowErr("regOtpErr", "");
+  startResend("regOtpResend", 30);
+  var b = otpBoxes("regOtpBoxes")[0];
+  if (b) b.focus();
+}
+
+function regVerifyOtp() {
+  var code = otpValue("regOtpBoxes");
+  if (code.length !== 6) {
+    flowErr("regOtpErr", "৬ ডিজিটের OTP সম্পূর্ণ লিখুন।");
+    return;
+  }
+  var res = RNET_API.verifyOtp(RNET.phone, code);
+  if (!res || !res.ok) {
+    flowErr("regOtpErr", "OTP মেলেনি। আবার দেখে লিখুন, অথবা ‘আবার পাঠান’ চাপুন।");
+    otpClear("regOtpBoxes");
+    var b = otpBoxes("regOtpBoxes")[0];
+    if (b) b.focus();
+    return;
+  }
+  flowErr("regOtpErr", "");
+  flowSetStep("regModal", 3);
+  setTimeout(function () { rnEl("regPin").focus(); }, 240);
+}
+
+function regSavePin() {
+  var p1 = onlyDigits(rnEl("regPin").value, 4);
+  var p2 = onlyDigits(rnEl("regPin2").value, 4);
+  rnEl("regPin").value = p1;
+  rnEl("regPin2").value = p2;
+
+  if (p1.length !== 4) {
+    flowErr("regPinErr", "৪ ডিজিটের পিন দিন।");
+    return;
+  }
+  if (p1 !== p2) {
+    flowErr("regPinErr", "দুইবার লেখা পিন মিলছে না। আবার লিখুন।");
+    rnEl("regPin2").value = "";
+    rnEl("regPin2").focus();
+    return;
+  }
+  flowErr("regPinErr", "");
+  RNET.pin = p1;
+  flowSetStep("regModal", 4);
+}
+
+function regPickPkg(id) {
+  RNET.pkg = id;
+  var items = rnEl("regPkgList").querySelectorAll(".pkg-pick-item");
+  for (var i = 0; i < items.length; i++) {
+    items[i].classList.toggle("sel", items[i].getAttribute("data-pkg") === id);
+  }
+  rnEl("regPkgNext").disabled = false;
+  flowErr("regPkgErr", "");
+}
+
+function regToPayment() {
+  var p = getPkg(RNET.pkg);
+  if (!p) { flowErr("regPkgErr", "একটি প্যাকেজ বেছে নিন।"); return; }
+  rnEl("payPhone").textContent = RNET.phone;
+  rnEl("payPkg").textContent = p.name + " • ৳" + p.price;
+  rnEl("payTotal").textContent = "৳" + p.price;
+  rnEl("payBtn").textContent = "৳" + p.price + " পেমেন্ট করুন";
+  flowErr("payErr", "");
+  flowSetStep("regModal", 5);
+}
+
+function regPickPay(btn) {
+  RNET.pay = btn.getAttribute("data-pay");
+  var all = rnEl("regPayGrid").querySelectorAll(".pay-opt");
+  for (var i = 0; i < all.length; i++) all[i].classList.toggle("sel", all[i] === btn);
+  flowErr("payErr", "");
+}
+
+function regPay() {
+  var p = getPkg(RNET.pkg);
+  if (!p) { flowSetStep("regModal", 4); return; }
+  if (!RNET.pay) { flowErr("payErr", "পেমেন্ট মাধ্যম বেছে নিন।"); return; }
+
+  flowErr("payErr", "");
+  var btn = rnEl("payBtn");
+  btn.disabled = true;
+  btn.textContent = "পেমেন্ট প্রসেস হচ্ছে…";
+
+  setTimeout(function () {
+    var res = RNET_API.register({ phone: RNET.phone, pin: RNET.pin, pkg: p.id, method: RNET.pay });
+    btn.disabled = false;
+    if (!res || !res.ok) {
+      btn.textContent = "আবার চেষ্টা করুন";
+      flowErr("payErr", "পেমেন্ট সম্পন্ন হয়নি। আবার চেষ্টা করুন।");
+      return;
+    }
+    var exp = expiryText(p.days);
+    RNET.account = { phone: RNET.phone, pin: RNET.pin, pkg: p.name, price: p.price, days: p.days, expires: exp };
+    try { localStorage.setItem("rnet_account", JSON.stringify(RNET.account)); } catch (e) {}
+
+    rnEl("regDonePhone").textContent = RNET.phone;
+    rnEl("regDonePkg").textContent = p.name + " • ৳" + p.price;
+    rnEl("regDoneExp").textContent = exp;
+    flowSetStep("regModal", 6);
+  }, 1200);
+}
+
+function regGoLogin() {
+  flowClose("regModal");
+  prefillLogin(RNET.phone);
+}
+
+function prefillLogin(phone) {
+  var form = document.login;
+  if (form && form.username) form.username.value = phone || "";
+  if (form && form.password) form.password.value = "";
+  openModal();
+  setTimeout(function () { if (form && form.password) form.password.focus(); }, 260);
+}
+
+/* ============================================================
+   VOUCHER
+   ============================================================ */
+function vouOpen() {
+  RNET.phone = ""; RNET.pin = ""; RNET.voucher = "";
+  rnEl("vouPhone").value = "";
+  rnEl("vouPin").value = ""; rnEl("vouPin2").value = "";
+  rnEl("vouNo").value = "";
+  otpClear("vouOtpBoxes");
+  flowErr("vouPhoneErr", ""); flowErr("vouOtpErr", ""); flowErr("vouPinErr", ""); flowErr("vouNoErr", "");
+  flowSetStep("voucherModal", 1);
+  flowOpen("voucherModal");
+  setTimeout(function () { rnEl("vouPhone").focus(); }, 260);
+}
+
+function vouSendOtp() {
+  var phone = onlyDigits(rnEl("vouPhone").value, 11);
+  rnEl("vouPhone").value = phone;
+  if (!validPhone(phone)) {
+    flowErr("vouPhoneErr", "সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন। যেমন: 01712345678");
+    return;
+  }
+  var res = RNET_API.sendOtp(phone);
+  if (!res || !res.ok) {
+    flowErr("vouPhoneErr", "OTP পাঠানো যায়নি। একটু পরে আবার চেষ্টা করুন।");
+    return;
+  }
+  flowErr("vouPhoneErr", "");
+  RNET.phone = phone;
+  rnEl("vouOtpPhone").textContent = phone;
+  otpClear("vouOtpBoxes");
+  flowSetStep("voucherModal", 2);
+  startResend("vouOtpResend", 30);
+  setTimeout(function () { var b = otpBoxes("vouOtpBoxes")[0]; if (b) b.focus(); }, 240);
+}
+
+function vouResendOtp() {
+  if (!RNET.phone) return;
+  RNET_API.sendOtp(RNET.phone);
+  otpClear("vouOtpBoxes");
+  flowErr("vouOtpErr", "");
+  startResend("vouOtpResend", 30);
+  var b = otpBoxes("vouOtpBoxes")[0];
+  if (b) b.focus();
+}
+
+function vouVerifyOtp() {
+  var code = otpValue("vouOtpBoxes");
+  if (code.length !== 6) {
+    flowErr("vouOtpErr", "৬ ডিজিটের OTP সম্পূর্ণ লিখুন।");
+    return;
+  }
+  var res = RNET_API.verifyOtp(RNET.phone, code);
+  if (!res || !res.ok) {
+    flowErr("vouOtpErr", "OTP মেলেনি। আবার দেখে লিখুন, অথবা ‘আবার পাঠান’ চাপুন।");
+    otpClear("vouOtpBoxes");
+    var b = otpBoxes("vouOtpBoxes")[0];
+    if (b) b.focus();
+    return;
+  }
+  flowErr("vouOtpErr", "");
+  flowSetStep("voucherModal", 3);
+  setTimeout(function () { rnEl("vouPin").focus(); }, 240);
+}
+
+function vouSavePin() {
+  var p1 = onlyDigits(rnEl("vouPin").value, 4);
+  var p2 = onlyDigits(rnEl("vouPin2").value, 4);
+  rnEl("vouPin").value = p1;
+  rnEl("vouPin2").value = p2;
+
+  if (p1.length !== 4) {
+    flowErr("vouPinErr", "৪ ডিজিটের পিন দিন।");
+    return;
+  }
+  if (p1 !== p2) {
+    flowErr("vouPinErr", "দুইবার লেখা পিন মিলছে না। আবার লিখুন।");
+    rnEl("vouPin2").value = "";
+    rnEl("vouPin2").focus();
+    return;
+  }
+  flowErr("vouPinErr", "");
+  RNET.pin = p1;
+  flowSetStep("voucherModal", 4);
+  setTimeout(function () { rnEl("vouNo").focus(); }, 240);
+}
+
+function vouSubmit() {
+  var v = String(rnEl("vouNo").value || "").replace(/[^0-9a-zA-Z]/g, "").toUpperCase();
+  if (v.length < 6) {
+    flowErr("vouNoErr", "ভাউচার নম্বরটি কমপক্ষে ৬ ডিজিট/অক্ষর হতে হবে।");
+    return;
+  }
+  var res = RNET_API.activateVoucher({ phone: RNET.phone, pin: RNET.pin, voucher: v });
+  if (!res || !res.ok) {
+    flowErr("vouNoErr", "ভাউচার নম্বরটি সঠিক নয়, অথবা আগে ব্যবহার করা হয়েছে।");
+    return;
+  }
+  flowErr("vouNoErr", "");
+  RNET.voucher = v;
+  RNET.account = { phone: RNET.phone, pin: RNET.pin, pkg: "ভাউচার প্যাকেজ", price: 0, days: 30, expires: expiryText(30) };
+  try { localStorage.setItem("rnet_account", JSON.stringify(RNET.account)); } catch (e) {}
+
+  rnEl("vouDonePhone").textContent = RNET.phone;
+  rnEl("vouDoneNo").textContent = v.replace(/(.{4})/g, "$1 ").trim();
+  flowSetStep("voucherModal", 5);
+}
+
+function vouGoLogin() {
+  flowClose("voucherModal");
+  prefillLogin(RNET.phone);
+}
+
+/* ============================================================
+   SELF CARE
+   ============================================================ */
+function scOpen() {
+  rnEl("scUser").value = "";
+  rnEl("scPass").value = "";
+  flowErr("scErr", "");
+  flowSetStep("scModal", 1);
+  flowOpen("scModal");
+  setTimeout(function () { rnEl("scUser").focus(); }, 260);
+}
+
+function scLogin() {
+  var u = String(rnEl("scUser").value || "").trim();
+  var p = String(rnEl("scPass").value || "").trim();
+  if (!u || !p) {
+    flowErr("scErr", "মোবাইল/ইউজারনেম এবং পিন দুটোই দিন।");
+    return;
+  }
+
+  var saved = null;
+  try { saved = JSON.parse(localStorage.getItem("rnet_account") || "null"); } catch (e) {}
+
+  var ok = false;
+  var acc = null;
+
+  if (RNET_DEMO) {
+    if (u === "123456" && p === "123456") {
+      ok = true;
+      acc = saved || { phone: "01712345678", pkg: "৩০ দিন", price: 150, days: 30, expires: expiryText(30) };
+    } else if (saved && (u === saved.phone || u === "123456") && p === saved.pin) {
+      ok = true;
+      acc = saved;
+    }
+  } else {
+    var res = RNET_API.selfCare({ user: u, pass: p });
+    if (res && res.ok) { ok = true; acc = res.account; }
+  }
+
+  if (!ok) {
+    flowErr("scErr", "মোবাইল নম্বর বা পিন মেলেনি। আবার চেষ্টা করুন।");
+    rnEl("scPass").value = "";
+    rnEl("scPass").focus();
+    return;
+  }
+
+  flowErr("scErr", "");
+  RNET.account = acc;
+  fillAccount(acc);
+  flowSetStep("scModal", 2);
+}
+
+function fillAccount(acc) {
+  acc = acc || {};
+  rnEl("scUid").textContent = acc.phone || "—";
+  rnEl("scPkg").textContent = (acc.pkg || "—") + (acc.price ? " • ৳" + acc.price : "");
+  rnEl("scExp").textContent = acc.expires || "—";
+  rnEl("scData").textContent = acc.data || "১২.৪ GB বাকি";
+
+  var mac = "—";
+  var chips = document.querySelectorAll(".device-chip");
+  if (chips.length > 1) mac = chips[1].textContent.replace(/^\s*MAC:\s*/i, "");
+  rnEl("scMac").textContent = mac;
+
+  rnEl("scDataLbl").textContent = "৩.৬ GB / ১৬ GB";
+  var bar = rnEl("scBar");
+  if (bar) bar.style.width = "22%";
+}
+
+function scLogout() {
+  rnEl("scPass").value = "";
+  flowSetStep("scModal", 1);
+  setTimeout(function () { rnEl("scUser").focus(); }, 200);
+}
+
+function scRecharge() {
+  flowClose("scModal");
+  var el = rnEl("packages");
+  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* ============================================================
+   FORGOT PIN
+   ============================================================ */
+function fpOpen() {
+  RNET.fpUser = "";
+  rnEl("fpUser").value = "";
+  rnEl("fpPin").value = "";
+  rnEl("fpPin2").value = "";
+  otpClear("fpOtpBoxes");
+  flowErr("fpIdErr", "");
+  flowErr("fpOtpErr", "");
+  flowErr("fpPinErr", "");
+  flowSetStep("forgotModal", 1);
+  flowOpen("forgotModal");
+  setTimeout(function () { rnEl("fpUser").focus(); }, 260);
+}
+
+function fpSendOtp() {
+  var v = String(rnEl("fpUser").value || "").trim();
+  if (!v) {
+    flowErr("fpIdErr", "মোবাইল নম্বর অথবা ইউজারনেম দিন।");
+    return;
+  }
+  if (/^[0-9]+$/.test(v)) {
+    if (!validPhone(v)) {
+      flowErr("fpIdErr", "সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন। যেমন: 01712345678");
+      return;
+    }
+  } else if (v.length < 3) {
+    flowErr("fpIdErr", "ইউজারনেম কমপক্ষে ৩ অক্ষরের হতে হবে।");
+    return;
+  }
+
+  var res = RNET_API.sendOtp(v);
+  if (!res || !res.ok) {
+    flowErr("fpIdErr", "OTP পাঠানো যায়নি। একটু পরে আবার চেষ্টা করুন।");
+    return;
+  }
+  flowErr("fpIdErr", "");
+  RNET.fpUser = v;
+  rnEl("fpOtpUser").textContent = v;
+  otpClear("fpOtpBoxes");
+  flowSetStep("forgotModal", 2);
+  startResend("fpOtpResend", 30);
+  setTimeout(function () { var b = otpBoxes("fpOtpBoxes")[0]; if (b) b.focus(); }, 240);
+}
+
+function fpResendOtp() {
+  if (!RNET.fpUser) return;
+  RNET_API.sendOtp(RNET.fpUser);
+  otpClear("fpOtpBoxes");
+  flowErr("fpOtpErr", "");
+  startResend("fpOtpResend", 30);
+  var b = otpBoxes("fpOtpBoxes")[0];
+  if (b) b.focus();
+}
+
+function fpVerifyOtp() {
+  var code = otpValue("fpOtpBoxes");
+  if (code.length !== 6) {
+    flowErr("fpOtpErr", "৬ ডিজিটের OTP সম্পূর্ণ লিখুন।");
+    return;
+  }
+  var res = RNET_API.verifyOtp(RNET.fpUser, code);
+  if (!res || !res.ok) {
+    flowErr("fpOtpErr", "OTP মেলেনি। আবার দেখে লিখুন, অথবা ‘আবার পাঠান’ চাপুন।");
+    otpClear("fpOtpBoxes");
+    var b = otpBoxes("fpOtpBoxes")[0];
+    if (b) b.focus();
+    return;
+  }
+  flowErr("fpOtpErr", "");
+  flowSetStep("forgotModal", 3);
+  setTimeout(function () { rnEl("fpPin").focus(); }, 240);
+}
+
+function fpSavePin() {
+  var p1 = onlyDigits(rnEl("fpPin").value, 4);
+  var p2 = onlyDigits(rnEl("fpPin2").value, 4);
+  rnEl("fpPin").value = p1;
+  rnEl("fpPin2").value = p2;
+
+  if (p1.length !== 4) {
+    flowErr("fpPinErr", "৪ ডিজিটের পিন দিন।");
+    return;
+  }
+  if (p1 !== p2) {
+    flowErr("fpPinErr", "দুইবার লেখা পিন মিলছে না। আবার লিখুন।");
+    rnEl("fpPin2").value = "";
+    rnEl("fpPin2").focus();
+    return;
+  }
+
+  var res = RNET_API.resetPin({ user: RNET.fpUser, pin: p1 });
+  if (!res || !res.ok) {
+    flowErr("fpPinErr", "পিন রিসেট করা যায়নি। একটু পরে আবার চেষ্টা করুন।");
+    return;
+  }
+  flowErr("fpPinErr", "");
+
+  /* demo: keep the local account in sync so self-care still works */
+  try {
+    var saved = JSON.parse(localStorage.getItem("rnet_account") || "null");
+    if (saved && (saved.phone === RNET.fpUser || saved.user === RNET.fpUser)) {
+      saved.pin = p1;
+      localStorage.setItem("rnet_account", JSON.stringify(saved));
+    }
+  } catch (e) {}
+
+  rnEl("fpDoneUser").textContent = RNET.fpUser;
+  flowSetStep("forgotModal", 4);
+}
+
+function fpGoLogin() {
+  flowClose("forgotModal");
+  prefillLogin(/^[0-9]+$/.test(RNET.fpUser) ? RNET.fpUser : "");
+}
+
+/* ---------- init ---------- */
+function rnetInit() {
+  renderPkgList();
+  otpInit("regOtpBoxes");
+  otpInit("vouOtpBoxes");
+  otpInit("fpOtpBoxes");
+
+  if (!RNET_DEMO) {
+    ["regDemoHint", "vouDemoHint", "scDemoHint", "fpDemoHint"].forEach(function (id) {
+      var el = rnEl(id);
+      if (el) el.style.display = "none";
+    });
+  }
+
+  ["regPhone", "vouPhone"].forEach(function (id) {
+    var el = rnEl(id);
+    if (!el) return;
+    el.addEventListener("input", function () { el.value = onlyDigits(el.value, 11); });
+    el.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      if (id === "regPhone") regSendOtp(); else vouSendOtp();
+    });
+  });
+
+  [["regPin", "regPin2"], ["vouPin", "vouPin2"], ["fpPin", "fpPin2"]].forEach(function (pair) {
+    pair.forEach(function (id) {
+      var el = rnEl(id);
+      if (!el) return;
+      el.addEventListener("input", function () { el.value = onlyDigits(el.value, 4); });
+      el.addEventListener("keydown", function (e) {
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        if (id === pair[0]) rnEl(pair[1]).focus();
+        else if (pair[0].indexOf("reg") === 0) regSavePin();
+        else if (pair[0].indexOf("vou") === 0) vouSavePin();
+        else fpSavePin();
+      });
+    });
+  });
+
+  var fpUser = rnEl("fpUser");
+  if (fpUser) {
+    fpUser.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); fpSendOtp(); }
+    });
+  }
+
+  var vouNo = rnEl("vouNo");
+  if (vouNo) {
+    vouNo.addEventListener("input", function () {
+      vouNo.value = vouNo.value.replace(/[^0-9a-zA-Z ]/g, "").toUpperCase();
+    });
+    vouNo.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); vouSubmit(); }
+    });
+  }
+
+  var scPass = rnEl("scPass");
+  if (scPass) {
+    scPass.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); scLogin(); }
+    });
+  }
+
+  ["loginModal", "regModal", "voucherModal", "scModal", "forgotModal"].forEach(function (id) {
+    var m = rnEl(id);
+    if (!m) return;
+    m.addEventListener("click", function (e) { if (e.target === m) m.classList.remove("active"); });
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    ["regModal", "voucherModal", "scModal", "forgotModal"].forEach(function (id) {
+      var m = rnEl(id);
+      if (m && m.classList.contains("active")) m.classList.remove("active");
+    });
+  });
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", rnetInit);
+} else {
+  rnetInit();
+}
+</script>
+<script src="sim.js"></script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
+    <link rel="stylesheet" type="text/css" href="package.css">
+    <title>Package</title>
+</head>
+
+<body>
+    <main class="container">
+        <h4 class="text-center mt-6">Package page</h1>
+            <div class="text-end">
+                <a class="btn btn-primary btn-sm mr-2" href="login.html">Log In</a>
+                <a class="btn btn-success btn-sm" href="signup.html">Sign Up</a>
+            </div>
+            <div class="container">
+                <h5 id="noData" class="text-center my-5">No package Found</h5>
+                <div id="card-grid" class="row justify-content-start align-items-start"></div>
+            </div>
+
+
+           <!-- bKash implement  button -->
+           <h1>bKash Payment Integration</h1>
+           <button id="payBtn" class="payBtn">Pay with bKash</button>
+    </main>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://scripts.bkash.com/checkout/bKash-checkout.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM"
+        crossorigin="anonymous"></script>
+    <script src="js/TweenLite.min.js"></script>
+    <script src="js/EasePack.min.js"></script>
+    <script src="js/rAF.js"></script>
+    <script src="js/demo-1.js"></script>
+    <script src="/md5.js"></script>
+    <script type="text/javascript">
+        $(document).ready(function () {
+            // BASE URL
+            // const baseURL = `http://10.0.0.224:9090/api/v1`;
+            // -> PRODUCTION URL
+            const baseURL = 'https://shunnoit.top/rootbilling/api/v1';
+
+            // Fetch data from the API
+            $.getJSON(`${baseURL}/hotspot/package/${localStorage.getItem('merchant')}`, function (data) {
+
+                // CARD COMPONENT
+                if (data?.data && data?.data.length > 0) {
+                    $('#noData').addClass('d-none');
+                    data?.data.map(item => {
+                        const MB = Math.floor(item['limit-bytes-total'] / 1024);
+                        const GB = Math.floor(MB / 1024);
+                        let card = `
+                            <div class="col-sm-12 col-md-4 col-lg-3">
+                                <div class="card mb-2">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Package: ${item.aliasPackage ? item.aliasPackage : item.profile}</h5>
+                                        <h6 class="card-subtitle mb-2 text-muted">Limit-Time : ${item['limit-uptime']}</h6>
+                                        <p class="card-text">Mega Byte : ${GB > 0 ? `${GB} GB` : `${MB} MB`}</p>
+                                        <p class="card-text">Amount : ${item.amount > 0 ? `${item.amount} TK` : `0 TK`}</p>
+                                      <button type="button" class="payBtn btn-sm mr-2 btn btn-primary" data-bs-toggle="modal" data-bs-target="#exampleModal">
+                                            Payment
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>`;
+                        $('#card-grid').append(card);
+                    });
+                }
+            })
+                .fail(function (jqXHR, textStatus, errorThrown) {
+                    $('#noData').addClass('d-block');
+                    console.error("Request failed: " + textStatus + ", " + errorThrown); // Handle errors
+                });
+
+
+            // Load the bKash script dynamically
+            var paymentID = '';
+
+            // Initialize bKash
+            bKash.init({
+                paymentMode: 'checkout',
+                createRequest: function (request) {
+                    // Simulate an API call to create a payment request
+                    $.ajax({
+                        url: '/create-payment', // Replace with your server endpoint
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify({
+                            amount: '1000', // Replace with the actual amount
+                            intent: 'sale'
+                        }),
+                        success: function (data) {
+                            paymentID = data.paymentID; // Get the payment ID from the server response
+                            bKash.create().onSuccess(data); // Pass the data to bKash
+                        },
+                        error: function () {
+                            alert('Payment creation failed');
+                            bKash.create().onError(); // Signal bKash that payment creation failed
+                        }
+                    });
+                },
+                executeRequestOnAuthorization: function () {
+                    // Simulate an API call to execute the payment
+                    $.ajax({
+                        url: '/execute-payment', // Replace with your server endpoint
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify({
+                            paymentID: paymentID // Pass the payment ID received earlier
+                        }),
+                        success: function (data) {
+                            alert('Payment Successful');
+                            // Handle payment success actions
+                        },
+                        error: function () {
+                            alert('Payment execution failed');
+                            bKash.execute().onError(); // Signal bKash that payment execution failed
+                        }
+                    });
+                },
+                onClose: function () {
+                    alert('Payment process closed');
+                }
+            });
+
+            // Handle button click to initiate payment
+            $('#payBtn').click(function () {
+                console.log("sdkfdls")
+               
+            });
+
+            // Event delegation for dynamically created elements
+            $(document).on('click', '.payBtn', function () {
+                console.log('sdfl')
+                bKash.reconfigure({
+                    paymentRequest: {
+                        amount: '1000', // Replace with the actual amount
+                        intent: 'sale'
+                    }
+                });
+                bKash.create();
+            });
+            // });
+        });
+
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,3672 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8">
+<title>Device Watcher — 50005 — Full Documentation</title>
+<style>
+  @page { size: A4 portrait; margin: 12mm 11mm 14mm 11mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Nirmala UI","SolaimanLipi","Kalpurush","Segoe UI","Noto Sans Bengali",sans-serif;
+    font-size: 9.6pt; line-height: 1.55; color: #1b2430; margin: 0;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  h1,h2,h3,h4 { font-family: "Segoe UI","Nirmala UI",sans-serif; line-height: 1.28; }
+  h2 { font-size: 15pt; margin: 14pt 0 6pt; padding-bottom: 3pt;
+        border-bottom: 2px solid #0e7c66; color: #0b5f4f; page-break-after: avoid; }
+  h3 { font-size: 11.6pt; margin: 11pt 0 4pt; color: #123c33; page-break-after: avoid; }
+  h4 { font-size: 10.2pt; margin: 9pt 0 3pt; color: #25414d; page-break-after: avoid; }
+  p, li { orphans: 2; widows: 2; }
+  a { color: #0b6b8f; text-decoration: none; }
+  table { border-collapse: collapse; width: 100%; margin: 6pt 0 9pt;
+           font-size: 7.9pt; line-height: 1.35; page-break-inside: auto; }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; page-break-after: auto; }
+  th, td { border: 0.5pt solid #b9c6ce; padding: 2.6pt 3.4pt; vertical-align: top;
+            word-break: break-word; }
+  th { background: #e8f2ef; color: #0b4a3e; font-weight: 600; text-align: left; }
+  tbody tr:nth-child(even) td { background: #f7fbfa; }
+  code { font-family: Consolas,"Courier New",monospace; font-size: 8.4pt;
+          background: #eef3f6; padding: 0.5pt 2pt; border-radius: 2pt;
+          word-break: break-word; }
+  pre.code { font-family: Consolas,"Courier New",monospace; font-size: 7.1pt;
+              line-height: 1.32; background: #f6f8fa; border: 0.5pt solid #d6dee5;
+              border-left: 3pt solid #0e7c66; padding: 6pt 8pt; border-radius: 3pt;
+              white-space: pre-wrap; word-break: break-word; margin: 6pt 0;
+              page-break-inside: auto; }
+  blockquote { margin: 6pt 0; padding: 5pt 9pt; background: #fff8e6;
+                border-left: 3pt solid #e0a800; color: #4a3a10; font-size: 9pt; }
+  blockquote p { margin: 2pt 0; }
+  hr { border: 0; border-top: 0.6pt solid #ccd6dd; margin: 10pt 0; }
+  ul, ol { margin: 4pt 0 6pt 0; padding-left: 16pt; }
+  li { margin: 1.5pt 0; }
+
+  .cover { page-break-after: always; padding-top: 40mm; text-align: center; }
+  .cover .badge { display: inline-block; font-size: 8.5pt; letter-spacing: .12em;
+                   text-transform: uppercase; color: #0e7c66; border: 1pt solid #0e7c66;
+                   padding: 3pt 9pt; border-radius: 20pt; margin-bottom: 14pt; }
+  .cover h1 { font-size: 30pt; margin: 0 0 6pt; color: #0b3b33; letter-spacing: -.5pt; }
+  .cover .sub { font-size: 13pt; color: #43596b; margin-bottom: 26pt; }
+  .cover .meta { display: inline-block; text-align: left; font-size: 9.4pt;
+                  background: #f4f9f8; border: 0.6pt solid #cfe2dd; border-radius: 5pt;
+                  padding: 12pt 18pt; line-height: 1.9; }
+  .cover .meta b { color: #0b4a3e; }
+  .cover .stats { margin-top: 20pt; font-size: 10.5pt; color: #24333f; }
+  .cover .stats span { display: inline-block; margin: 0 9pt; }
+  .cover .foot { margin-top: 30pt; font-size: 8.4pt; color: #7c8b97; }
+
+  .toc { page-break-after: always; }
+  .toc h2 { border-bottom-color: #b9c6ce; }
+  .toc ol { font-size: 11pt; line-height: 2.1; padding-left: 18pt; }
+
+  .section { page-break-before: always; }
+  .section > h1 { font-size: 17pt; color: #0b3b33; margin: 0 0 10pt;
+                   padding-bottom: 5pt; border-bottom: 3pt solid #0e7c66; }
+</style></head><body>
+
+<div class="cover">
+  <div class="badge">Technical Documentation</div>
+  <h1>Device Watcher</h1>
+  <div class="sub">Torongo Billing &nbsp;·&nbsp; MikroTik 50005</div>
+  <div class="meta">
+    <div><b>Site</b> &nbsp; 50005 &nbsp;—&nbsp; vpn.torongo.app:50005</div>
+    <div><b>Router</b> &nbsp; MikroTik CCR1009-7G-1C-1S+</div>
+    <div><b>RouterOS</b> &nbsp; 7.23.5 (long-term) &nbsp;·&nbsp; firmware 7.9.1</div>
+    <div><b>Serial</b> &nbsp; E3210F59265A</div>
+    <div><b>Identity</b> &nbsp; Mikroitk-0382368c-6151-4c63-b213-de0079b00ed2</div>
+    <div><b>Scope</b> &nbsp; AP inventory · device sync · billing API</div>
+    <div><b>Date</b> &nbsp; 2026-11-24</div>
+  </div>
+  <div class="stats">
+    <span>🟢 17 AP online</span> · <span>🔴 1 offline</span> ·
+    <span>79 hotspot host</span> · <span>26 active login</span>
+  </div>
+  <div class="foot">Read-only documentation — কোনো configuration পরিবর্তন করা হয়নি</div>
+</div>
+
+<div class="toc">
+  <h2>সূচি</h2>
+  <ol><li><a href="#ap">১. AP Master Table (লাইভ)</a></li>
+<li><a href="#guide">২. Developer Guide</a></li>
+<li><a href="#api">৩. API Design & Sync</a></li>
+<li><a href="#schema">৪. Database Schema (MySQL)</a></li>
+<li><a href="#cmds">৫. RouterOS — সব Command</a></li>
+<li><a href="#files">৬. ফাইল তালিকা & Rollback</a></li></ol>
+  <p style="font-size:9pt;color:#5a6b78;margin-top:16pt">
+    এই PDF-এ আছে — লাইভ AP টেবিল, পূর্ণ developer guide (টেবিল তালিকা, merged view,
+    AP add ফর্ম, sync worker, API, UI, alert, Phase-2, security, deployment,
+    troubleshooting), API ডিজাইন, সম্পূর্ণ SQL schema, এবং প্রতিটা RouterOS command।
+  </p>
+</div>
+
+<div class="section" id="ap"><h1>১. AP Master Table (লাইভ)</h1>
+<h2 id="ap-master-table">১. AP Master Table — ৫০০০৫ (১৮টা)</h2>
+<p><code>clients_now = n/a</code> — per-AP client রাউটার থেকে মাপা যায় না (গাইড §৬ দেখুন)।</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>IP</th>
+<th>MAC</th>
+<th>Host-name</th>
+<th>Vendor</th>
+<th>Model</th>
+<th>DHCP</th>
+<th>Last-seen</th>
+<th>ARP</th>
+<th>Status</th>
+<th>AP uptime</th>
+<th>Out</th>
+<th>Conns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>10.20.51.21</code></td>
+<td><code>20:23:51:75:FC:F4</code></td>
+<td>ArcherAX15</td>
+<td>TP-Link</td>
+<td>Archer AX15</td>
+<td>bound</td>
+<td>6s</td>
+<td>complete</td>
+<td>🟢 online</td>
+<td>2d5h39m36s</td>
+<td>10.77 MB</td>
+<td>2</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>10.20.51.31</code></td>
+<td><code>58:04:4F:2E:31:C0</code></td>
+<td>ArcherC6</td>
+<td>TP-Link</td>
+<td>Archer C6</td>
+<td>bound</td>
+<td>27s</td>
+<td>complete</td>
+<td>🟢 online</td>
+<td>2d5h39m21s</td>
+<td>10.89 MB</td>
+<td>0</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>10.20.51.37</code></td>
+<td><code>08:8A:F1:62:B5:28</code></td>
+<td>MR80X</td>
+<td>Mercusys</td>
+<td>MR80X</td>
+<td>bound</td>
+<td>5h56m14s</td>
+<td>complete</td>
+<td>🟢 online</td>
+<td>2d5h39m22s</td>
+<td>10.87 MB</td>
+<td>1</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>10.20.51.46</code></td>
+<td><code>B8:FB:B3:89:7D:28</code></td>
+<td>ArcherC6</td>
+<td>TP-Link</td>
+<td>Archer C6</td>
+<td>bound</td>
+<td>2h29m20s</td>
+<td>complete</td>
+<td>🟢 online</td>
+<td>2d5h39m24s</td>
+<td>10.80 MB</td>
+<td>1</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>10.20.51.48</code></td>
+<td><code>60:15:6F:84:49:E8</code></td>
+<td>TLWR846N</td>
+<td>TP-Link</td>
+<td>TL-WR846N</td>
+<td>bound</td>
+<td>17h13m38s</td>
+<td>complete</td>
+<td>🟢 online</td>
+<td>-</td>
+<td>0.00 MB</td>
+<td>0</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>10.20.51.58</code></td>
+<td><code>00:EB:D8:22:87:80</code></td>
+<td>halo-H30G</td>
+<td>TP-Link</td>
+<td>Halo H30G</td>
+<td>bound</td>
+<td>1d3h43m38s</td>
+<td>complete</td>
+<td>🟢 online</td>
+<td>1d4h6m49s</td>
+<td>4.15 MB</td>
+<td>1</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>10.20.51.64</code></td>
+<td><code>EC:B9:31:C9:12:08</code></td>
+<td>deco-M4R</td>
+<td>TP-Link</td>
+<td>Deco M4R</td>
+<td>bound</td>
+<td>1d3h42m58s</td>
+<td>complete</td>
+<td>🟢 online</td>
+<td>3d7h43m6s</td>
+<td>15.84 MB</td>
+<td>0</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>10.20.51.89</code></td>
+<td><code>EC:B9:31:C9:40:04</code></td>
+<td>deco-M4R</td>
+<td>TP-Link</td>
+<td>Deco M4R</td>
+<td>bound</td>
+<td>1d43m50s</td>
+<td>complete</td>
+<td>🟢 online</td>
+<td>5d11h43m25s</td>
+<td>26.22 MB</td>
+<td>1</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>10.20.51.111</code></td>
+<td><code>00:EB:D8:2F:38:60</code></td>
+<td>halo-H30G</td>
+<td>TP-Link</td>
+<td>Halo H30G</td>
+<td>bound</td>
+<td>9h18m35s</td>
+<td>complete</td>
+<td>🟢 online</td>
+<td>3d11h23m58s</td>
+<td>12.47 MB</td>
+<td>1</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>10.20.51.119</code></td>
+<td><code>EC:B9:31:C9:16:8C</code></td>
+<td>deco-M4R</td>
+<td>TP-Link</td>
+<td>Deco M4R</td>
+<td>bound</td>
+<td>1d3h43m11s</td>
+<td>complete</td>
+<td>🟢 online</td>
+<td>3d7h42m59s</td>
+<td>15.96 MB</td>
+<td>1</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>10.20.51.209</code></td>
+<td><code>EC:B9:31:C9:55:40</code></td>
+<td>deco-M4R</td>
+<td>TP-Link</td>
+<td>Deco M4R</td>
+<td>bound</td>
+<td>8h3s</td>
+<td>complete</td>
+<td>🟢 online</td>
+<td>5d11h43m26s</td>
+<td>26.30 MB</td>
+<td>0</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>10.20.51.235</code></td>
+<td><code>EC:B9:31:C9:55:94</code></td>
+<td>deco-M4R</td>
+<td>TP-Link</td>
+<td>Deco M4R</td>
+<td>bound</td>
+<td>9h18m11s</td>
+<td>complete</td>
+<td>🟢 online</td>
+<td>3d11h23m38s</td>
+<td>16.60 MB</td>
+<td>0</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>10.21.0.235</code></td>
+<td><code>00:EB:D8:18:1E:E0</code></td>
+<td>halo-H30G</td>
+<td>TP-Link</td>
+<td>Halo H30G</td>
+<td>bound</td>
+<td>3h57m55s</td>
+<td>complete</td>
+<td>🟢 online</td>
+<td>4h3m58s</td>
+<td>0.60 MB</td>
+<td>0</td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>10.21.0.237</code></td>
+<td><code>EC:B9:31:C9:1C:0C</code></td>
+<td>deco-M4R</td>
+<td>TP-Link</td>
+<td>Deco M4R</td>
+<td><strong>offered</strong> ⚠️</td>
+<td>13s</td>
+<td>no-arp</td>
+<td>🔴 <strong>OFFLINE</strong></td>
+<td>-</td>
+<td>0.00 MB</td>
+<td>0</td>
+</tr>
+<tr>
+<td>15</td>
+<td><code>10.21.0.238</code></td>
+<td><code>08:8A:F1:62:A1:84</code></td>
+<td>MR80X</td>
+<td>Mercusys</td>
+<td>MR80X</td>
+<td>bound</td>
+<td>1h17m41s</td>
+<td>complete</td>
+<td>🟢 online</td>
+<td>11h24m39s</td>
+<td>2.36 MB</td>
+<td>0</td>
+</tr>
+<tr>
+<td>16</td>
+<td><code>10.21.0.246</code></td>
+<td><code>EC:B9:31:C9:11:EC</code></td>
+<td>deco-M4R</td>
+<td>TP-Link</td>
+<td>Deco M4R</td>
+<td>bound</td>
+<td>2h26m20s</td>
+<td>complete</td>
+<td>🟢 online</td>
+<td>2h26m21s</td>
+<td>0.49 MB</td>
+<td>1</td>
+</tr>
+<tr>
+<td>17</td>
+<td><code>10.21.1.58</code></td>
+<td><code>EC:B9:31:C9:23:9C</code></td>
+<td>deco-M4R</td>
+<td>TP-Link</td>
+<td>Deco M4R</td>
+<td>bound</td>
+<td>2h20m23s</td>
+<td>complete</td>
+<td>🟢 online</td>
+<td>2h20m46s</td>
+<td>0.34 MB</td>
+<td>1</td>
+</tr>
+<tr>
+<td>18</td>
+<td><code>10.21.1.59</code></td>
+<td><code>00:EB:D8:18:27:58</code></td>
+<td>halo-H30G</td>
+<td>TP-Link</td>
+<td>Halo H30G</td>
+<td>bound</td>
+<td>2h19m25s</td>
+<td>complete</td>
+<td>🟢 online</td>
+<td>2h19m20s</td>
+<td>0.32 MB</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>🟢 online = <strong>17</strong> · 🔴 offline = <strong>1</strong> · hotspot host = <strong>79</strong> · hotspot active = <strong>26</strong> · snapshot: 2026-11-23T19:12:01+01:00</p>
+</blockquote>
+</div>
+<div class="section" id="guide"><h1>২. Developer Guide</h1>
+
+<p><strong>Module:</strong> <code>Device Watcher</code> (Torongo billing)<br />
+<strong>Site:</strong> <code>50005</code> · MikroTik CCR1009-7G-1C-1S+ · RouterOS 7.23.5 long-term<br />
+<strong>Version:</strong> 1.0 · 2026-11-24<br />
+<strong>নীতি:</strong> একমুখী (read-only) sync — billing কখনো রাউটার বদলাবে না।</p>
+<hr />
+<h2 id="_1">সূচি</h2>
+<ol>
+<li><a href="#১-কী-বানাচ্ছি--এক-নজরে">কী বানাচ্ছি — এক নজরে</a></li>
+<li><a href="#২-architecture-ও-data-flow">Architecture ও data flow</a></li>
+<li><a href="#৩-টেবিল-তালিকা">টেবিল তালিকা (১১টা)</a></li>
+<li><a href="#৪--merged-master-table-v_dw_ap_master">★ Merged master table</a></li>
+<li><a href="#৫--ap-add-করার-সময়-কী-কী-তথ্য-লাগবে">★ AP add করার সময় কী কী তথ্য লাগবে</a></li>
+<li><a href="#৬-ap-র-তথ্য-কোথা-থেকে-আসবে-source-map">AP-র তথ্য কোথা থেকে আসবে (source map)</a></li>
+<li><a href="#৭-sync-worker-spec">Sync worker spec</a></li>
+<li><a href="#৮-api-contract">API contract</a></li>
+<li><a href="#৯-ui-screen-spec">UI screen spec</a></li>
+<li><a href="#১০-alert-rules">Alert rules</a></li>
+<li><a href="#১১-phase-2--per-ap-client-count">Phase-2 — per-AP client count</a></li>
+<li><a href="#১২-security">Security</a></li>
+<li><a href="#১৩-deployment">Deployment</a></li>
+<li><a href="#১৪-troubleshooting">Troubleshooting</a></li>
+<li><a href="#১৫-acceptance-checklist">Acceptance checklist</a></li>
+</ol>
+<hr />
+<h2 id="_2">১. কী বানাচ্ছি — এক নজরে</h2>
+<table>
+<thead>
+<tr>
+<th>প্রশ্ন</th>
+<th>উত্তর</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>কত AP আছে?</td>
+<td>১৮ (১৭ online, ১ offline)</td>
+</tr>
+<tr>
+<td>কার কত ইউজার?</td>
+<td>❌ রাউটার জানে না → Phase-2</td>
+</tr>
+<tr>
+<td>মোট ডিভাইস?</td>
+<td>৭৯ host / ২৬ active login</td>
+</tr>
+<tr>
+<td>Data কোথা থেকে?</td>
+<td>RouterOS API, ৫টা core endpoint</td>
+</tr>
+<tr>
+<td>কত ঘন ঘন?</td>
+<td>৩০s (live), ৫মি (history)</td>
+</tr>
+<tr>
+<td>কোথায় রাখবে?</td>
+<td>MySQL, ১১টা টেবিল, key = MAC</td>
+</tr>
+<tr>
+<td>UI-তে কী দেখাবে?</td>
+<td>১টা merged view + হেডার কার্ড + alert</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_3">ফাইল</h3>
+<table>
+<thead>
+<tr>
+<th>ফাইল</th>
+<th>কী</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>device-watcher-schema.sql</code></td>
+<td><strong>১১ টেবিল + ৩ view + ১৮ AP seed</strong> (একবার চালান)</td>
+</tr>
+<tr>
+<td><code>device-watcher-developer-guide.md</code></td>
+<td>এই ডক</td>
+</tr>
+<tr>
+<td><code>device-watcher-50005-sync.php</code></td>
+<td>রেফারেন্স poller (কাজ করে, read-only)</td>
+</tr>
+<tr>
+<td><code>device-watcher-50005-api.md</code></td>
+<td>আগের ডিজাইন ডক (worker কোড সহ)</td>
+</tr>
+<tr>
+<td><code>device-watcher-50005.json</code></td>
+<td>সর্বশেষ payload (18 AP)</td>
+</tr>
+<tr>
+<td><code>routeros-50005-all-commands.rsc</code></td>
+<td>সব RouterOS command</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="architecture-data-flow">২. Architecture ও data flow</h2>
+<pre><code>┌─────────────┐   RouterOS API 8728   ┌────────────────────┐
+│  MikroTik   │ ────────────────────► │  dw-sync worker    │
+│  50005      │   read-only, throttled│  PHP CLI (cron 1m) │
+└─────────────┘                       └─────────┬──────────┘
+                                                │ upsert (MAC key)
+                        ┌───────────────────────┴──────────────────┐
+                        ▼                                          ▼
+              ┌──────────────────┐                      ┌──────────────────┐
+              │  LIVE tables     │                      │  HISTORY/ALERT    │
+              │  dw_ap           │                      │  dw_ap_stat       │
+              │  dw_device       │                      │  dw_alert         │
+              │  dw_router       │                      │  dw_sync_log      │
+              └────────┬─────────┘                      └──────────────────┘
+                       │ JOIN
+                       ▼
+              ┌──────────────────────┐        ┌───────────────────┐
+              │ v_dw_ap_master  ★    │ ─────► │  Device Watcher   │
+              │ (সব merge করা view)  │        │  page / API       │
+              └──────────────────────┘        └───────────────────┘
+</code></pre>
+<h3 id="_4">দুই স্তরের লেখা (গুরুত্বপূর্ণ নিয়ম)</h3>
+<pre><code>worker  →  শুধু &quot;live&quot; কলাম
+মানুষ   →  শুধু &quot;meta / inventory / billing&quot; কলাম
+────────────────────────────────────────────────────────
+কখনোই একে অন্যের কলাম ছোঁবে না  →  ম্যানুয়াল ডেটা কখনো মুছবে না
+</code></pre>
+<hr />
+<h2 id="_5">৩. টেবিল তালিকা</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>টেবিল</th>
+<th>কী রাখে</th>
+<th>Key</th>
+<th>কে লেখে</th>
+<th>বাড়ে?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>dw_router</code></td>
+<td>রাউটার identity, board, ROS version, uptime, poll config</td>
+<td><code>site_id+identity</code></td>
+<td>worker</td>
+<td>না</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>dw_model</code></td>
+<td>vendor/model catalog + OUI + hostname hint + web UI আছে কি</td>
+<td><code>vendor+model</code></td>
+<td>মানুষ (seed)</td>
+<td>না</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong><code>dw_ap</code></strong></td>
+<td><strong>AP-র সব — live + location + inventory + billing</strong></td>
+<td><code>site_id+mac</code></td>
+<td>worker + মানুষ</td>
+<td>১৭→N</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>dw_device</code></td>
+<td>ক্লায়েন্ট ফোন/ল্যাপটপ (hotspot host+active)</td>
+<td><code>site_id+mac</code></td>
+<td>worker</td>
+<td>79→</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>dw_client_ap_map</code></td>
+<td>কোন ডিভাইস কোন AP-তে (<strong>Phase-2</strong>)</td>
+<td><code>site_id+client_mac</code></td>
+<td>worker (SNMP)</td>
+<td>79→</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>dw_switch_port</code></td>
+<td>OLT/switch port inventory, port↔AP mapping</td>
+<td><code>site+switch+port</code></td>
+<td>মানুষ + SNMP</td>
+<td>না</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>dw_ap_stat</code></td>
+<td>৫-মিনিটের snapshot (graph)</td>
+<td><code>ap_id+ts</code></td>
+<td>worker</td>
+<td>✅ দ্রুত</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>dw_alert</code></td>
+<td>offline / stuck DHCP / foreign ARP / dup MAC</td>
+<td>auto</td>
+<td>worker</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>dw_sync_log</code></td>
+<td>প্রতি poll-এর অডিট (duration, rows, error)</td>
+<td>auto</td>
+<td>worker</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>dw_event</code></td>
+<td>AP add / retire / config change history</td>
+<td>auto</td>
+<td>মানুষ (UI)</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>11</td>
+<td><em>(view)</em> <code>v_dw_ap_master</code></td>
+<td><strong>সব merge করা এক টেবিল</strong></td>
+<td>—</td>
+<td>—</td>
+<td>না</td>
+</tr>
+<tr>
+<td>12</td>
+<td><em>(view)</em> <code>v_dw_device_live</code></td>
+<td>ডিভাইস + তার AP নাম</td>
+<td>—</td>
+<td>—</td>
+<td>না</td>
+</tr>
+<tr>
+<td>13</td>
+<td><em>(view)</em> <code>v_dw_dashboard</code></td>
+<td>হেডার কার্ডের সংখ্যা</td>
+<td>—</td>
+<td>—</td>
+<td>না</td>
+</tr>
+</tbody>
+</table>
+<h3 id="dw_ap-fat-table-dw_ap_meta">কেন <code>dw_ap</code> একটাই fat table (আলাদা <code>dw_ap_meta</code> নয়)</h3>
+<table>
+<thead>
+<tr>
+<th>কারণ</th>
+<th>ব্যাখ্যা</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>কম JOIN</td>
+<td>UI-তে ১টা SELECT-ই যথেষ্ট</td>
+</tr>
+<tr>
+<td>ম্যানুয়াল ডেটা নিরাপদ</td>
+<td>worker-এর UPDATE list-এ meta কলাম নেই (§৭)</td>
+</tr>
+<tr>
+<td>একই MAC-এ merge</td>
+<td>নতুন AP auto-insert হলে মানুষ শুধু ফাঁকা ঘর ভরে</td>
+</tr>
+<tr>
+<td>ভবিষ্যতে সহজ</td>
+<td>per-AP client এলে <code>clients_now</code> কলামেই বসবে, schema বদলাবে না</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><code>dw_ap</code>-তে দুই ধরনের কলাম আছে — <code>ip/is_online/bytes_*</code> (auto) আর <code>label/location/uplink_port/monthly_fee</code> (manual)। নাম দেখেই বোঝা যায়।</p>
+</blockquote>
+<hr />
+<h2 id="merged-master-table-v_dw_ap_master">৪. ★ Merged master table (<code>v_dw_ap_master</code>)</h2>
+<p><code>dw_ap</code> + <code>dw_router</code> + <code>dw_ap_stat</code> (সর্বশেষ) + <code>dw_alert</code> (খোলা) + <code>dw_client_ap_map</code> (गणना) — সব এক view-এ।</p>
+<h3 id="_6">কলাম গোষ্ঠী</h3>
+<table>
+<thead>
+<tr>
+<th>গোষ্ঠী</th>
+<th>কলাম</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>পরিচয়</strong></td>
+<td><code>ap_id, ap_name, label, ip, mac, hostname, vendor, model, kind</code></td>
+<td><code>dw_ap</code></td>
+</tr>
+<tr>
+<td><strong>অবস্থা</strong></td>
+<td><code>status_label, is_online, offline_since, offline_minutes, online_since, ap_uptime, dhcp_status, arp_state, last_seen</code></td>
+<td><code>dw_ap</code></td>
+</tr>
+<tr>
+<td><strong>ট্রাফিক</strong></td>
+<td><code>traffic_in_mb, traffic_out_mb, connections, prev_bytes_in, prev_bytes_out, prev_ts</code></td>
+<td><code>dw_ap</code> + <code>dw_ap_stat</code></td>
+</tr>
+<tr>
+<td><strong>ক্লায়েন্ট</strong></td>
+<td><code>clients_now, clients_mapped, expected_clients</code></td>
+<td><code>dw_ap</code> + <code>dw_client_ap_map</code></td>
+</tr>
+<tr>
+<td><strong>অ্যালার্ট</strong></td>
+<td><code>alerts_open, last_alert</code></td>
+<td><code>dw_alert</code></td>
+</tr>
+<tr>
+<td><strong>লোকেশন</strong></td>
+<td><code>location_name, address, zone, gps_lat, gps_lng</code></td>
+<td><code>dw_ap</code> (মানুষ)</td>
+</tr>
+<tr>
+<td><strong>আপলিংক</strong></td>
+<td><code>uplink_port, poe_type, mgmt_mode, admin_url, mgmt_note</code></td>
+<td><code>dw_ap</code> (মানুষ)</td>
+</tr>
+<tr>
+<td><strong>ইনভেন্টরি</strong></td>
+<td><code>serial_no, firmware, installed_at, installer, purchased_at, warranty_until</code></td>
+<td><code>dw_ap</code> (মানুষ)</td>
+</tr>
+<tr>
+<td><strong>বিলিং</strong></td>
+<td><code>customer_id, owner_name, tariff_id, monthly_fee, is_billable, ap_status</code></td>
+<td><code>dw_ap</code> (মানুষ)</td>
+</tr>
+<tr>
+<td><strong>রাউটার</strong></td>
+<td><code>router_identity, router_uptime, router_last_ok, last_poll_at</code></td>
+<td><code>dw_router</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="_7">ব্যবহার</h3>
+<pre><code class="language-sql">-- পুরো টেবিল
+SELECT * FROM v_dw_ap_master WHERE site_id='50005' ORDER BY INET_ATON(ip);
+
+-- UI-র main grid (শুধু দরকারি কলাম)
+SELECT ap_name, ip, model, status_label, offline_minutes, ap_uptime,
+       dhcp_status, traffic_out_mb, connections, clients_now,
+       alerts_open, location_name, monthly_fee
+FROM v_dw_ap_master
+WHERE site_id='50005' AND ap_status='active'
+ORDER BY (status_label='online') DESC, INET_ATON(ip);
+
+-- শুধু সমস্যা
+SELECT ap_name, ip, status_label, dhcp_status, alerts_open, last_alert
+FROM v_dw_ap_master
+WHERE site_id='50005'
+  AND (is_online=0 OR dhcp_status='offered' OR alerts_open&gt;0);
+
+-- যেসব AP-তে location/uplink বসানো হয়নি (= ডেটা অসম্পূর্ণ)
+SELECT ap_name, ip, mac
+FROM v_dw_ap_master
+WHERE site_id='50005'
+  AND (location_name IS NULL OR uplink_port IS NULL OR mgmt_mode='unknown');
+</code></pre>
+<h3 id="_8">নমুনা আউটপুট (আজকের ডেটা)</h3>
+<table>
+<thead>
+<tr>
+<th>ap_name</th>
+<th>ip</th>
+<th>model</th>
+<th>status_label</th>
+<th>offline_min</th>
+<th>ap_uptime</th>
+<th>dhcp</th>
+<th>out_mb</th>
+<th>clients_now</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AP-01</td>
+<td>10.20.51.21</td>
+<td>Archer AX15</td>
+<td>online</td>
+<td>0</td>
+<td>2d5h39m</td>
+<td>bound</td>
+<td>10.77</td>
+<td>NULL</td>
+</tr>
+<tr>
+<td>AP-09</td>
+<td>10.20.51.111</td>
+<td>Halo H30G</td>
+<td>online</td>
+<td>0</td>
+<td>3d11h23m</td>
+<td>bound</td>
+<td>12.47</td>
+<td>NULL</td>
+</tr>
+<tr>
+<td><strong>AP-14</strong></td>
+<td><strong>10.21.0.237</strong></td>
+<td><strong>Deco M4R</strong></td>
+<td><strong>offline_long</strong></td>
+<td><strong>~120</strong></td>
+<td>—</td>
+<td><strong>offered</strong></td>
+<td>—</td>
+<td>NULL</td>
+</tr>
+<tr>
+<td>AP-05</td>
+<td>10.20.51.48</td>
+<td>TL-WR846N</td>
+<td>online</td>
+<td>0</td>
+<td>—</td>
+<td>bound</td>
+<td>0</td>
+<td>NULL</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><code>clients_now = NULL</code> মানে "এখনো মাপা যায়নি", <code>0</code> মানে "মাপা হয়েছে, কেউ নেই"। এই পার্থক্য UI-তে অবশ্যই রাখবেন (<code>—</code> vs <code>0</code>)।</p>
+</blockquote>
+<hr />
+<h2 id="ap-add">৫. ★ AP add করার সময় কী কী তথ্য লাগবে</h2>
+<h3 id="minimum-viable-ap-record">৫.১ Minimum viable AP record — মাত্র ৮টা ঘর</h3>
+<pre><code>১. MAC            ← রাউটার থেকে auto (এটাই primary key)
+২. Label          ← 'AP-07'                       [মানুষ]
+৩. Location       ← '১নং বাজার, ২য় তলা'            [মানুষ]
+৪. Uplink switch  ← 'BDCOM-SHATKHIRA'             [মানুষ]  ⭐ Phase-2-এর চাবি
+৫. Uplink port    ← 'ge0/3'                       [মানুষ]  ⭐
+৬. PoE type       ← none / passive / 802.3af/at   [মানুষ]  (reboot-এর জন্য)
+৭. Mgmt mode      ← bridge / router               [মানুষ]
+৮. Install date   ← 2026-11-24                     [মানুষ]
+</code></pre>
+<p>এই ৮টা থাকলে বাকি সব (IP, hostname, vendor, model, online, uptime, traffic, conns, last-seen) <strong>নিজে থেকে ভরে যাবে</strong>।</p>
+<h3 id="_9">৫.২ পুরো ফর্ম স্পেক</h3>
+<h4 id="a">A. অটো — ইউজার কিছু টাইপ করবে না</h4>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Source</th>
+<th>উদাহরণ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mac</code></td>
+<td>CHAR(17)</td>
+<td>lease / ARP</td>
+<td><code>EC:B9:31:C9:1C:0C</code></td>
+</tr>
+<tr>
+<td><code>ip</code></td>
+<td>VARCHAR(45)</td>
+<td>lease</td>
+<td><code>10.21.0.237</code></td>
+</tr>
+<tr>
+<td><code>hostname</code></td>
+<td>VARCHAR(128)</td>
+<td>DHCP option-12</td>
+<td><code>deco-M4R</code></td>
+</tr>
+<tr>
+<td><code>vendor</code></td>
+<td>VARCHAR(48)</td>
+<td><strong>OUI lookup</strong></td>
+<td><code>TP-Link</code></td>
+</tr>
+<tr>
+<td><code>model</code></td>
+<td>VARCHAR(64)</td>
+<td>hostname hint → <code>dw_model</code></td>
+<td><code>Deco M4R</code></td>
+</tr>
+<tr>
+<td><code>model_id</code></td>
+<td>SMALLINT</td>
+<td><code>dw_model.id</code></td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>dhcp_status</code></td>
+<td>VARCHAR(16)</td>
+<td>lease status</td>
+<td><code>bound</code> / <code>offered</code></td>
+</tr>
+<tr>
+<td><code>arp_state</code></td>
+<td>VARCHAR(16)</td>
+<td>ARP</td>
+<td><code>complete</code></td>
+</tr>
+<tr>
+<td><code>is_online</code></td>
+<td>TINYINT</td>
+<td>ARP complete &amp;&amp; !invalid</td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>uptime</code></td>
+<td>VARCHAR(32)</td>
+<td>hotspot host</td>
+<td><code>2d5h39m</code></td>
+</tr>
+<tr>
+<td><code>bytes_in/out</code></td>
+<td>BIGINT</td>
+<td>hotspot host</td>
+<td><code>8140900</code></td>
+</tr>
+<tr>
+<td><code>connections</code></td>
+<td>INT</td>
+<td>conntrack</td>
+<td><code>2</code></td>
+</tr>
+<tr>
+<td><code>last_seen</code></td>
+<td>VARCHAR(24)</td>
+<td>lease last-seen</td>
+<td><code>6s</code></td>
+</tr>
+<tr>
+<td><code>online_since</code> / <code>offline_since</code></td>
+<td>DATETIME</td>
+<td>worker নিজে হিসাব করে</td>
+<td></td>
+</tr>
+<tr>
+<td><code>clients_now</code></td>
+<td>INT NULL</td>
+<td>Phase-2</td>
+<td><code>NULL</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="b">B. 필수 (মানুষ) 🔴</h4>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>কেন লাগে</th>
+<th>উদাহরণ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>label</code></td>
+<td>VARCHAR(48)</td>
+<td>UI-তে চেনার নাম</td>
+<td><code>AP-07</code></td>
+</tr>
+<tr>
+<td><code>location_name</code></td>
+<td>VARCHAR(128)</td>
+<td>কোথায় বসানো</td>
+<td><code>১নং বাজার, ২য় তলা</code></td>
+</tr>
+<tr>
+<td><code>zone</code></td>
+<td>VARCHAR(64)</td>
+<td>রিপোর্ট/গ্রুপিং</td>
+<td><code>zone-A</code></td>
+</tr>
+<tr>
+<td><code>uplink_switch_id</code></td>
+<td>INT</td>
+<td>Phase-2 attribution</td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>uplink_port</code></td>
+<td>VARCHAR(32)</td>
+<td>⭐ per-AP client count-এর ভিত্তি</td>
+<td><code>ge0/3</code></td>
+</tr>
+<tr>
+<td><code>poe_type</code></td>
+<td>ENUM</td>
+<td>reboot সম্ভব কি না</td>
+<td><code>802.3af</code></td>
+</tr>
+<tr>
+<td><code>poe_port</code></td>
+<td>VARCHAR(32)</td>
+<td>কোন port-এ পাওয়ার</td>
+<td><code>ge0/3</code></td>
+</tr>
+<tr>
+<td><code>mgmt_mode</code></td>
+<td>ENUM</td>
+<td>bridge না router</td>
+<td><code>bridge</code></td>
+</tr>
+<tr>
+<td><code>installed_at</code></td>
+<td>DATE</td>
+<td>কখন লাগানো</td>
+<td><code>2026-11-20</code></td>
+</tr>
+<tr>
+<td><code>installer</code></td>
+<td>VARCHAR(64)</td>
+<td>কে লাগিয়েছে</td>
+<td><code>Rafiq</code></td>
+</tr>
+<tr>
+<td><code>expected_clients</code></td>
+<td>INT</td>
+<td>baseline (alert tuning)</td>
+<td><code>8</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="c">C. বিলিং 🟡</h4>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>কেন</th>
+<th>উদাহরণ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>customer_id</code></td>
+<td>INT</td>
+<td>AP-র মালিক/গ্রাহক</td>
+<td><code>1024</code></td>
+</tr>
+<tr>
+<td><code>owner_name</code> / <code>owner_phone</code></td>
+<td>VARCHAR</td>
+<td>AP-র জায়গার লোক</td>
+<td><code>Karim / 017xx</code></td>
+</tr>
+<tr>
+<td><code>tariff_id</code></td>
+<td>INT</td>
+<td>প্যাকেজ</td>
+<td><code>3</code></td>
+</tr>
+<tr>
+<td><code>monthly_fee</code></td>
+<td>DECIMAL(10,2)</td>
+<td>মাসিক</td>
+<td><code>500.00</code></td>
+</tr>
+<tr>
+<td><code>is_billable</code></td>
+<td>TINYINT</td>
+<td>বিল হবে কি না</td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>billing_start</code></td>
+<td>DATE</td>
+<td>বিল শুরুর দিন</td>
+<td><code>2026-12-01</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="d">D. ইনভেন্টরি (ওয়ারেন্টি/অডিট) ⚪</h4>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>উদাহরণ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>serial_no</code></td>
+<td>VARCHAR(48)</td>
+<td><code>2234A8B9C001</code></td>
+</tr>
+<tr>
+<td><code>firmware</code></td>
+<td>VARCHAR(32)</td>
+<td><code>1.2.4</code></td>
+</tr>
+<tr>
+<td><code>purchased_at</code></td>
+<td>DATE</td>
+<td><code>2026-06-10</code></td>
+</tr>
+<tr>
+<td><code>warranty_until</code></td>
+<td>DATE</td>
+<td><code>2029-06-10</code></td>
+</tr>
+<tr>
+<td><code>purchase_price</code></td>
+<td>DECIMAL</td>
+<td><code>3200.00</code></td>
+</tr>
+<tr>
+<td><code>reseller</code></td>
+<td>VARCHAR(96)</td>
+<td><code>Star Tech</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="e">E. ম্যানেজমেন্ট ⚪</h4>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>নোট</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mgmt_web_ui</code></td>
+<td>TINYINT</td>
+<td>Deco/Halo = <code>0</code> (app only)</td>
+</tr>
+<tr>
+<td><code>admin_url</code></td>
+<td>VARCHAR(128)</td>
+<td>Archer <code>http://192.168.0.1</code>, MR80X <code>http://192.168.1.1</code></td>
+</tr>
+<tr>
+<td><code>admin_port</code></td>
+<td>SMALLINT</td>
+<td>80</td>
+</tr>
+<tr>
+<td><code>admin_user</code></td>
+<td>VARCHAR(64)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>admin_pass_enc</code></td>
+<td>VARBINARY</td>
+<td><strong>AES এনক্রিপ্টেড, plain নয়</strong></td>
+</tr>
+<tr>
+<td><code>mgmt_note</code></td>
+<td>VARCHAR(255)</td>
+<td><code>Deco app only, web UI নেই</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="f">F. রেডিও / ম্যাপ ⚪</h4>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>উদাহরণ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ssid_list</code></td>
+<td>VARCHAR(255)</td>
+<td><code>Torongo-5G,Torongo-2.4G</code></td>
+</tr>
+<tr>
+<td><code>band</code></td>
+<td>ENUM</td>
+<td><code>dual</code></td>
+</tr>
+<tr>
+<td><code>channel_no</code></td>
+<td>VARCHAR(16)</td>
+<td><code>6 / 149</code></td>
+</tr>
+<tr>
+<td><code>tx_power_dbm</code></td>
+<td>TINYINT</td>
+<td><code>20</code></td>
+</tr>
+<tr>
+<td><code>gps_lat</code> / <code>gps_lng</code></td>
+<td>DECIMAL</td>
+<td><code>22.7185000 / 89.0710000</code></td>
+</tr>
+<tr>
+<td><code>photo_path</code></td>
+<td>VARCHAR(255)</td>
+<td><code>uploads/ap/AP-07.jpg</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="auto-register-flow">৫.৩ ⭐ Auto-register flow (সবচেয়ে গুরুত্বপূর্ণ সুবিধা)</h3>
+<p>কেউ MAC/IP টাইপ করবে না — worker নিজেই নতুন AP ধরবে:</p>
+<pre><code>worker দেখল নতুন AP-vendor MAC
+        │
+        ▼
+dw_ap-এ INSERT  (status='pending', label=NULL)
+        │
+        ▼
+UI-তে &quot;নতুন AP&quot; badge  →  &quot;Add details&quot; ফর্ম
+        │
+        ▼
+মানুষ শুধু ভরে: label, location, zone, uplink switch+port,
+                poe_type, mgmt_mode, install date
+        │
+        ▼
+status = 'active'  →  রিপোর্টে ঢুকে গেল
+</code></pre>
+<pre><code class="language-sql">-- worker: নতুন AP হলে pending হিসেবে ঢোকাও
+INSERT INTO dw_ap (site_id, mac, ip, hostname, vendor, model, kind, status, monitoring_enabled)
+VALUES (:site, :mac, :ip, :hn, :vendor, :model, 'ap', 'pending', 1)
+ON DUPLICATE KEY UPDATE ip=VALUES(ip), hostname=VALUES(hostname), last_poll_at=NOW();
+
+-- UI: অসম্পূর্ণ AP-র লিস্ট
+SELECT mac, ip, hostname, vendor, model FROM dw_ap
+WHERE site_id='50005' AND (label IS NULL OR uplink_port IS NULL);
+</code></pre>
+<blockquote>
+<p>⚠️ <strong>host-name keyword একা ব্যবহার করবেন না।</strong> <code>bhalobasi-tomake</code> ফোনের নামে "halo" আছে → ভুল AP। <strong>keyword + OUI</strong> দুটোই মিলিয়ে দেখুন (কোড §৭-এ আছে)।</p>
+</blockquote>
+<hr />
+<h2 id="ap-source-map">৬. AP-র তথ্য কোথা থেকে আসবে (source map)</h2>
+<table>
+<thead>
+<tr>
+<th>যে তথ্য চাই</th>
+<th>কোথা থেকে</th>
+<th>আজ পাওয়া যায়?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AP আছে কি নেই</td>
+<td>DHCP lease + OUI</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>online / offline</td>
+<td><strong>ARP <code>complete</code></strong></td>
+<td>✅</td>
+</tr>
+<tr>
+<td>uptime</td>
+<td><code>/ip/hotspot/host</code> uptime</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>AP-র নিজের bytes</td>
+<td>hotspot host bytes</td>
+<td>✅ (শুধু management traffic)</td>
+</tr>
+<tr>
+<td>conntrack</td>
+<td><code>/ip/firewall/connection</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td>DHCP stuck (<code>offered</code> লুপ)</td>
+<td>lease status + <code>/log</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><strong>AP-তে কত ইউজার</strong></td>
+<td>❌ রাউটার জানে না → <strong>switch port SNMP</strong> বা per-AP VLAN</td>
+<td>❌ Phase-2</td>
+</tr>
+<tr>
+<td><strong>AP-র bandwidth</strong></td>
+<td>একই সীমাবদ্ধতা</td>
+<td>❌ Phase-2</td>
+</tr>
+<tr>
+<td>admin UI আছে কি</td>
+<td><code>dw_model.mgmt_web_ui</code></td>
+<td>✅ (catalog)</td>
+</tr>
+<tr>
+<td>firmware</td>
+<td>❌ router জানে না</td>
+<td>ম্যানুয়াল</td>
+</tr>
+<tr>
+<td>location</td>
+<td>❌</td>
+<td>ম্যানুয়াল</td>
+</tr>
+<tr>
+<td>reboot করা</td>
+<td>❌ router-এ PoE-out নেই → <strong>switch port</strong></td>
+<td>Phase-2 (PoE switch)</td>
+</tr>
+<tr>
+<td>কে কে যুক্ত (MAC list)</td>
+<td>switch MAC-table (SNMP)</td>
+<td>Phase-2</td>
+</tr>
+</tbody>
+</table>
+<h3 id="per-ap-client-count">কেন per-AP client count এখন অসম্ভব (প্রমাণ)</h3>
+<pre><code>/interface/bridge       = 0
+/interface/bridge/host  = 0
+running interface       = sfp-sfpplus1, Torongo-VPN, VLN-2832_AIT, lo, vlan602_HS
+AP নিজে hotspot-login   = 0
+</code></pre>
+<p>AP-রা pure bridge, সব ক্লায়েন্ট একই flat VLAN 602 → রাউটার জানে "MAC জীবিত", জানে না "কোন AP-র পেছনে"।</p>
+<h3 id="phase-2-switcholt-port-mapping">⭐ Phase-2-এর সবচেয়ে সস্তা পথ = switch/OLT port mapping</h3>
+<pre><code>client MAC  ──walk──►  BDCOM OLT dot1dTpFdbTable  ──►  port (ge0/3)
+                                                          │
+                                    dw_switch_port.ap_id ─┘
+                                                          ▼
+                                            dw_ap.clients_now = COUNT(*)
+</code></pre>
+<p>এর জন্য AP-তে কিছুই করতে হবে না — শুধু <strong>switch IP + SNMP community + port→AP ম্যাপিং</strong> লাগবে। AP-রা TP-Link/Mercusys, SNMP দরকার নেই।</p>
+<hr />
+<h2 id="sync-worker-spec">৭. Sync worker spec</h2>
+<h3 id="poll-plan">৭.১ Poll plan</h3>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Interval</th>
+<th>কেন</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/ip/dhcp-server/lease/print</code> detail</td>
+<td>30s</td>
+<td>IP↔MAC↔hostname↔status</td>
+</tr>
+<tr>
+<td><code>/ip/arp/print</code> detail</td>
+<td>30s</td>
+<td><strong>online সত্য</strong></td>
+</tr>
+<tr>
+<td><code>/ip/hotspot/host/print</code> detail</td>
+<td>30s</td>
+<td>uptime, bytes</td>
+</tr>
+<tr>
+<td><code>/ip/hotspot/active/print</code></td>
+<td>30s</td>
+<td>login user</td>
+</tr>
+<tr>
+<td><code>/ip/firewall/connection/print</code></td>
+<td>60s</td>
+<td>per-IP conns</td>
+</tr>
+<tr>
+<td><code>/interface/print</code> detail</td>
+<td>60s</td>
+<td>rx/tx, running</td>
+</tr>
+<tr>
+<td><code>/system/resource/print</code></td>
+<td>60s</td>
+<td>CPU/RAM/uptime</td>
+</tr>
+<tr>
+<td><code>/log/print</code></td>
+<td>60s</td>
+<td>stuck DHCP / RADIUS reject</td>
+</tr>
+<tr>
+<td><code>/ip/hotspot{,/profile}/print</code>, <code>/ip/dhcp-server/print</code></td>
+<td>5m</td>
+<td>config drift</td>
+</tr>
+<tr>
+<td><code>/ip/neighbor</code>, <code>/ip/route</code>, <code>/ip/address</code>, <code>/ppp/*</code></td>
+<td>5–15m</td>
+<td>topologi/inventory</td>
+</tr>
+<tr>
+<td><code>/ip/hotspot/walled-garden{,/ip}/print</code>, <code>/ip/firewall/nat/print</code></td>
+<td>30m</td>
+<td>payment access অডিট</td>
+</tr>
+<tr>
+<td><code>/system/routerboard/print</code></td>
+<td>1h</td>
+<td>inventory</td>
+</tr>
+</tbody>
+</table>
+<h3 id="worker">৭.২ নিয়ম (এই ৮টা মানলেই worker নির্ভরযোগ্য)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>নিয়ম</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>১</td>
+<td><strong>Throttle</strong>: প্রতিটা API call-এর আগে <code>usleep(250000)</code> — VPN-এর ওপর API ধীর, না দিলে timeout</td>
+</tr>
+<tr>
+<td>২</td>
+<td><strong>Retry</strong>: ৩ বার, ব্যাকঅফ ৫০০ms → তারপর <code>dw_sync_log.status='partial'</code></td>
+</tr>
+<tr>
+<td>৩</td>
+<td><strong>Transaction</strong>: এক poll = এক transaction; ব্যর্থ হলে rollback, আগের ডেটা অটুট</td>
+</tr>
+<tr>
+<td>৪</td>
+<td><strong>Idempotent</strong>: everywhere <code>INSERT … ON DUPLICATE KEY UPDATE</code></td>
+</tr>
+<tr>
+<td>৫</td>
+<td><strong>Meta কলাম ছোঁবে না</strong>: UPDATE list-এ শুধু live কলাম (§৩ নোট)</td>
+</tr>
+<tr>
+<td>৬</td>
+<td><strong>ARP = truth</strong>: <code>is_online = (complete='true' AND invalid!='true')</code></td>
+</tr>
+<tr>
+<td>৭</td>
+<td><strong>online_since/offline_since</strong>: শুধু state বদলালে</td>
+</tr>
+<tr>
+<td>৮</td>
+<td><strong>Snapshot</strong>: <code>dw_ap_stat</code>-এ ৫ মিনিটে একবার, ৩০ দিনের বেশি পুরোনো ডিলিট</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-sql">-- state বদলালে timestamp
+last_change: IF(is_online &lt;&gt; VALUES(is_online), NOW(), last_change)
+</code></pre>
+<h3 id="worker-skeleton">৭.৩ Worker skeleton</h3>
+<pre><code class="language-php">$t0 = microtime(true);
+$pdo-&gt;beginTransaction();
+try {
+    // 1) collect (throttled)
+    $leases = ro($c, '/ip/dhcp-server/lease/print', ['detail'=&gt;'']);
+    $arps   = ro($c, '/ip/arp/print',              ['detail'=&gt;'']);
+    $hosts  = ro($c, '/ip/hotspot/host/print',     ['detail'=&gt;'']);
+    $active = ro($c, '/ip/hotspot/active/print');
+    $conns  = ro($c, '/ip/firewall/connection/print');
+
+    // 2) merge → $deviceByMac  (device-watcher-50005-api.md §৫ এ পুরো কোড)
+    // 3) upsert dw_ap / dw_device / dw_router
+    // 4) alerts
+    $pdo-&gt;commit();
+
+    $pdo-&gt;prepare(&quot;INSERT INTO dw_sync_log
+        (site_id,started_at,finished_at,duration_ms,rows_lease,rows_arp,rows_host,
+         rows_active,rows_conn,ap_upserted,dev_upserted,status)
+        VALUES (?,?,NOW(),?,?,?,?,?,?,?,?, 'ok')&quot;)
+        -&gt;execute([$site, date('Y-m-d H:i:s', (int)$t0), (int)((microtime(true)-$t0)*1000),
+                   count($leases), count($arps), count($hosts), count($active), count($conns),
+                   $apCount, $devCount]);
+} catch (Throwable $e) {
+    $pdo-&gt;rollBack();
+    // log 'fail' + $e-&gt;getMessage()
+}
+</code></pre>
+<h3 id="_10">৭.৪ চলার খরচ</h3>
+<table>
+<thead>
+<tr>
+<th>আইটেম</th>
+<th>মান</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>প্রতি poll-এ API call</td>
+<td>৫–৬</td>
+</tr>
+<tr>
+<td>প্রতি poll-এ ডেটা</td>
+<td>~1,200 row, <strong>~400 KB</strong></td>
+</tr>
+<tr>
+<td>প্রতি poll-এ সময়</td>
+<td><strong>~4–6s</strong> (throttle সহ)</td>
+</tr>
+<tr>
+<td>দিনে</td>
+<td>2,880 poll → ~1.1 GB raw (DB-তে merge হওয়ায় row বাড়ে না)</td>
+</tr>
+<tr>
+<td><code>dw_ap_stat</code>/দিন</td>
+<td>5,184 row (~0.5 MB)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="api-contract">৮. API contract</h2>
+<h3 id="ingest-worker-billing">৮.১ Ingest (worker → billing)</h3>
+<p><code>POST /api/device-watcher/ingest</code><br />
+<code>X-Site-Key: &lt;site token&gt;</code> · <code>Content-Type: application/json</code></p>
+<pre><code class="language-json">{ &quot;meta&quot;: {...}, &quot;totals&quot;: {...}, &quot;aps&quot;: [...], &quot;devices&quot;: [...], &quot;alerts&quot;: [...] }
+</code></pre>
+<p>(পুরো স্কিমা: <code>device-watcher-50005-api.md</code> §৩)</p>
+<h3 id="read-ui-billing-dev-">৮.২ Read (UI → billing) — Dev-এর জন্য</h3>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Endpoint</th>
+<th>কী</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/dw/aps?site=50005</code></td>
+<td><code>v_dw_ap_master</code> (pagination, <code>?status=offline</code>, <code>?q=</code>)</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/dw/aps/{id}</code></td>
+<td>এক AP-র detail + ২৪ ঘণ্টার stat</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/dw/aps/{id}</code></td>
+<td>meta আপডেট (label, location, uplink, billing…) → <code>dw_event</code>-এ অডিট</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/dw/aps/{id}/retire</code></td>
+<td>AP বাদ (hard delete নয় — <code>status='retired'</code>)</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/dw/devices?ap_id=</code></td>
+<td><code>v_dw_device_live</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/dw/dashboard?site=50005</code></td>
+<td><code>v_dw_dashboard</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/dw/alerts?open=1</code></td>
+<td>খোলা alert</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/dw/alerts/{id}/ack</code></td>
+<td>ack</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/dw/sync-status</code></td>
+<td>শেষ poll কখন, কতক্ষণ, error</td>
+</tr>
+</tbody>
+</table>
+<p>সমস্ত resposta-এ <code>site_id</code> filter বাধ্যতামূলক (multi-site ভবিষ্যতে)।</p>
+<hr />
+<h2 id="ui-screen-spec">৯. UI screen spec</h2>
+<h3 id="_11">হেডার কার্ড (৫টা)</h3>
+<p><code>AP online / total</code> · <code>Hotspot host</code> · <code>Hotspot active</code> · <code>Offline AP</code> · <code>Open alerts</code></p>
+<h3 id="main-grid">Main grid (ডিফল্ট কলাম)</h3>
+<table>
+<thead>
+<tr>
+<th>কলাম</th>
+<th>Width</th>
+<th>Sortable</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>#</code></td>
+<td>40</td>
+<td>—</td>
+<td></td>
+</tr>
+<tr>
+<td>AP Name (label)</td>
+<td>90</td>
+<td>✅</td>
+<td>না থাকলে hostname, তারপর MAC</td>
+</tr>
+<tr>
+<td>IP</td>
+<td>120</td>
+<td>✅</td>
+<td>ক্লিকে কপি</td>
+</tr>
+<tr>
+<td>Model</td>
+<td>120</td>
+<td>✅</td>
+<td></td>
+</tr>
+<tr>
+<td>Status</td>
+<td>90</td>
+<td>✅</td>
+<td>🟢 / 🔴 + <code>offline_minutes</code></td>
+</tr>
+<tr>
+<td>DHCP</td>
+<td>80</td>
+<td>✅</td>
+<td><code>offered</code> = ⚠️</td>
+</tr>
+<tr>
+<td>Uptime</td>
+<td>100</td>
+<td>✅</td>
+<td></td>
+</tr>
+<tr>
+<td>Out MB</td>
+<td>90</td>
+<td>✅</td>
+<td></td>
+</tr>
+<tr>
+<td>Conns</td>
+<td>60</td>
+<td>✅</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Clients</strong></td>
+<td>80</td>
+<td>✅</td>
+<td><code>—</code> (Phase-2) / সংখ্যা</td>
+</tr>
+<tr>
+<td>Location</td>
+<td>160</td>
+<td>—</td>
+<td></td>
+</tr>
+<tr>
+<td>Alerts</td>
+<td>70</td>
+<td>✅</td>
+<td>badge</td>
+</tr>
+<tr>
+<td>Monthly fee</td>
+<td>90</td>
+<td>✅</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="filter-tab">Filter / tab</h3>
+<p><code>All</code> · <code>Offline</code> · <code>DHCP stuck</code> · <code>New (no details)</code> · <code>Billing missing</code> · <code>⚠️ Rebooted recently</code></p>
+<h3 id="detail-drawer">Detail drawer</h3>
+<ol>
+<li>Live: status, DHCP, uptime, traffic, conns, last-seen</li>
+<li>২৪ ঘণ্টার sparkline (<code>dw_ap_stat</code>)</li>
+<li>Uplink: switch + port + PoE</li>
+<li>Management: admin URL / app note</li>
+<li>Inventory + billing</li>
+<li>Alert history (<code>dw_alert</code> যেখানে <code>ref_mac</code> = এই AP)</li>
+<li>Event log (<code>dw_event</code>)</li>
+</ol>
+<h3 id="ux">UX নিয়ম</h3>
+<ul>
+<li><code>clients_now IS NULL</code> → <code>—</code> (ধূসর), <code>0</code> → <code>0</code> (কালো)। <strong>গুলিয়ে ফেলবেন না।</strong></li>
+<li>offline &gt; 3 দিন → লাল ব্যাকগ্রাউন্ড + "check power/OLT"</li>
+<li><code>dhcp_status='offered'</code> + ARP নেই → সরাসরি "DHCP stuck" ব্যাজ</li>
+</ul>
+<hr />
+<h2 id="alert-rules">১০. Alert rules</h2>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>শর্ত</th>
+<th>Severity</th>
+<th>অ্যাকশন</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ap_offline</code></td>
+<td>ARP incomplete, টানা ২ poll</td>
+<td>critical</td>
+<td>Telegram/SMS</td>
+</tr>
+<tr>
+<td><code>ap_offline_long</code></td>
+<td>৩০ মিনিটের বেশি</td>
+<td>critical</td>
+<td>escalate</td>
+</tr>
+<tr>
+<td><code>dhcp_stuck</code></td>
+<td><code>offered</code> + ARP নেই, ৫ মিনিট+</td>
+<td>warn</td>
+<td>UI badge</td>
+</tr>
+<tr>
+<td><code>router_down</code></td>
+<td>connect fail ৩ বার</td>
+<td>critical</td>
+<td>page</td>
+</tr>
+<tr>
+<td><code>sync_stale</code></td>
+<td>শেষ successful poll &gt; ৫ মিনিট</td>
+<td>critical</td>
+<td>page</td>
+</tr>
+<tr>
+<td><code>foreign_arp</code></td>
+<td>আমাদের subnet-এর বাইরে ARP &gt; threshold</td>
+<td>warn</td>
+<td>UI</td>
+</tr>
+<tr>
+<td><code>dup_mac</code></td>
+<td>একই MAC ২+ IP</td>
+<td>warn</td>
+<td>UI</td>
+</tr>
+<tr>
+<td><code>thin_client</code></td>
+<td>একই MAC ৫+ IP</td>
+<td>warn</td>
+<td>investigate NAT/rogue</td>
+</tr>
+<tr>
+<td><code>hs_user_reject</code></td>
+<td>log-এ <code>was not found or is unauthorized</code> বারবার</td>
+<td>warn</td>
+<td>billing side</td>
+</tr>
+<tr>
+<td><code>ap_reboot_loop</code></td>
+<td>২৪ ঘণ্টায় ২+ বার <code>online_since</code> রিসেট</td>
+<td>warn</td>
+<td>power/OLT</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Dedupe:</strong> একই <code>type + ref_mac</code> এ <code>is_open=1</code> থাকলে নতুন row নয়, শুধু <code>ts</code> আপডেট।</p>
+<hr />
+<h2 id="phase-2-per-ap-client-count">১১. Phase-2 — per-AP client count</h2>
+<h3 id="a-switcholt-snmp">পথ A — switch/OLT SNMP (প্রস্তাবিত ⭐)</h3>
+<pre><code>লাগবে:  switch_ip, snmp_version, snmp community (enc), port_index ↔ ap_id ম্যাপিং
+Walk:   1.3.6.1.2.1.17.4.3.1.1 (dot1dTpFdbAddress)
+        1.3.6.1.2.1.17.4.3.1.2 (dot1dTpFdbPort)
+        1.3.6.1.2.1.17.4.3.1.3 (dot1dTpFdbStatus = 3 learned)
+প্রতি port-এ MAC count → dw_switch_port.mac_count
+        → dw_client_ap_map (client_mac, ap_id, source='snmp')
+        → dw_ap.clients_now = COUNT(last_seen &gt; NOW()-10min)
+</code></pre>
+<p>AP-তে কিছুই করতে হবে না। ✅</p>
+<h3 id="b-per-ap-vlan">পথ B — per-AP VLAN</h3>
+<p><code>vlan610…627</code> — প্রতি AP আলাদা VLAN, DHCP server আলাদা। hotstpot host-এর IP থেকেই AP বোঝা যাবে। কিন্তু OLT/switch-এ per-port VLAN config লাগবে + ১৮টা VLAN + ১৮টা DHCP scope = বড় কাজ।</p>
+<h3 id="c-decohalo-app-archer-ui">পথ C — Deco/Halo app / Archer UI (ম্যানুয়াল)</h3>
+<p>শুধু যাচাইয়ের জন্য। অটোমেশন নেই।</p>
+<h3 id="phase-2-schema">Phase-2 হলে schema বদলাবে?</h3>
+<p><strong>না।</strong> <code>clients_now</code>, <code>dw_client_ap_map</code>, <code>dw_switch_port</code> — সব আগেই আছে। শুধু worker-এ একটা <code>walkSwitch()</code> ফাংশন যোগ হবে।</p>
+<hr />
+<h2 id="security">১২. Security</h2>
+<table>
+<thead>
+<tr>
+<th>আইটেম</th>
+<th>এখন</th>
+<th>করণীয়</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>api</code> port 8728</td>
+<td><strong><code>address=any</code> 🔴 পুরো ইন্টারনেটে খোলা</strong></td>
+<td>শুধু billing server IP allow</td>
+</tr>
+<tr>
+<td><code>api-ssl</code> 8729</td>
+<td>চালু, অব্যবহৃত</td>
+<td>worker <code>tls=true</code> + 8729</td>
+</tr>
+<tr>
+<td><code>ftp 21</code>, <code>telnet 23</code></td>
+<td>চালু</td>
+<td>বন্ধ</td>
+</tr>
+<tr>
+<td>worker user</td>
+<td>admin</td>
+<td><strong>read-only group</strong> (<code>read,api</code> — <code>write</code>/<code>policy</code> নেই)</td>
+</tr>
+<tr>
+<td>AP admin password</td>
+<td>—</td>
+<td><code>admin_pass_enc</code> VARBINARY, AES-256, key <code>.env</code>-এ</td>
+</tr>
+<tr>
+<td>SNMP community</td>
+<td>—</td>
+<td><code>snmp_comm_enc</code>, read-only community</td>
+</tr>
+<tr>
+<td>Ingest endpoint</td>
+<td>—</td>
+<td><code>X-Site-Key</code> + HMAC + IP allow</td>
+</tr>
+<tr>
+<td>DB user</td>
+<td>—</td>
+<td>শুধু <code>dw_*</code> টেবিলে 권한</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>read-only group মানে — ভুল কোডেও রাউটার বদলানো/reboot করা অসম্ভব। এটা আমি apply করিনি।</p>
+</blockquote>
+<hr />
+<h2 id="deployment">১৩. Deployment</h2>
+<pre><code class="language-bash"># ১. স্কিমা + ১৮ AP seed
+mysql -u root -p torongo &lt; device-watcher-schema.sql
+
+# ২. যাচাই
+mysql -u root -p torongo -e &quot;SELECT COUNT(*) FROM v_dw_ap_master;&quot;
+#  → 18
+
+# ৩. worker (আগে একবার হাতে)
+php app/Console/dw-sync-50005.php
+#  → [..] site=50005 ap=18 online=17 devices=79
+
+# ৪. cron
+* * * * * /usr/bin/php /var/www/billing/app/Console/dw-sync-50005.php &gt;&gt; /var/log/dw.log 2&gt;&amp;1
+
+# ৫. UI route + menu item &quot;Device Watcher&quot;
+</code></pre>
+<h3 id="config-env">config (<code>.env</code>)</h3>
+<pre><code class="language-ini">DW_50005_HOST=vpn.torongo.app
+DW_50005_PORT=50005
+DW_50005_USER=Torongo
+DW_50005_PASS=***
+DW_50005_TLS=false
+DW_50005_POLL=30
+DW_SITE_KEY=***
+</code></pre>
+<hr />
+<h2 id="troubleshooting">১৪. Troubleshooting</h2>
+<table>
+<thead>
+<tr>
+<th>লক্ষণ</th>
+<th>কারণ</th>
+<th>সমাধান</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Router connection failed</code></td>
+<td>VPN down / IP বদল</td>
+<td><code>vpn.torongo.app:50005</code> + credential চেক</td>
+</tr>
+<tr>
+<td>poll ৩০s-এ শেষ হয় না</td>
+<td>throttle নেই / একসাথে অনেকে</td>
+<td><code>usleep(250000)</code> বাড়ান, interval বাড়ান</td>
+</tr>
+<tr>
+<td>সব AP <code>offline</code></td>
+<td>ARP endpoint ফেল করেছে</td>
+<td><code>arp_state</code> NULL হলে status বদলাবেন না (fallback)</td>
+</tr>
+<tr>
+<td>AP দ্বিগুণ row</td>
+<td>MAC case mismatch</td>
+<td>সব MAC <code>UPPER()</code>, <code>CHAR(17)</code></td>
+</tr>
+<tr>
+<td>ম্যানুয়াল location হারিয়ে গেল</td>
+<td>worker meta কলাম UPDATE করেছে</td>
+<td>UPDATE list চেক করুন (§৩)</td>
+</tr>
+<tr>
+<td><code>clients_now</code> সব NULL</td>
+<td>Phase-2 চালু হয়নি</td>
+<td>স্বাভাবিক, <code>—</code> দেখান</td>
+</tr>
+<tr>
+<td>ভুল AP ধরা পড়ছে (<code>bhalobasi-tomake</code>)</td>
+<td>keyword-only match</td>
+<td><strong>keyword + OUI</strong> দুটোই</td>
+</tr>
+<tr>
+<td>IP প্রতি ঘণ্টায় বদলায়</td>
+<td>dhcp pool বড়</td>
+<td>MAC key, IP শুধু display</td>
+</tr>
+<tr>
+<td>duplicate MAC ৫৫টা</td>
+<td>customer router LAN bridged / rogue DHCP</td>
+<td><code>dw_device.thin_client=1</code> + alert</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="acceptance-checklist">১৫. Acceptance checklist</h2>
+<ul>
+<li>[ ] <code>device-watcher-schema.sql</code> চালানো, <code>v_dw_ap_master</code> = <strong>18 row</strong></li>
+<li>[ ] worker একবার চালিয়ে <code>dw_sync_log.status='ok'</code>, duration &lt; 15s</li>
+<li>[ ] <code>dw_ap</code>-এ ১৮টা AP, <code>is_online=1</code> = <strong>17</strong></li>
+<li>[ ] <code>10.21.0.237</code> → <code>is_online=0</code>, <code>dhcp_status='offered'</code>, <code>alerts_open ≥ 1</code></li>
+<li>[ ] <code>dw_device</code> ~79–90 row, <code>kind='client'</code></li>
+<li>[ ] worker চালানোর পরেও ম্যানুয়াল <code>label/location</code> অটুট</li>
+<li>[ ] নতুন AP হলে <code>status='pending'</code>-এ auto insert</li>
+<li>[ ] UI-তে offline AP লাল, <code>clients_now</code> = <code>—</code></li>
+<li>[ ] <code>GET /api/dw/dashboard</code> সঠিক ৫টা সংখ্যা দেয়</li>
+<li>[ ] ৫ মিনিটে <code>dw_ap_stat</code>-এ row বাড়ছে</li>
+<li>[ ] রাউটারে <strong>কোনো write হয়নি</strong> (<code>/log/print</code>-এ <code>system,info</code> পরিবর্তন নেই)</li>
+</ul>
+<hr />
+<h2 id="_12">পরিশিষ্ট — কলাম নামের অর্থ</h2>
+<table>
+<thead>
+<tr>
+<th>কলাম</th>
+<th>অর্থ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>clients_now</code></td>
+<td>এই AP-তে এখন কত ক্লায়েন্ট (NULL = মাপা যায়নি)</td>
+</tr>
+<tr>
+<td><code>clients_mapped</code></td>
+<td><code>dw_client_ap_map</code>-এ শেষ ১০ মিনিটে mapped</td>
+</tr>
+<tr>
+<td><code>online_since</code></td>
+<td>কখন থেকে online</td>
+</tr>
+<tr>
+<td><code>offline_since</code></td>
+<td>কখন থেকে offline</td>
+</tr>
+<tr>
+<td><code>offline_minutes</code></td>
+<td>view-এ হিসাব করা</td>
+</tr>
+<tr>
+<td><code>prev_bytes_*</code></td>
+<td>সর্বশেষ snapshot-এর bytes (delta/graph)</td>
+</tr>
+<tr>
+<td><code>thin_client</code></td>
+<td>একই MAC বহু IP (NAT/rogue সন্দেহ)</td>
+</tr>
+<tr>
+<td><code>status_label</code></td>
+<td><code>online</code> / <code>offline</code> / <code>offline_long</code> / <code>unmonitored</code></td>
+</tr>
+<tr>
+<td><code>ap_status</code></td>
+<td><code>active</code> / <code>retired</code> / <code>faulty</code> / <code>spare</code> / <code>pending</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="section" id="api"><h1>৩. API Design & Sync</h1>
+
+<p><strong>Sync design + API contract + DB schema</strong><br />
+Target: Torongo billing-এ একটা নতুন module — <code>Device Watcher</code><br />
+Site: <code>50005</code> · Router: <code>MikroTik-0382368c…</code> · CCR1009 · ROS 7.23.5</p>
+<blockquote>
+<p>এই ডকুমেন্টে কিছুই apply করা হয়নি। শুধু ডিজাইন + কোড, আপনার billing repo-তে বসানোর জন্য।</p>
+</blockquote>
+<hr />
+<h2 id="_1">০. এক নজরে</h2>
+<pre><code>   ┌──────────────┐   RouterOS API 8728     ┌──────────────────┐   MySQL   ┌────────────────┐
+   │  MikroTik    │ ──────────────────────► │  dw-sync worker  │ ────────► │ dw_* tables    │
+   │  50005       │   (read-only poll)      │  (PHP CLI/cron)  │  upsert   │                │
+   └──────────────┘                         └──────────────────┘           └───────┬────────┘
+                                                                                   │
+                                                     Torongo billing UI ───────────┘
+                                                     &quot;Device Watcher&quot; page
+</code></pre>
+<ul>
+<li><strong>একমুখী (read-only)</strong> — billing কখনো রাউটারে কিছু লিখবে না, reboot করবে না।</li>
+<li>Poll interval: <strong>AP/ডিভাইস ৩০ সেকেন্ড</strong>, history snapshot <strong>৫ মিনিট</strong>।</li>
+<li>Primary key সর্বত্র <strong>MAC address</strong> (IP বদলালেও ডিভাইস একই থাকে)।</li>
+</ul>
+<hr />
+<h2 id="endpoint">১. কোন কোন endpoint, কত ঘন ঘন</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>RouterOS path</th>
+<th>কী দেয়</th>
+<th>Poll</th>
+<th>কেন দরকার</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>/ip/dhcp-server/lease/print</code> (detail)</td>
+<td>IP, MAC, host-name, status, last-seen</td>
+<td>30s</td>
+<td>AP চেনা + ডিভাইসের সর্বশেষ উপস্থিতি</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>/ip/arp/print</code> (detail)</td>
+<td><code>complete</code> / <code>invalid</code></td>
+<td>30s</td>
+<td><strong>online/offline-এর সবচেয়ে নির্ভরযোগ্য সত্য</strong></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>/ip/hotspot/host/print</code> (detail)</td>
+<td>authorized, uptime, bytes-in/out, found-by</td>
+<td>30s</td>
+<td>এখন VLAN-এ কত ডিভাইস জীবিত</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>/ip/hotspot/active/print</code></td>
+<td>user, address, uptime, bytes-in/out</td>
+<td>30s</td>
+<td><strong>কে login করা আছে</strong> (per-user)</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>/ip/firewall/connection/print</code></td>
+<td>src-address, orig-bytes, dst</td>
+<td>60s</td>
+<td>per-device live connection + traffic</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>/interface/print</code> (detail)</td>
+<td>running, rx/tx byte, type</td>
+<td>60s</td>
+<td>uplink/VLAN কাউন্টার</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>/ip/hotspot/print</code></td>
+<td>server, interface, profile</td>
+<td>5m</td>
+<td>config ড্রিফট ধরার জন্য</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>/ip/hotspot/profile/print</code></td>
+<td>shared-users, keepalive, mac-cookie</td>
+<td>5m</td>
+<td>config snapshot</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>/ip/dhcp-server/print</code></td>
+<td>server, interface, pool, lease-time</td>
+<td>5m</td>
+<td>config snapshot</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>/system/resource/print</code></td>
+<td>board, version, uptime, cpu, free-mem</td>
+<td>60s</td>
+<td>router health</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>/system/identity/print</code></td>
+<td>name</td>
+<td>15m</td>
+<td>device identity</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>/system/routerboard/print</code></td>
+<td>model, serial, firmware</td>
+<td>1h</td>
+<td>inventory</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>/ip/neighbor/print</code></td>
+<td>MNDP/CDP/LLDP</td>
+<td>5m</td>
+<td>upstream টপোলজি (AP নয়)</td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>/ip/route/print</code></td>
+<td>dst, gateway, active</td>
+<td>5m</td>
+<td>routing drift</td>
+</tr>
+<tr>
+<td>15</td>
+<td><code>/ip/address/print</code></td>
+<td>address, interface</td>
+<td>15m</td>
+<td>subnet inventory</td>
+</tr>
+<tr>
+<td>16</td>
+<td><code>/ppp/active/print</code>, <code>/ppp/secret/print</code></td>
+<td>—</td>
+<td>5m</td>
+<td>PPPoE আছে কি না বোঝার জন্য</td>
+</tr>
+<tr>
+<td>17</td>
+<td><code>/ip/hotspot/walled-garden/print</code> + <code>/ip</code></td>
+<td>walled-garden</td>
+<td>30m</td>
+<td>MFS/payment access অডিট</td>
+</tr>
+<tr>
+<td>18</td>
+<td><code>/ip/firewall/nat/print</code></td>
+<td>NAT rules (dynamic সহ)</td>
+<td>30m</td>
+<td>duplicate NAT ধরার জন্য</td>
+</tr>
+<tr>
+<td>19</td>
+<td><code>/log/print</code></td>
+<td>শেষ ~1000 লাইন</td>
+<td>60s</td>
+<td>DHCP <code>without success</code>, login fail</td>
+</tr>
+<tr>
+<td>20</td>
+<td><code>/ping</code></td>
+<td>address, count</td>
+<td>on-demand</td>
+<td>manual probe (AP-রা reply দেয় না)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_2">⚠️ গুরুত্বপূর্ণ</h3>
+<ul>
+<li><strong><code>/tool/fetch</code> HTTP probe</strong> AP-দের জন্য অর্থহীন — ১৮টাতেই <code>timeout connecting</code> (remote mgmt off, Deco/Halo-তে web UI নেই)।</li>
+<li><strong><code>/ping</code></strong> AP-দের জন্য কাজ করে না (WAN ICMP off)। <strong>ARP <code>complete=true</code></strong>-ই একমাত্র সত্য।</li>
+<li><code>/interface/bridge</code> + <code>/interface/bridge/host</code> <strong>সবসময় 0</strong> — এখান থেকে per-AP attribution কখনো আসবে না।</li>
+</ul>
+<hr />
+<h2 id="normalization-rules-worker-merge">২. Normalization rules (worker-এ যেভাবে merge হবে)</h2>
+<pre><code class="language-text">১. lease[]  → device row       (IP ↔ MAC ↔ host-name ↔ status ↔ last-seen)
+২. arp[]    → device.online    (complete=true &amp;&amp; invalid!=true → online=1)
+৩. host[]   → device.hs_host   (authorized, uptime, bytes_in/out, found_by)
+৪. active[] → device.hs_user   (user, session uptime, session bytes)
+৫. conns[]  → device.conns     (src-address দিয়ে group, orig-bytes যোগ)
+৬. OUI(host-name + mac prefix) → device.vendor / device.kind = 'ap' | 'cpe' | 'client'
+</code></pre>
+<h3 id="kind-ap">Kind নির্ধারণ (AP চেনার নিয়ম — ২ স্তরে)</h3>
+<pre><code class="language-php">$apKeywords = ['deco-', 'halo-', 'archer', 'mr80', 'tlwr', 'tl-wr'];
+$apOui      = ['EC:B9:31', '00:EB:D8', '20:23:51', '58:04:4F',
+               'B8:FB:B3', '08:8A:F1', '60:15:6F'];
+// ১) host-name-এ keyword  অথবা  ২) OUI মিললে → kind='ap'
+// দুইটাই না মিললে → kind='client'
+</code></pre>
+<blockquote>
+<p>⚠️ host-name keyword দিয়ে ফিল্টার করলে ফাঁদ আছে — যেমন <code>bhalobasi-tomake</code> (ফোনের নামে "halo" আছে)। তাই <strong>keyword + OUI দুটোই</strong> ক্রস-চেক করা বাধ্যতামূলক।</p>
+</blockquote>
+<hr />
+<h2 id="json-contract-router-billing">৩. JSON contract (router → billing)</h2>
+<p><code>POST https://billing.torongo.app/api/device-watcher/ingest</code><br />
+Header: <code>X-Site-Key: &lt;site token&gt;</code></p>
+<pre><code class="language-json">{
+  &quot;meta&quot;: {
+    &quot;generated_at&quot;: &quot;2026-11-24T01:09:46+06:00&quot;,
+    &quot;site_id&quot;: &quot;50005&quot;,
+    &quot;router&quot;: &quot;Mikroitk-0382368c-6151-4c63-b213-de0079b00ed2&quot;,
+    &quot;board&quot;: &quot;CCR1009-7G-1C-1S+&quot;,
+    &quot;ros_version&quot;: &quot;7.23.5 (long-term)&quot;,
+    &quot;router_uptime&quot;: &quot;1w6d9h1m1s&quot;,
+    &quot;source&quot;: &quot;MikroTik API (read-only)&quot;
+  },
+  &quot;totals&quot;: {
+    &quot;ap_total&quot;: 18,
+    &quot;ap_online&quot;: 17,
+    &quot;ap_offline&quot;: 1,
+    &quot;hotspot_host&quot;: 79,
+    &quot;hotspot_active&quot;: 26,
+    &quot;lease_bound&quot;: 545,
+    &quot;lease_offered&quot;: 1,
+    &quot;lease_conflict&quot;: 1,
+    &quot;conntrack&quot;: 1640
+  },
+  &quot;aps&quot;: [
+    {
+      &quot;ip&quot;: &quot;10.20.51.21&quot;,
+      &quot;mac&quot;: &quot;20:23:51:75:FC:F4&quot;,
+      &quot;hostname&quot;: &quot;ArcherAX15&quot;,
+      &quot;vendor&quot;: &quot;TP-Link&quot;,
+      &quot;model&quot;: &quot;Archer AX15&quot;,
+      &quot;dhcp_status&quot;: &quot;bound&quot;,
+      &quot;last_seen&quot;: &quot;26s&quot;,
+      &quot;online&quot;: true,
+      &quot;uptime&quot;: &quot;2d5h37m39s&quot;,
+      &quot;bytes_in&quot;: 8137441,
+      &quot;bytes_out&quot;: 11282636,
+      &quot;connections&quot;: 1,
+      &quot;hotspot_user&quot;: null,
+      &quot;clients&quot;: null,
+      &quot;clients_note&quot;: &quot;flat-L2 bridge — per-AP attribution not available from router&quot;
+    }
+  ],
+  &quot;devices&quot;: [
+    {
+      &quot;mac&quot;: &quot;74:33:57:AD:5A:23&quot;,
+      &quot;ip&quot;: &quot;10.20.51.83&quot;,
+      &quot;hostname&quot;: &quot;Redmi-Note-11&quot;,
+      &quot;kind&quot;: &quot;client&quot;,
+      &quot;online&quot;: true,
+      &quot;authorized&quot;: true,
+      &quot;hs_user&quot;: &quot;rn-001&quot;,
+      &quot;uptime&quot;: &quot;1h12m&quot;,
+      &quot;bytes_in&quot;: 104857600,
+      &quot;bytes_out&quot;: 20971520,
+      &quot;connections&quot;: 23,
+      &quot;ap_id&quot;: null
+    }
+  ],
+  &quot;alerts&quot;: [
+    {&quot;type&quot;: &quot;ap_offline&quot;,   &quot;mac&quot;: &quot;EC:B9:31:C9:1C:0C&quot;, &quot;ip&quot;: &quot;10.21.0.237&quot;, &quot;since&quot;: &quot;2026-11-23T23:31:18+06:00&quot;},
+    {&quot;type&quot;: &quot;dhcp_stuck&quot;,   &quot;mac&quot;: &quot;EC:B9:31:C9:1C:0C&quot;, &quot;detail&quot;: &quot;offering … without success (repeating)&quot;},
+    {&quot;type&quot;: &quot;foreign_arp&quot;,  &quot;subnet&quot;: &quot;10.20.50.0/24&quot;, &quot;count&quot;: 15},
+    {&quot;type&quot;: &quot;dup_mac&quot;,      &quot;count&quot;: 55}
+  ]
+}
+</code></pre>
+<p><strong><code>clients: null</code></strong> — এটা bug নয়। নিচের §৭ দেখুন, কেন রাউটার এটা জানে না।</p>
+<hr />
+<h2 id="mysql-schema">৪. MySQL schema</h2>
+<pre><code class="language-sql">-- ১. রাউটার ইনভেন্টরি
+CREATE TABLE dw_router (
+  id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  site_id       VARCHAR(32)  NOT NULL,
+  identity      VARCHAR(128) NOT NULL,
+  board         VARCHAR(64),
+  ros_version   VARCHAR(64),
+  uptime        VARCHAR(32),
+  last_poll_at  DATETIME,
+  last_ok_at    DATETIME,
+  UNIQUE KEY uq_site (site_id, identity)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ২. AP / CPE ইনভেন্টরি (master, MAC = key)
+CREATE TABLE dw_ap (
+  id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  site_id       VARCHAR(32) NOT NULL,
+  mac           CHAR(17)    NOT NULL,
+  ip            VARCHAR(45),
+  hostname      VARCHAR(128),
+  vendor        VARCHAR(48),
+  model         VARCHAR(48),
+  kind          ENUM('ap','cpe','switch','router','other') DEFAULT 'ap',
+  location      VARCHAR(128) NULL,          -- ম্যানুয়াল: &quot;১নং বাজার, ২য় তলা&quot;
+  label         VARCHAR(64)  NULL,          -- ম্যানুয়াল: &quot;AP-07&quot;
+  dhcp_status   VARCHAR(16),
+  arp_state     VARCHAR(16),
+  is_online     TINYINT(1) DEFAULT 0,
+  uptime        VARCHAR(32),
+  bytes_in      BIGINT UNSIGNED DEFAULT 0,
+  bytes_out     BIGINT UNSIGNED DEFAULT 0,
+  connections   INT DEFAULT 0,
+  clients_now   INT NULL,                   -- Phase-2 (§৭) না হলে NULL
+  last_seen     VARCHAR(24),
+  first_seen_at DATETIME,
+  last_change_at DATETIME,                  -- online↔offline শেষ কখন বদলেছে
+  last_poll_at  DATETIME,
+  UNIQUE KEY uq_ap (site_id, mac),
+  KEY k_online (site_id, is_online)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ৩. ক্লায়েন্ট ডিভাইস (hotspot host/active merge)
+CREATE TABLE dw_device (
+  id            BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  site_id       VARCHAR(32) NOT NULL,
+  mac           CHAR(17)    NOT NULL,
+  ip            VARCHAR(45),
+  hostname      VARCHAR(128),
+  vendor        VARCHAR(48),
+  kind          ENUM('client','ap','cpe','unknown') DEFAULT 'client',
+  authorized    TINYINT(1) DEFAULT 0,
+  hs_user       VARCHAR(64)  NULL,
+  uptime        VARCHAR(32),
+  bytes_in      BIGINT UNSIGNED DEFAULT 0,
+  bytes_out     BIGINT UNSIGNED DEFAULT 0,
+  connections   INT DEFAULT 0,
+  ap_id         INT UNSIGNED NULL,           -- Phase-2 mapping (§৭)
+  is_online     TINYINT(1) DEFAULT 0,
+  first_seen_at DATETIME,
+  last_seen_at  DATETIME,
+  UNIQUE KEY uq_dev (site_id, mac),
+  KEY k_user (site_id, hs_user),
+  KEY k_ap   (ap_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ৪. ৫-মিনিটের snapshot (history / graph)
+CREATE TABLE dw_ap_stat (
+  id        BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  ap_id     INT UNSIGNED NOT NULL,
+  ts        DATETIME NOT NULL,
+  online    TINYINT(1),
+  bytes_in  BIGINT UNSIGNED,
+  bytes_out BIGINT UNSIGNED,
+  conns     INT,
+  clients   INT NULL,
+  KEY k_ap_ts (ap_id, ts)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ৫. alert / event log
+CREATE TABLE dw_alert (
+  id         BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  site_id    VARCHAR(32) NOT NULL,
+  ts         DATETIME NOT NULL,
+  type       VARCHAR(32) NOT NULL,   -- ap_offline, dhcp_stuck, foreign_arp, dup_mac, router_down
+  severity   ENUM('info','warn','critical') DEFAULT 'warn',
+  ref_mac    CHAR(17) NULL,
+  ref_ip     VARCHAR(45) NULL,
+  message    VARCHAR(255),
+  resolved_at DATETIME NULL,
+  KEY k_open (site_id, resolved_at, ts)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+</code></pre>
+<hr />
+<h2 id="sync-worker-php-cli-cron-">৫. Sync worker (PHP CLI — cron-এ চলবে)</h2>
+<p><code>C:\xampp\htdocs\hotspot\...</code> বা billing-এর <code>app/Console/</code>-এ রাখুন।<br />
+<code>RouterOsClient</code> আপনার existing ক্লাসই ব্যবহার করছি — নতুন dependency নেই।</p>
+<pre><code class="language-php">&lt;?php
+declare(strict_types=1);
+
+require __DIR__ . '/../src/RouterOsClient.php';   // যেখানে আছে সেটার path দিন
+use Mikroitk\RouterOsClient;
+
+/* ---------------- config ---------------- */
+$CFG = [
+    'site_id'  =&gt; '50005',
+    'host'     =&gt; 'vpn.torongo.app',
+    'port'     =&gt; 50005,
+    'user'     =&gt; 'Torongo',
+    'pass'     =&gt; 'Torongo@2026Torongo',
+    'tls'      =&gt; false,
+    'db'       =&gt; ['host'=&gt;'127.0.0.1','name'=&gt;'torongo','user'=&gt;'torongo','pass'=&gt;'***'],
+    'snapshot_every' =&gt; 300,     // সেকেন্ড
+];
+
+$pdo = new PDO(
+    &quot;mysql:host={$CFG['db']['host']};dbname={$CFG['db']['name']};charset=utf8mb4&quot;,
+    $CFG['db']['user'], $CFG['db']['pass'],
+    [PDO::ATTR_ERRMODE =&gt; PDO::ERRMODE_EXCEPTION]
+);
+
+/* ---------------- helpers ---------------- */
+function ro(RouterOsClient $c, string $path, array $args = [], int $delay = 250000): array {
+    usleep($delay);                      // VPN-এর ওপর API ধীর — throttle বাধ্যতামূলক
+    for ($try = 1; $try &lt;= 3; $try++) {
+        try { return $c-&gt;command($path, $args); }
+        catch (Throwable $e) { if ($try === 3) return []; usleep(500000); }
+    }
+    return [];
+}
+function hb($v): int {                    // &quot;26.3 MB&quot; → bytes
+    $v = trim((string)$v);
+    if ($v === '' || $v === '-') return 0;
+    if (!preg_match('/^([\d.]+)\s*([KMG]?)i?B$/i', $v, $m)) return (int)$v;
+    $n = (float)$m[1];
+    $p = ['k'=&gt;1024,'m'=&gt;1048576,'g'=&gt;1073741824][strtolower($m[2])] ?? 1;
+    return (int)round($n * $p);
+}
+function ouiVendor(string $mac): string {
+    static $m = [
+        'EC:B9:31'=&gt;'TP-Link','00:EB:D8'=&gt;'TP-Link','20:23:51'=&gt;'TP-Link',
+        '58:04:4F'=&gt;'TP-Link','B8:FB:B3'=&gt;'TP-Link','60:15:6F'=&gt;'TP-Link',
+        '08:8A:F1'=&gt;'Mercusys','24:A4:3C'=&gt;'Ubiquiti','78:8A:20'=&gt;'Ubiquiti',
+        'FC:EC:DA'=&gt;'Ubiquiti','C8:3A:35'=&gt;'Tenda','04:95:E6'=&gt;'Tenda',
+    ];
+    return $m[strtoupper(substr($mac,0,8))] ?? '';
+}
+function isAp(string $hostname, string $mac): bool {
+    $h = strtolower($hostname);
+    foreach (['deco-','halo-','archer','mr80','tlwr','tl-wr'] as $k)
+        if (str_contains($h, $k)) return true;
+    return in_array(strtoupper(substr($mac,0,8)),
+        ['EC:B9:31','00:EB:D8','20:23:51','58:04:4F','B8:FB:B3','08:8A:F1','60:15:6F'], true);
+}
+function modelOf(string $h): string {
+    $h = strtolower($h);
+    if (str_contains($h,'deco-m4'))   return 'Deco M4R';
+    if (str_contains($h,'halo-h30'))  return 'Halo H30G';
+    if (str_contains($h,'archerc6'))  return 'Archer C6';
+    if (str_contains($h,'ax15'))      return 'Archer AX15';
+    if (str_contains($h,'mr80'))      return 'MR80X';
+    if (str_contains($h,'tlwr846') || str_contains($h,'tl-wr846')) return 'TL-WR846N';
+    return '';
+}
+
+/* ---------------- connect ---------------- */
+$c = new RouterOsClient($CFG['host'], $CFG['user'], $CFG['pass'], $CFG['port'], $CFG['tls'], 90.0);
+$c-&gt;connect();
+
+$leases = ro($c, '/ip/dhcp-server/lease/print', ['detail' =&gt; '']);
+$arps   = ro($c, '/ip/arp/print',              ['detail' =&gt; '']);
+$hosts  = ro($c, '/ip/hotspot/host/print',     ['detail' =&gt; '']);
+$active = ro($c, '/ip/hotspot/active/print');
+$conns  = ro($c, '/ip/firewall/connection/print');
+$res    = ro($c, '/system/resource/print');
+$idn    = ro($c, '/system/identity/print');
+$c-&gt;close();
+
+/* ---------------- merge ---------------- */
+$arpByIp = [];
+foreach ($arps as $a) $arpByIp[(string)($a['address'] ?? '')] = $a;
+$hostByIp = [];
+foreach ($hosts as $h) $hostByIp[(string)($h['address'] ?? '')] = $h;
+$actByIp = [];
+foreach ($active as $a) $actByIp[(string)($a['address'] ?? '')] = $a;
+$connByIp = [];
+foreach ($conns as $x) {
+    $ip = explode(':', (string)($x['src-address'] ?? ''))[0];
+    if ($ip !== '') $connByIp[$ip] = ($connByIp[$ip] ?? 0) + 1;
+}
+
+$deviceByMac = [];
+foreach ($leases as $l) {
+    $ip  = (string)($l['address'] ?? '');
+    $mac = strtoupper((string)($l['mac-address'] ?? ''));
+    if ($ip === '' || $mac === '') continue;
+    if (isset($deviceByMac[$mac]) &amp;&amp; ($l['status'] ?? '') !== 'bound') continue;
+
+    $a = $arpByIp[$ip] ?? null;
+    $h = $hostByIp[$ip] ?? null;
+    $s = $actByIp[$ip] ?? null;
+
+    $deviceByMac[$mac] = [
+        'mac'         =&gt; $mac,
+        'ip'          =&gt; $ip,
+        'hostname'    =&gt; trim((string)($l['host-name'] ?? '')),
+        'vendor'      =&gt; ouiVendor($mac),
+        'online'      =&gt; ($a &amp;&amp; (string)($a['complete'] ?? '') === 'true'
+                            &amp;&amp; (string)($a['invalid'] ?? 'false') !== 'true') ? 1 : 0,
+        'dhcp_status' =&gt; (string)($l['status'] ?? ''),
+        'authorized'  =&gt; ($h &amp;&amp; (string)($h['authorized'] ?? '') === 'true') ? 1 : 0,
+        'hs_host'     =&gt; $h !== null,
+        'hs_user'     =&gt; $s ? (string)($s['user'] ?? '') : null,
+        'uptime'      =&gt; (string)(($s['uptime'] ?? null) ?: ($h['uptime'] ?? '')),
+        'bytes_in'    =&gt; $h ? hb($h['bytes-in'] ?? 0) : 0,
+        'bytes_out'   =&gt; $h ? hb($h['bytes-out'] ?? 0) : 0,
+        'conns'       =&gt; $connByIp[$ip] ?? 0,
+        'last_seen'   =&gt; (string)($l['last-seen'] ?? ''),
+    ];
+}
+
+/* ---------------- upsert ---------------- */
+$pdo-&gt;beginTransaction();
+
+$upAp = $pdo-&gt;prepare(&quot;
+  INSERT INTO dw_ap (site_id,mac,ip,hostname,vendor,model,kind,dhcp_status,arp_state,
+                     is_online,uptime,bytes_in,bytes_out,connections,last_seen,
+                     first_seen_at,last_poll_at,last_change_at)
+  VALUES (:site,:mac,:ip,:hn,:ven,:model,'ap',:dhcp,:arp,:on,:up,:bin,:bout,:conn,:seen,
+          NOW(),NOW(),NOW())
+  ON DUPLICATE KEY UPDATE
+    ip=VALUES(ip), hostname=VALUES(hostname), vendor=VALUES(vendor), model=VALUES(model),
+    dhcp_status=VALUES(dhcp_status), arp_state=VALUES(arp_state),
+    last_change_at = IF(is_online &lt;&gt; VALUES(is_online), NOW(), last_change_at),
+    is_online=VALUES(is_online), uptime=VALUES(uptime),
+    bytes_in=VALUES(bytes_in), bytes_out=VALUES(bytes_out),
+    connections=VALUES(connections), last_seen=VALUES(last_seen), last_poll_at=NOW()
+&quot;);
+
+$upDev = $pdo-&gt;prepare(&quot;
+  INSERT INTO dw_device (site_id,mac,ip,hostname,vendor,kind,authorized,hs_user,uptime,
+                         bytes_in,bytes_out,connections,is_online,first_seen_at,last_seen_at)
+  VALUES (:site,:mac,:ip,:hn,:ven,:kind,:auth,:hsuser,:up,:bin,:bout,:conn,:on,NOW(),NOW())
+  ON DUPLICATE KEY UPDATE
+    ip=VALUES(ip), hostname=VALUES(hostname), vendor=VALUES(vendor), kind=VALUES(kind),
+    authorized=VALUES(authorized), hs_user=VALUES(hs_user), uptime=VALUES(uptime),
+    bytes_in=VALUES(bytes_in), bytes_out=VALUES(bytes_out),
+    connections=VALUES(connections), is_online=VALUES(is_online), last_seen_at=NOW()
+&quot;);
+
+$apCount = 0; $devCount = 0; $on = 0;
+foreach ($deviceByMac as $d) {
+    $isAp = isAp($d['hostname'], $d['mac']);
+    if ($isAp) {
+        $apCount++;
+        if ($d['online']) $on++;
+        $upAp-&gt;execute([
+            ':site'=&gt;$CFG['site_id'], ':mac'=&gt;$d['mac'], ':ip'=&gt;$d['ip'],
+            ':hn'=&gt;$d['hostname'], ':ven'=&gt;$d['vendor'], ':model'=&gt;modelOf($d['hostname']),
+            ':dhcp'=&gt;$d['dhcp_status'],
+            ':arp'=&gt;$d['online'] ? 'complete' : 'none',
+            ':on'=&gt;$d['online'], ':up'=&gt;$d['uptime'],
+            ':bin'=&gt;$d['bytes_in'], ':bout'=&gt;$d['bytes_out'],
+            ':conn'=&gt;$d['conns'], ':seen'=&gt;$d['last_seen'],
+        ]);
+    }
+    $devCount++;
+    $upDev-&gt;execute([
+        ':site'=&gt;$CFG['site_id'], ':mac'=&gt;$d['mac'], ':ip'=&gt;$d['ip'],
+        ':hn'=&gt;$d['hostname'], ':ven'=&gt;$d['vendor'],
+        ':kind'=&gt;$isAp ? 'ap' : 'client',
+        ':auth'=&gt;$d['authorized'], ':hsuser'=&gt;$d['hs_user'], ':up'=&gt;$d['uptime'],
+        ':bin'=&gt;$d['bytes_in'], ':bout'=&gt;$d['bytes_out'],
+        ':conn'=&gt;$d['conns'], ':on'=&gt;$d['online'],
+    ]);
+}
+
+/* router health */
+$pdo-&gt;prepare(&quot;
+  INSERT INTO dw_router (site_id,identity,board,ros_version,uptime,last_poll_at,last_ok_at)
+  VALUES (?,?,?,?,?,NOW(),NOW())
+  ON DUPLICATE KEY UPDATE board=VALUES(board), ros_version=VALUES(ros_version),
+    uptime=VALUES(uptime), last_poll_at=NOW(), last_ok_at=NOW()
+&quot;)-&gt;execute([
+    $CFG['site_id'],
+    (string)($idn[0]['name'] ?? ''),
+    (string)($res[0]['board-name'] ?? ''),
+    (string)($res[0]['version'] ?? ''),
+    (string)($res[0]['uptime'] ?? ''),
+]);
+
+/* alerts */
+$ins = $pdo-&gt;prepare(&quot;INSERT INTO dw_alert (site_id,ts,type,severity,ref_mac,ref_ip,message)
+                      VALUES (?,NOW(),?,?,?,?,?)&quot;);
+foreach ($deviceByMac as $d) {
+    if (isAp($d['hostname'], $d['mac']) &amp;&amp; !$d['online'])
+        $ins-&gt;execute([$CFG['site_id'],'ap_offline','critical',$d['mac'],$d['ip'],
+            &quot;AP offline: {$d['hostname']} / {$d['ip']} / dhcp={$d['dhcp_status']}&quot;]);
+    if ($d['dhcp_status'] === 'offered' &amp;&amp; $d['online'] === 0)
+        $ins-&gt;execute([$CFG['site_id'],'dhcp_stuck','warn',$d['mac'],$d['ip'],
+            'DHCP offer not taken (offered state, no ARP)']);
+}
+
+$pdo-&gt;commit();
+
+fwrite(STDOUT, sprintf(&quot;[%s] site=%s ap=%d online=%d devices=%d\n&quot;,
+    date('c'), $CFG['site_id'], $apCount, $on, $devCount));
+</code></pre>
+<h3 id="cron">cron</h3>
+<pre><code class="language-cron">* * * * * /usr/bin/php /var/www/billing/app/Console/dw-sync-50005.php &gt;&gt; /var/log/dw-50005.log 2&gt;&amp;1
+</code></pre>
+<p>(প্রতি মিনিটে একবার; ভেতরে ৩০s poll দরকার হলে <code>sleep 30</code> দিয়ে দুইবার চালান, অথবা <code>--watch</code> mode)</p>
+<hr />
+<h2 id="device-watcher-billing-ui">৬. "Device Watcher" পেজের টেবিল (billing UI)</h2>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Source</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>#</code></td>
+<td>—</td>
+<td></td>
+</tr>
+<tr>
+<td>AP Label / Location</td>
+<td><code>dw_ap.label</code>, <code>.location</code></td>
+<td>ম্যানুয়াল, না দিলে hostname</td>
+</tr>
+<tr>
+<td>IP</td>
+<td><code>dw_ap.ip</code></td>
+<td><code>:50005</code>-এ ক্লিকযোগ্য</td>
+</tr>
+<tr>
+<td>MAC</td>
+<td><code>dw_ap.mac</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Vendor / Model</td>
+<td>OUI + hostname</td>
+<td></td>
+</tr>
+<tr>
+<td>Status</td>
+<td><code>is_online</code></td>
+<td>🟢 / 🔴 + <code>last_change_at</code> থেকে "কতক্ষণ offline"</td>
+</tr>
+<tr>
+<td>Uptime</td>
+<td><code>dw_ap.uptime</code></td>
+<td></td>
+</tr>
+<tr>
+<td>DHPC</td>
+<td><code>dhcp_status</code></td>
+<td><code>offered</code> হলে ⚠️</td>
+</tr>
+<tr>
+<td>Last seen</td>
+<td><code>last_seen</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Own traffic</td>
+<td><code>bytes_in</code>/<code>bytes_out</code></td>
+<td>⚠️ শুধু AP-র নিজের, কাস্টমারের নয়</td>
+</tr>
+<tr>
+<td>Conns</td>
+<td><code>connections</code></td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Clients (AP-wise)</strong></td>
+<td><code>clients_now</code></td>
+<td><strong>Phase-2 পর্যন্ত <code>—</code> (n/a)</strong></td>
+</tr>
+<tr>
+<td>Users logged in</td>
+<td><code>dw_device</code> count where <code>ap_id</code>=…</td>
+<td>Phase-2</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Header cards</strong>: <code>AP online / total</code> · <code>Hotspot host</code> · <code>Hotspot active</code> · <code>Router uptime</code> · <code>Alerts open</code></p>
+<hr />
+<h2 id="ap-">৭. ⚠️ "প্রতি AP-তে কত ইউজার" — কেন এখনই সম্ভব নয়, আর কীভাবে সম্ভব হবে</h2>
+<h3 id="_3">এখন কেন অসম্ভব</h3>
+<pre><code>AP গুলো = পুরো bridge (AP mode)
+সব ক্লায়েন্ট   = একই VLAN 602, একই flat L2
+রাউটার জানে    = &quot;এই MAC জীবিত&quot;
+রাউটার জানে না  = &quot;এই MAC কোন AP-র পেছনে&quot;
+</code></pre>
+<p>প্রমাণ: <code>/interface/bridge = 0</code>, <code>/interface/bridge/host = 0</code>, চালু interface মাত্র <code>sfp-sfpplus1</code> (+ VLAN)।<br />
+AP-রা router port-এও লাগানো নেই, তাই per-port counter-ও নেই।<br />
+RADIUS accounting-ও সাহায্য করে না — hotspot-এ <code>Called-Station-Id</code> = <strong>রাউটারের</strong> MAC, AP-র BSSID নয় (AP bridge বলে BSSID রাউটার পর্যন্ত পৌঁছায় না)।</p>
+<h3 id="phase-2">৩টা বাস্তব উপায় (Phase-2)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>উপায়</th>
+<th>কী লাগবে</th>
+<th>ফল</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A</strong></td>
+<td><strong>প্রতি AP আলাদা VLAN</strong> (<code>vlan610..627</code>)</td>
+<td>OLT/switch-এ per-port VLAN (ম্যানেজড)</td>
+<td>✅ সম্পূর্ণ per-AP client + bandwidth, MikroTik থেকেই</td>
+</tr>
+<tr>
+<td><strong>B</strong></td>
+<td><strong>BDCOM OLT/switch-এর SNMP MAC-table</strong> (dot1dTpFdbTable)</td>
+<td>OLT-র SNMP community + port→AP ম্যাপিং</td>
+<td>✅ per-port MAC list → per-AP count (MikroTik API লাগে না)</td>
+</tr>
+<tr>
+<td><strong>C</strong></td>
+<td><strong>Deco/Halo app + Archer/MR80X UI</strong></td>
+<td>ম্যানুয়াল, প্রতি ইউনিটে</td>
+<td>⚠️ ম্যানুয়াল, অটোমেশন কঠিন</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_4">আপাতত যা করা যায় (আজই, কোডে)</h3>
+<p><code>dw_ap.clients_now = NULL</code> রাখুন, আর UI-তে দেখান:</p>
+<pre><code>Clients: — (n/a)     |  Site total: 79 host / 26 login
+</code></pre>
+<p>পরে A বা B হলে <code>UPDATE dw_ap SET clients_now=?</code> শুরু হবে — schema বদলাতে হবে না।</p>
+<blockquote>
+<p>💡 <strong>B সবচেয়ে সস্তা</strong> — AP-রা যেহেতু BDCOM OLT/switch-এর পেছনে, ওখানেই per-port MAC table আছে। শুধু SNMP + একটা port→AP ম্যাপ DDL লাগবে।</p>
+</blockquote>
+<hr />
+<h2 id="alert-rules-notification">৮. Alert rules (কী হলে notification)</h2>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>শর্ত</th>
+<th>Severity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ap_offline</code></td>
+<td>AP-র ARP <code>complete</code> না, ২ পোল ধরে</td>
+<td>critical</td>
+</tr>
+<tr>
+<td><code>dhcp_stuck</code></td>
+<td>lease <code>offered</code> + ARP নেই, ৫ মিনিটের বেশি</td>
+<td>warn</td>
+</tr>
+<tr>
+<td><code>router_down</code></td>
+<td>worker connect fail ৩ বার</td>
+<td>critical</td>
+</tr>
+<tr>
+<td><code>foreign_arp</code></td>
+<td>আমাদের subnet-এর বাইরে ARP &gt; threshold (এখন 10.20.50.x = 15)</td>
+<td>warn</td>
+</tr>
+<tr>
+<td><code>dup_mac</code></td>
+<td>একই MAC ২+ IP-তে (এখন 55)</td>
+<td>warn</td>
+</tr>
+<tr>
+<td><code>hs_user_reject</code></td>
+<td>log-এ <code>was not found or is unauthorized</code> বারবার</td>
+<td>warn</td>
+</tr>
+<tr>
+<td><code>lease_pool_low</code></td>
+<td>free IP &lt; 10%</td>
+<td>warn</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="_5">৯. নিরাপত্তা (গুরুত্বপূর্ণ)</h2>
+<table>
+<thead>
+<tr>
+<th>আইটেম</th>
+<th>এখন</th>
+<th>করণীয়</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>api</code> (8728)</td>
+<td><strong><code>address=any</code> — পুরো ইন্টারনেটে খোলা</strong> ⚠️</td>
+<td>শুধু billing server IP allow করুন</td>
+</tr>
+<tr>
+<td><code>api-ssl</code> (8729)</td>
+<td>চালু, কিন্তু worker plain 8728 ব্যবহার করছে</td>
+<td><code>tls=true</code> + 8729-এ যান</td>
+</tr>
+<tr>
+<td><code>ftp 21</code>, <code>telnet 23</code></td>
+<td>চালু</td>
+<td>বন্ধ করার পরামর্শ</td>
+</tr>
+<tr>
+<td>worker credential</td>
+<td>কোডে hardcode</td>
+<td><code>.env</code> / secret manager</td>
+</tr>
+<tr>
+<td>worker permission</td>
+<td>full user</td>
+<td><strong>read-only group</strong> বানান (<code>/user/group</code> → policy: <code>read,api,test,winbox</code>-বাদে শুধু <code>read,api</code>)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>read-only group মানে — ভুল করেও billing থেকে রাউটার বদলানো যাবে না। এটা আমি apply করিনি।</p>
+</blockquote>
+<hr />
+<h2 id="_6">১০. ফাইল</h2>
+<table>
+<thead>
+<tr>
+<th>ফাইল</th>
+<th>কী</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>device-watcher-50005-sync.php</code></td>
+<td>read-only poll → markdown টেবিল + <code>device-watcher-50005.json</code></td>
+</tr>
+<tr>
+<td><code>device-watcher-50005.json</code></td>
+<td>সর্বশেষ normalized payload (18 AP + totals)</td>
+</tr>
+<tr>
+<td><code>routeros-50005-all-commands.rsc</code></td>
+<td>এই সব রিপোর্টে ব্যবহৃত <strong>প্রতিটা</strong> RouterOS command/path + রাউটার-সাইড push script</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>কিছুই রাউটারে apply করা হয়নি। শুধু read (<code>print</code>)।</p>
+</blockquote>
+</div>
+<div class="section" id="schema"><h1>৪. Database Schema (MySQL)</h1>
+<pre class='code sql'>-- =====================================================================
+--  DEVICE WATCHER — schema (Torongo billing)
+--  Target : MySQL 8.0+ / MariaDB 10.4+
+--  Site   : 50005  (MikroTik CCR1009, ROS 7.23.5)
+--
+--  নীতি:
+--   • dw_ap  = একটাই "fat" master table।
+--         sync_* / live কলামগুলো worker লেখে, meta_*/billing কলামগুলো মানুষ লেখে।
+--         (worker কখনো meta কলাম UPDATE করবে না — তাই ম্যানুয়াল ডেটা কখনো মুছবে না)
+--   • dw_device = ক্লায়েন্ট ডিভাইস (hotspot host/active merge)
+--   • dw_client_ap_map = "কোন ডিভাইস কোন AP-তে" (Phase-2, MAC-key)
+--   • সব জায়গায় key = MAC (IP বদলালেও ডিভাইস এক থাকে)
+-- =====================================================================
+
+SET NAMES utf8mb4;
+SET time_zone = '+06:00';
+
+-- ---------------------------------------------------------------------
+-- 1. dw_router — রাউটার / সাইট
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS dw_router (
+  id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  site_id         VARCHAR(32)  NOT NULL,
+  identity        VARCHAR(128) NOT NULL,
+  board           VARCHAR(64)  NULL,
+  ros_version     VARCHAR(64)  NULL,
+  firmware        VARCHAR(32)  NULL,
+  serial_no       VARCHAR(48)  NULL,
+  api_host        VARCHAR(128) NOT NULL,
+  api_port        SMALLINT UNSIGNED NOT NULL DEFAULT 8728,
+  api_tls         TINYINT(1)   NOT NULL DEFAULT 0,
+  poll_interval   SMALLINT UNSIGNED NOT NULL DEFAULT 30,      -- সেকেন্ড
+  uptime          VARCHAR(32)  NULL,
+  cpu_load        TINYINT UNSIGNED NULL,
+  free_mem_mb     INT UNSIGNED NULL,
+  is_reachable    TINYINT(1)   NOT NULL DEFAULT 0,
+  last_poll_at    DATETIME     NULL,
+  last_ok_at      DATETIME     NULL,
+  last_error      VARCHAR(255) NULL,
+  created_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_router (site_id, identity),
+  KEY k_reach (site_id, is_reachable)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------------------------------------------------------------------
+-- 2. dw_model — vendor/model catalog (lookup, manual একবার ভরে দিলেই চলে)
+--    OUI দিয়ে auto-identify করার ভিত্তি।
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS dw_model (
+  id            SMALLINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  vendor        VARCHAR(48) NOT NULL,
+  model         VARCHAR(64) NOT NULL,
+  device_kind   ENUM('ap','cpe','switch','router','other') DEFAULT 'ap',
+  oui_csv       VARCHAR(255) NULL,          -- 'EC:B9:31,EC:B9:32'
+  hostname_hint VARCHAR(128) NULL,          -- 'deco-,halo-,archer'
+  mgmt_web_ui   TINYINT(1) DEFAULT 1,       -- Deco/Halo = 0 (app only)
+  mgmt_default_ip VARCHAR(32) NULL,         -- 192.168.0.1
+  mgmt_app      VARCHAR(64) NULL,           -- 'Deco app'
+  supports_snmp TINYINT(1) DEFAULT 0,
+  supports_poe  TINYINT(1) DEFAULT 0,
+  notes         VARCHAR(255) NULL,
+  UNIQUE KEY uq_model (vendor, model)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT IGNORE INTO dw_model (vendor,model,oui_csv,hostname_hint,mgmt_web_ui,mgmt_default_ip,mgmt_app,supports_snmp) VALUES
+ ('TP-Link','Deco M4R','EC:B9:31','deco-',0,NULL,'Deco app',0),
+ ('TP-Link','Halo H30G','00:EB:D8','halo-',0,NULL,'Halo app',0),
+ ('TP-Link','Archer C6','58:04:4F,B8:FB:B3','archerc6',1,'192.168.0.1',NULL,0),
+ ('TP-Link','Archer AX15','20:23:51','ax15',1,'192.168.0.1',NULL,0),
+ ('Mercusys','MR80X','08:8A:F1','mr80',1,'192.168.1.1','mwlogin.net',0),
+ ('TP-Link','TL-WR846N','60:15:6F','tlwr846',1,'192.168.1.1','tplinklogin.net',0);
+
+-- ---------------------------------------------------------------------
+-- 3. dw_ap — MASTER TABLE  (live + inventory + billing, এক জায়গায়)
+--    MAC key। sync কলাম = worker, meta/billing কলাম = মানুষ।
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS dw_ap (
+  id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  site_id         VARCHAR(32) NOT NULL,
+  mac             CHAR(17)    NOT NULL,
+
+  /* ---- auto: worker লেখে (প্রতি poll-এ) ---- */
+  ip              VARCHAR(45) NULL,
+  hostname        VARCHAR(128) NULL,
+  vendor          VARCHAR(48) NULL,
+  model           VARCHAR(64) NULL,
+  model_id        SMALLINT UNSIGNED NULL,
+  kind            ENUM('ap','cpe','switch','router','other') NOT NULL DEFAULT 'ap',
+  dhcp_status     VARCHAR(16) NULL,
+  arp_state       VARCHAR(16) NULL,
+  is_online       TINYINT(1)  NOT NULL DEFAULT 0,
+  online_since    DATETIME    NULL,      -- online होने का समय
+  offline_since   DATETIME    NULL,      -- offline होने का समय
+  uptime          VARCHAR(32) NULL,
+  bytes_in        BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  bytes_out       BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  connections     INT UNSIGNED NOT NULL DEFAULT 0,
+  clients_now     INT UNSIGNED NULL,     -- Phase-2 না হলে NULL
+  hs_user         VARCHAR(64) NULL,      -- AP নিজে hotspot-login করলে
+  last_seen       VARCHAR(24) NULL,
+  last_poll_at    DATETIME NULL,
+
+  /* ---- manual: মানুষ লেখে (AP add করার সময়) ---- */
+  label           VARCHAR(48)  NULL,     -- 'AP-07'
+  location_name   VARCHAR(128) NULL,     -- '১নং বাজার, ২য় তলা'
+  address         VARCHAR(255) NULL,
+  zone            VARCHAR(64)  NULL,     -- 'zone-A / সাতক্ষীরা সদর'
+  gps_lat         DECIMAL(10,7) NULL,
+  gps_lng         DECIMAL(10,7) NULL,
+
+  /* ---- uptime chain (Phase-2 attribution-এর চাবি) ---- */
+  uplink_switch_id INT UNSIGNED NULL,    -- dw_switch_port.switch ref
+  uplink_port      VARCHAR(32) NULL,     -- 'ge0/3'
+  poe_port         VARCHAR(32) NULL,
+  poe_type         ENUM('none','passive','802.3af','802.3at') DEFAULT 'none',
+
+  /* ---- management ---- */
+  mgmt_mode       ENUM('bridge','router','unknown') DEFAULT 'unknown',
+  mgmt_web_ui     TINYINT(1) DEFAULT 1,
+  admin_url       VARCHAR(128) NULL,     -- 'http://192.168.0.1'
+  admin_port      SMALLINT UNSIGNED NULL,
+  admin_user      VARCHAR(64)  NULL,
+  admin_pass_enc  VARBINARY(255) NULL,   -- AES/openssl এনক্রিপ্টেড, plain নয়
+  mgmt_note       VARCHAR(255) NULL,     -- 'Deco app only, web UI নেই'
+
+  /* ---- radio / rf ---- */
+  ssid_list       VARCHAR(255) NULL,
+  band            ENUM('2.4','5','dual','unknown') DEFAULT 'unknown',
+  channel_no      VARCHAR(16) NULL,
+  tx_power_dbm    TINYINT NULL,
+
+  /* ---- inventory ---- */
+  serial_no       VARCHAR(48) NULL,
+  firmware        VARCHAR(32) NULL,
+  purchased_at    DATE NULL,
+  warranty_until  DATE NULL,
+  purchase_price  DECIMAL(10,2) NULL,
+  reseller        VARCHAR(96) NULL,
+  installed_at    DATE NULL,
+  installer       VARCHAR(64) NULL,
+
+  /* ---- billing ---- */
+  customer_id     INT UNSIGNED NULL,
+  owner_name      VARCHAR(96) NULL,
+  owner_phone     VARCHAR(24) NULL,
+  tariff_id       INT UNSIGNED NULL,
+  monthly_fee     DECIMAL(10,2) NULL,
+  is_billable     TINYINT(1) NOT NULL DEFAULT 0,
+  billing_start   DATE NULL,
+
+  /* ---- ops ---- */
+  expected_clients INT UNSIGNED NULL,
+  monitoring_enabled TINYINT(1) NOT NULL DEFAULT 1,
+  photo_path      VARCHAR(255) NULL,
+  notes           TEXT NULL,
+  status          ENUM('active','retired','faulty','spare') NOT NULL DEFAULT 'active',
+
+  created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+  UNIQUE KEY uq_ap (site_id, mac),
+  KEY k_online (site_id, is_online, monitoring_enabled),
+  KEY k_label  (site_id, label),
+  KEY k_switch (uplink_switch_id, uplink_port),
+  KEY k_cust   (customer_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------------------------------------------------------------------
+-- 4. dw_device — ক্লায়েন্ট ডিভাইস (hotspot host + active merge)
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS dw_device (
+  id            BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  site_id       VARCHAR(32) NOT NULL,
+  mac           CHAR(17)    NOT NULL,
+  ip            VARCHAR(45) NULL,
+  hostname      VARCHAR(128) NULL,
+  vendor        VARCHAR(48) NULL,
+  kind          ENUM('client','ap','cpe','unknown') NOT NULL DEFAULT 'client',
+  authorized    TINYINT(1) NOT NULL DEFAULT 0,
+  hs_user       VARCHAR(64) NULL,
+  uptime        VARCHAR(32) NULL,
+  bytes_in      BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  bytes_out     BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  connections   INT UNSIGNED NOT NULL DEFAULT 0,
+  ap_id         INT UNSIGNED NULL,       -- dw_ap.id (Phase-2)
+  thin_client   TINYINT(1) NOT NULL DEFAULT 0,  -- একই MAC ৫+ IP-তে (NAT/rogue)
+  is_online     TINYINT(1) NOT NULL DEFAULT 0,
+  first_seen_at DATETIME NULL,
+  last_seen_at  DATETIME NULL,
+  UNIQUE KEY uq_dev (site_id, mac),
+  KEY k_user (site_id, hs_user),
+  KEY k_ap   (ap_id),
+  KEY k_on   (site_id, is_online)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------------------------------------------------------------------
+-- 5. dw_client_ap_map — "কোন ডিভাইস কোন AP-তে" (Phase-2)
+--    source = snmp (OLT MAC-table) | vlan (per-AP VLAN) | manual | app
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS dw_client_ap_map (
+  id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  site_id     VARCHAR(32) NOT NULL,
+  client_mac  CHAR(17)    NOT NULL,
+  ap_id       INT UNSIGNED NOT NULL,
+  source      ENUM('snmp','vlan','manual','app') NOT NULL,
+  confidence  TINYINT UNSIGNED DEFAULT 100,   -- 0-100
+  first_seen  DATETIME NULL,
+  last_seen   DATETIME NULL,
+  UNIQUE KEY uq_map (site_id, client_mac),
+  KEY k_ap (ap_id, last_seen)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------------------------------------------------------------------
+-- 6. dw_switch_port — OLT/managed-switch port inventory (Phase-2 B)
+--    এটাই per-AP client count-এর সবচেয়ে সস্তা পথ।
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS dw_switch_port (
+  id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  site_id       VARCHAR(32) NOT NULL,
+  switch_name   VARCHAR(64) NOT NULL,       -- 'BDCOM-SHATKHIRA'
+  switch_ip     VARCHAR(45) NULL,
+  switch_model  VARCHAR(64) NULL,
+  snmp_version  VARCHAR(8)  DEFAULT '2c',
+  snmp_comm_enc VARBINARY(255) NULL,        -- এনক্রিপ্টেড community
+  port_index    INT UNSIGNED NOT NULL,      -- ifIndex
+  port_name     VARCHAR(32) NOT NULL,       -- 'ge0/3'
+  pvid_vlan     SMALLINT UNSIGNED NULL,
+  poe_enabled   TINYINT(1) DEFAULT 0,
+  ap_id         INT UNSIGNED NULL,          -- কোন AP এই port-এ
+  mac_count     INT UNSIGNED NULL,          -- শেষ walk-এ কত MAC
+  last_walk_at  DATETIME NULL,
+  notes         VARCHAR(255) NULL,
+  UNIQUE KEY uq_port (site_id, switch_name, port_index),
+  KEY k_ap (ap_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------------------------------------------------------------------
+-- 7. dw_ap_stat — ৫ মিনিটের snapshot (graph/history)
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS dw_ap_stat (
+  id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  ap_id       INT UNSIGNED NOT NULL,
+  ts          DATETIME NOT NULL,
+  is_online   TINYINT(1) NOT NULL,
+  bytes_in    BIGINT UNSIGNED DEFAULT 0,
+  bytes_out   BIGINT UNSIGNED DEFAULT 0,
+  connections INT UNSIGNED DEFAULT 0,
+  clients     INT UNSIGNED NULL,
+  KEY k_ap_ts (ap_id, ts),
+  KEY k_ts (ts)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------------------------------------------------------------------
+-- 8. dw_alert
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS dw_alert (
+  id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  site_id     VARCHAR(32) NOT NULL,
+  ts          DATETIME NOT NULL,
+  type        VARCHAR(32) NOT NULL,
+  severity    ENUM('info','warn','critical') NOT NULL DEFAULT 'warn',
+  ref_mac     CHAR(17) NULL,
+  ref_ip      VARCHAR(45) NULL,
+  message     VARCHAR(255) NULL,
+  is_open     TINYINT(1) NOT NULL DEFAULT 1,
+  ack_by      VARCHAR(64) NULL,
+  ack_at      DATETIME NULL,
+  resolved_at DATETIME NULL,
+  KEY k_open (site_id, is_open, ts),
+  KEY k_type (site_id, type, ts)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------------------------------------------------------------------
+-- 9. dw_sync_log — প্রতি poll-এর অডিট (ops-এর জন্য অপরিহার্য)
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS dw_sync_log (
+  id            BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  site_id       VARCHAR(32) NOT NULL,
+  started_at    DATETIME NOT NULL,
+  finished_at   DATETIME NULL,
+  duration_ms   INT UNSIGNED NULL,
+  rows_lease    INT UNSIGNED DEFAULT 0,
+  rows_arp      INT UNSIGNED DEFAULT 0,
+  rows_host     INT UNSIGNED DEFAULT 0,
+  rows_active   INT UNSIGNED DEFAULT 0,
+  rows_conn     INT UNSIGNED DEFAULT 0,
+  ap_upserted   INT UNSIGNED DEFAULT 0,
+  dev_upserted  INT UNSIGNED DEFAULT 0,
+  status        ENUM('ok','partial','fail') NOT NULL DEFAULT 'ok',
+  error         VARCHAR(255) NULL,
+  KEY k_site_ts (site_id, started_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------------------------------------------------------------------
+-- 10. dw_event — AP add / retire / config change audit trail
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS dw_event (
+  id         BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  site_id    VARCHAR(32) NOT NULL,
+  entity     ENUM('ap','device','router','switch','tariff') NOT NULL,
+  entity_id  BIGINT UNSIGNED NULL,
+  action     VARCHAR(32) NOT NULL,           -- created, updated, retired, replaced
+  actor      VARCHAR(64) NULL,
+  payload    JSON NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY k_ent (site_id, entity, entity_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- =====================================================================
+--  VIEW 1 — v_dw_ap_master   ★ "সব টেবিল merge করা এক টেবিল"
+--  dw_ap + dw_router + dw_ap_stat + dw_alert + dw_client_ap_map
+-- =====================================================================
+CREATE OR REPLACE VIEW v_dw_ap_master AS
+SELECT
+  r.site_id                                    AS site_id,
+  r.identity                                   AS router_identity,
+  a.id                                         AS ap_id,
+  COALESCE(NULLIF(a.label,''), a.hostname, a.mac) AS ap_name,
+  a.label                                      AS label,
+  a.ip                                         AS ip,
+  a.mac                                        AS mac,
+  a.hostname                                   AS hostname,
+  a.vendor                                     AS vendor,
+  a.model                                      AS model,
+  a.kind                                       AS kind,
+  /* ---- status ---- */
+  CASE
+    WHEN a.monitoring_enabled = 0                    THEN 'unmonitored'
+    WHEN a.is_online = 1                             THEN 'online'
+    WHEN a.offline_since IS NULL                     THEN 'offline'
+    WHEN TIMESTAMPDIFF(MINUTE, a.offline_since, NOW()) &lt; 5  THEN 'offline'
+    ELSE 'offline_long'
+  END                                          AS status_label,
+  a.is_online                                  AS is_online,
+  a.offline_since                              AS offline_since,
+  TIMESTAMPDIFF(MINUTE, a.offline_since, NOW()) AS offline_minutes,
+  a.online_since                               AS online_since,
+  a.uptime                                     AS ap_uptime,
+  a.dhcp_status                                AS dhcp_status,
+  a.arp_state                                  AS arp_state,
+  a.last_seen                                  AS last_seen,
+  /* ---- traffic ---- */
+  ROUND(a.bytes_in  / 1048576, 2)              AS traffic_in_mb,
+  ROUND(a.bytes_out / 1048576, 2)              AS traffic_out_mb,
+  a.connections                                AS connections,
+  /* ---- clients (Phase-2) ---- */
+  a.clients_now                                AS clients_now,
+  (SELECT COUNT(*) FROM dw_client_ap_map m
+     WHERE m.ap_id = a.id AND m.last_seen &gt; (NOW() - INTERVAL 10 MINUTE)) AS clients_mapped,
+  a.expected_clients                           AS expected_clients,
+  /* ---- ৫ মিনিট আগের snapshot (delta বোঝার জন্য) ---- */
+  s.bytes_in                                   AS prev_bytes_in,
+  s.bytes_out                                  AS prev_bytes_out,
+  s.ts                                         AS prev_ts,
+  /* ---- alerts ---- */
+  (SELECT COUNT(*) FROM dw_alert al
+     WHERE al.site_id = a.site_id AND al.ref_mac = a.mac AND al.is_open = 1) AS alerts_open,
+  (SELECT al.type FROM dw_alert al
+     WHERE al.site_id = a.site_id AND al.ref_mac = a.mac AND al.is_open = 1
+     ORDER BY al.ts DESC LIMIT 1)              AS last_alert,
+  /* ---- meta / location ---- */
+  a.location_name                              AS location_name,
+  a.address                                    AS address,
+  a.zone                                       AS zone,
+  a.gps_lat                                    AS gps_lat,
+  a.gps_lng                                    AS gps_lng,
+  a.uplink_port                                AS uplink_port,
+  a.poe_type                                   AS poe_type,
+  a.mgmt_mode                                  AS mgmt_mode,
+  a.admin_url                                  AS admin_url,
+  a.mgmt_note                                  AS mgmt_note,
+  /* ---- inventory ---- */
+  a.serial_no                                  AS serial_no,
+  a.firmware                                   AS firmware,
+  a.installed_at                               AS installed_at,
+  a.installer                                  AS installer,
+  a.purchased_at                               AS purchased_at,
+  a.warranty_until                             AS warranty_until,
+  /* ---- billing ---- */
+  a.customer_id                                AS customer_id,
+  a.owner_name                                 AS owner_name,
+  a.tariff_id                                  AS tariff_id,
+  a.monthly_fee                                AS monthly_fee,
+  a.is_billable                                AS is_billable,
+  a.status                                     AS ap_status,
+  a.last_poll_at                               AS last_poll_at,
+  r.uptime                                     AS router_uptime,
+  r.last_ok_at                                 AS router_last_ok
+FROM dw_ap a
+JOIN dw_router r ON r.site_id = a.site_id
+LEFT JOIN dw_ap_stat s ON s.id = (
+  SELECT s2.id FROM dw_ap_stat s2
+   WHERE s2.ap_id = a.id
+   ORDER BY s2.ts DESC LIMIT 1
+);
+
+-- =====================================================================
+--  VIEW 2 — v_dw_device_live   (ডিভাইস + তার AP)
+-- =====================================================================
+CREATE OR REPLACE VIEW v_dw_device_live AS
+SELECT
+  d.site_id,
+  d.mac,
+  d.ip,
+  d.hostname,
+  d.vendor,
+  d.kind,
+  d.authorized,
+  d.hs_user,
+  d.uptime,
+  ROUND(d.bytes_in  / 1048576, 2) AS in_mb,
+  ROUND(d.bytes_out / 1048576, 2) AS out_mb,
+  d.connections,
+  d.is_online,
+  d.last_seen_at,
+  a.id            AS ap_id,
+  COALESCE(NULLIF(a.label,''), a.hostname) AS ap_name,
+  a.ip            AS ap_ip,
+  a.location_name AS ap_location,
+  m.source        AS ap_source,
+  m.confidence    AS ap_confidence
+FROM dw_device d
+LEFT JOIN dw_client_ap_map m ON m.site_id = d.site_id AND m.client_mac = d.mac
+LEFT JOIN dw_ap a            ON a.id = m.ap_id;
+
+-- =====================================================================
+--  VIEW 3 — v_dw_dashboard (হেডার কার্ডের সংখ্যা)
+-- =====================================================================
+CREATE OR REPLACE VIEW v_dw_dashboard AS
+SELECT
+  a.site_id,
+  COUNT(*)                                                        AS ap_total,
+  SUM(a.is_online = 1)                                            AS ap_online,
+  SUM(a.is_online = 0)                                            AS ap_offline,
+  SUM(a.dhcp_status = 'offered')                                  AS dhcp_stuck,
+  SUM(a.connections)                                              AS total_conns,
+  (SELECT COUNT(*) FROM dw_device d WHERE d.site_id = a.site_id AND d.is_online = 1)    AS devices_online,
+  (SELECT COUNT(*) FROM dw_device d WHERE d.site_id = a.site_id AND d.hs_user IS NOT NULL AND d.hs_user &lt;&gt; '') AS users_logged_in,
+  (SELECT COUNT(*) FROM dw_alert al WHERE al.site_id = a.site_id AND al.is_open = 1)    AS alerts_open
+FROM dw_ap a
+GROUP BY a.site_id;
+
+-- =====================================================================
+--  🔑 worker-এর WRITE নিয়ম (গুরুত্বপূর্ণ)
+--  worker শুধু এই কলামগুলো UPDATE করবে:
+--    ip, hostname, vendor, model, model_id, kind,
+--    dhcp_status, arp_state, is_online, online_since, offline_since,
+--    uptime, bytes_in, bytes_out, connections, clients_now, hs_user,
+--    last_seen, last_poll_at
+--  বাকি সব (label, location, uplink_port, admin_*, inventory, billing)
+--  = মানুষের। worker সেগুলোয় হাত দেবে না।
+-- =====================================================================
+
+-- =====================================================================
+--  SEED — 50005 এর ১৮টা AP  (device-watcher-50005.json → dw_ap)
+--  meta / inventory / billing কলাম ইচ্ছাকৃতভাবে NULL — UI থেকে পরে ভরবেন।
+-- =====================================================================
+
+INSERT INTO dw_router (site_id, identity, board, ros_version, uptime, api_host, api_port, api_tls, is_reachable, last_poll_at, last_ok_at)
+VALUES ('50005', 'Mikroitk-0382368c-6151-4c63-b213-de0079b00ed2', 'CCR1009-7G-1C-1S+', '7.23.5 (long-term)', '1w6d9h2m59s', 'vpn.torongo.app', 50005, 0, 1, NOW(), NOW())
+ON DUPLICATE KEY UPDATE board=VALUES(board), ros_version=VALUES(ros_version), last_ok_at=NOW();
+
+INSERT INTO dw_ap
+  (site_id, mac, ip, hostname, vendor, model, kind, dhcp_status, arp_state,
+   is_online, uptime, bytes_in, bytes_out, connections, last_seen, last_poll_at,
+   online_since, offline_since, label, monitoring_enabled, status)
+VALUES
+  ('50005', '20:23:51:75:FC:F4', '10.20.51.21', 'ArcherAX15', 'TP-Link', 'Archer AX15', 'ap', 'bound', 'complete',
+   1, '2d5h39m36s', 8140900, 11294683, 2, '6s', NOW(),
+   NOW(), NULL, 'AP-01', 1, 'active'),
+  ('50005', '58:04:4F:2E:31:C0', '10.20.51.31', 'ArcherC6', 'TP-Link', 'Archer C6', 'ap', 'bound', 'complete',
+   1, '2d5h39m21s', 8196717, 11418595, 0, '27s', NOW(),
+   NOW(), NULL, 'AP-02', 1, 'active'),
+  ('50005', '08:8A:F1:62:B5:28', '10.20.51.37', 'MR80X', 'Mercusys', 'MR80X', 'ap', 'bound', 'complete',
+   1, '2d5h39m22s', 8225478, 11394499, 1, '5h56m14s', NOW(),
+   NOW(), NULL, 'AP-03', 1, 'active'),
+  ('50005', 'B8:FB:B3:89:7D:28', '10.20.51.46', 'ArcherC6', 'TP-Link', 'Archer C6', 'ap', 'bound', 'complete',
+   1, '2d5h39m24s', 8148185, 11327760, 1, '2h29m20s', NOW(),
+   NOW(), NULL, 'AP-04', 1, 'active'),
+  ('50005', '60:15:6F:84:49:E8', '10.20.51.48', 'TLWR846N', 'TP-Link', 'TL-WR846N', 'ap', 'bound', 'complete',
+   1, '-', 0, 0, 0, '17h13m38s', NOW(),
+   NOW(), NULL, 'AP-05', 1, 'active'),
+  ('50005', '00:EB:D8:22:87:80', '10.20.51.58', 'halo-H30G', 'TP-Link', 'Halo H30G', 'ap', 'bound', 'complete',
+   1, '1d4h6m49s', 9100097, 4356530, 1, '1d3h43m38s', NOW(),
+   NOW(), NULL, 'AP-06', 1, 'active'),
+  ('50005', 'EC:B9:31:C9:12:08', '10.20.51.64', 'deco-M4R', 'TP-Link', 'Deco M4R', 'ap', 'bound', 'complete',
+   1, '3d7h43m6s', 13041741, 16604949, 0, '1d3h42m58s', NOW(),
+   NOW(), NULL, 'AP-07', 1, 'active'),
+  ('50005', 'EC:B9:31:C9:40:04', '10.20.51.89', 'deco-M4R', 'TP-Link', 'Deco M4R', 'ap', 'bound', 'complete',
+   1, '5d11h43m25s', 21524767, 27492316, 1, '1d43m50s', NOW(),
+   NOW(), NULL, 'AP-08', 1, 'active'),
+  ('50005', '00:EB:D8:2F:38:60', '10.20.51.111', 'halo-H30G', 'TP-Link', 'Halo H30G', 'ap', 'bound', 'complete',
+   1, '3d11h23m58s', 27365120, 13070990, 1, '9h18m35s', NOW(),
+   NOW(), NULL, 'AP-09', 1, 'active'),
+  ('50005', 'EC:B9:31:C9:16:8C', '10.20.51.119', 'deco-M4R', 'TP-Link', 'Deco M4R', 'ap', 'bound', 'complete',
+   1, '3d7h42m59s', 13134931, 16732500, 1, '1d3h43m11s', NOW(),
+   NOW(), NULL, 'AP-10', 1, 'active'),
+  ('50005', 'EC:B9:31:C9:55:40', '10.20.51.209', 'deco-M4R', 'TP-Link', 'Deco M4R', 'ap', 'bound', 'complete',
+   1, '5d11h43m26s', 21768720, 27580308, 0, '8h3s', NOW(),
+   NOW(), NULL, 'AP-11', 1, 'active'),
+  ('50005', 'EC:B9:31:C9:55:94', '10.20.51.235', 'deco-M4R', 'TP-Link', 'Deco M4R', 'ap', 'bound', 'complete',
+   1, '3d11h23m38s', 13728943, 17401179, 0, '9h18m11s', NOW(),
+   NOW(), NULL, 'AP-12', 1, 'active'),
+  ('50005', '00:EB:D8:18:1E:E0', '10.21.0.235', 'halo-H30G', 'TP-Link', 'Halo H30G', 'ap', 'bound', 'complete',
+   1, '4h3m58s', 1313114, 630935, 0, '3h57m55s', NOW(),
+   NOW(), NULL, 'AP-13', 1, 'active'),
+  ('50005', 'EC:B9:31:C9:1C:0C', '10.21.0.237', 'deco-M4R', 'TP-Link', 'Deco M4R', 'ap', 'offered', 'none',
+   0, '-', 0, 0, 0, '13s', NOW(),
+   NULL, NOW(), 'AP-14', 1, 'active'),
+  ('50005', '08:8A:F1:62:A1:84', '10.21.0.238', 'MR80X', 'Mercusys', 'MR80X', 'ap', 'bound', 'complete',
+   1, '11h24m39s', 1876453, 2476004, 0, '1h17m41s', NOW(),
+   NOW(), NULL, 'AP-15', 1, 'active'),
+  ('50005', 'EC:B9:31:C9:11:EC', '10.21.0.246', 'deco-M4R', 'TP-Link', 'Deco M4R', 'ap', 'bound', 'complete',
+   1, '2h26m21s', 418520, 515529, 1, '2h26m20s', NOW(),
+   NOW(), NULL, 'AP-16', 1, 'active'),
+  ('50005', 'EC:B9:31:C9:23:9C', '10.21.1.58', 'deco-M4R', 'TP-Link', 'Deco M4R', 'ap', 'bound', 'complete',
+   1, '2h20m46s', 302306, 358977, 1, '2h20m23s', NOW(),
+   NOW(), NULL, 'AP-17', 1, 'active'),
+  ('50005', '00:EB:D8:18:27:58', '10.21.1.59', 'halo-H30G', 'TP-Link', 'Halo H30G', 'ap', 'bound', 'complete',
+   1, '2h19m20s', 739564, 334043, 0, '2h19m25s', NOW(),
+   NOW(), NULL, 'AP-18', 1, 'active')
+ON DUPLICATE KEY UPDATE
+  ip=VALUES(ip), hostname=VALUES(hostname), vendor=VALUES(vendor), model=VALUES(model),
+  dhcp_status=VALUES(dhcp_status), arp_state=VALUES(arp_state), last_poll_at=NOW();
+
+-- model_id গুলো model নাম ধরে বসিয়ে দিই
+UPDATE dw_ap a JOIN dw_model m ON m.model = a.model SET a.model_id = m.id WHERE a.site_id = '50005';
+
+-- vendor/manufacturer সঠিক আছে কি না একবার দেখে নিন
+SELECT ap_id, label, ip, mac, model, is_online, dhcp_status, status_label
+FROM v_dw_ap_master ORDER BY INET_ATON(ip);
+
+</pre>
+</div>
+<div class="section" id="cmds"><h1>৫. RouterOS — সব Command</h1>
+<pre class='code rsc'># =====================================================================
+#  50005 — ALL RouterOS COMMANDS USED (reference sheet)
+#  রিপোর্টগুলো যেসব command/path দিয়ে তৈরি হয়েছে, সব এখানে।
+#  সবই READ-ONLY (print / get)। কোনো set/add/remove/reboot নেই।
+#
+#  ব্যবহার:
+#   ১. Winbox → New Terminal → লাইন ধরে ধরে চালান, অথবা
+#   ২. SSH:  ssh Torongo@vpn.torongo.app -p 50005
+#   ৩. API:  path-গুলো /ip/... আকারে RouterOsClient-&gt;command() দিয়ে কল হয়
+#
+#  ⚠️ এই ফাইলটা Import করলে কিছু বদলাবে না — নিচের §12 ছাড়া বাকি সব print।
+# =====================================================================
+
+
+# ---------------------------------------------------------------------
+# §1  ROUTER IDENTITY / HEALTH
+# ---------------------------------------------------------------------
+/system/identity/print
+/system/resource/print
+/system/routerboard/print
+/system/clock/print
+/system/package/print
+/system/health/print
+/system/license/print
+
+# কোন IP service কোথায় খোলা (api 8728 any — নিরাপত্তা ঝুঁকি)
+/ip/service/print
+
+
+# ---------------------------------------------------------------------
+# §2  INTERFACE / ADDRESS / ROUTE
+# ---------------------------------------------------------------------
+/interface/print
+/interface/print detail
+/interface/ethernet/print
+/interface/vlan/print
+/interface/bridge/print
+/interface/bridge/host/print          # সবসময় 0 — per-AP attribution নেই
+/interface/print stats
+/ip/address/print
+/ip/route/print
+/ip/route/print where dynamic=no
+
+
+# ---------------------------------------------------------------------
+# §3  NEIGHBOR DISCOVERY (MNDP / CDP / LLDP)
+# ---------------------------------------------------------------------
+/ip/neighbor/print
+/ip/neighbor/print detail
+
+
+# ---------------------------------------------------------------------
+# §4  DHCP SERVER  (AP discovery-র মূল সূত্র)
+# ---------------------------------------------------------------------
+/ip/dhcp-server/print
+/ip/dhcp-server/print detail
+/ip/dhcp-server/network/print
+/ip/dhcp-server/lease/print
+/ip/dhcp-server/lease/print detail
+/ip/dhcp-server/lease/print where status=offered
+/ip/dhcp-server/lease/print where status=conflict
+/ip/dhcp-server/lease/print where status=bound
+/ip/dhcp-server/lease/print where mac-address="EC:B9:31:C9:1C:0C"
+/ip/dhcp-server/lease/print where address="10.21.0.237"
+/ip/dhcp-server/alert/print
+/ip/pool/print
+
+
+# ---------------------------------------------------------------------
+# §5  ARP  (online/offline-এর একমাত্র নির্ভরযোগ্য সত্য)
+#     complete=true &amp;&amp; invalid=false  →  ONLINE
+# ---------------------------------------------------------------------
+/ip/arp/print
+/ip/arp/print detail
+/ip/arp/print where address="10.20.51.21"
+/ip/arp/print where mac-address="20:23:51:75:FC:F4"
+/ip/arp/print where complete=false
+/ip/arp/print where invalid=true
+
+
+# ---------------------------------------------------------------------
+# §6  HOTSPOT  (host = জীবিত ডিভাইস, active = login করা)
+# ---------------------------------------------------------------------
+/ip/hotspot/print
+/ip/hotspot/print detail
+/ip/hotspot/profile/print
+/ip/hotspot/profile/print detail
+/ip/hotspot/host/print
+/ip/hotspot/host/print detail
+/ip/hotspot/active/print
+/ip/hotspot/active/print detail
+/ip/hotspot/ip-binding/print
+/ip/hotspot/walled-garden/print
+/ip/hotspot/walled-garden/ip/print
+/ip/hotspot/walled-garden/ip/print where action=accept
+/ip/hotspot/user/print
+/ip/hotspot/user/profile/print
+/ip/hotspot/cookie/print
+
+
+# ---------------------------------------------------------------------
+# §7  FIREWALL / NAT / CONNTRACK
+# ---------------------------------------------------------------------
+/ip/firewall/filter/print
+/ip/firewall/nat/print
+/ip/firewall/nat/print where chain=hs-unauth
+/ip/firewall/nat/print where dynamic=yes
+/ip/firewall/connection/print
+/ip/firewall/address-list/print
+/ip/firewall/mangle/print
+
+
+# ---------------------------------------------------------------------
+# §8  DNS / PPPoE
+# ---------------------------------------------------------------------
+/ip/dns/print
+/ip/dns/static/print
+/ppp/secret/print                     # = 0  (PPPoE নেই)
+/ppp/active/print                     # = 0
+/ppp/profile/print
+
+
+# ---------------------------------------------------------------------
+# §9  LIVE PROBE  (ম্যানুয়াল, ধীর — সাবধানে)
+# ---------------------------------------------------------------------
+/ping 10.20.51.21 count=2
+/ping 10.20.51.1  count=2
+
+# AP admin UI reachable কি — রাউটার থেকেই HTTP GET (output=user, ফাইল লেখে না)
+/tool/fetch url="http://10.20.51.1/" mode=http output=user duration=10 check-certificate=no
+/tool/fetch url="http://10.20.51.31/" mode=http output=user duration=10 check-certificate=no
+/tool/fetch url="http://10.21.0.238/" mode=http output=user duration=10 check-certificate=no
+
+
+# ---------------------------------------------------------------------
+# §10  LOG  (DHCP "without success" লুপ, RADIUS reject)
+# ---------------------------------------------------------------------
+/log/print
+/log/print where message~"without success"
+/log/print where message~"EC:B9:31:C9:1C:0C"
+/log/print where topics~"dhcp"
+/log/print where message~"was not found or is unauthorized"
+
+
+# ---------------------------------------------------------------------
+# §11  BACKUP / ROLLBACK (রেফারেন্স — এগুলো WRITE, শুধু দরকারে)
+# ---------------------------------------------------------------------
+/system/backup/save name=bk-manual-YYYYMMDD-HHMMSS
+/export file=bk-manual-YYYYMMDD-HHMMSS
+/system/backup/load name=bk-manual-YYYYMMDD-HHMMSS      # ⚠️ reboot লাগে
+/system/backup/print
+
+
+# =====================================================================
+# §12  ROUTER-SIDE PUSH SCRIPT  (billing-এ JSON পাঠাবে)
+#      ⚠️ এটা APPLY করা হয়নি — শুধু ফাইল হিসেবে দেওয়া।
+#      Apply করতে চাইলে: /system/script/add name=dw-50005 source=[...]
+#      অথবা এই ফাইল import করার পর /system/script/enable dw-50005-push
+# =====================================================================
+#
+# যা করে: প্রতি ৬০ সেকেন্ডে lease + arp + hotspot host/active পড়ে
+#          ছোট JSON বানিয়ে billing-এ POST করে। ANY write নেই।
+#
+# /system/script/add name=dw-50005-push policy=read,test source={
+#   :local url "https://billing.torongo.app/api/device-watcher/ingest"
+#   :local key "PUT-SITE-TOKEN-HERE"
+#   :local site "50005"
+#
+#   :local leases [/ip/dhcp-server/lease/print detail as-value]
+#   :local arps   [/ip/arp/print as-value]
+#   :local hosts  [/ip/hotspot/host/print as-value]
+#   :local acts   [/ip/hotspot/active/print as-value]
+#
+#   :local out "{\"site\":\"$site\",\"aps\":["
+#   :local first true
+#
+#   :foreach l in=$leases do={
+#     :local hn  ($l-&gt;"host-name")
+#     :local mac ($l-&gt;"mac-address")
+#     :if ([:len $hn] &gt; 0) do={
+#       :local low [:pick $hn 0 12]
+#       :if ( ([:find $hn "deco-"] &gt;= 0) or ([:find $hn "halo-"] &gt;= 0) or \
+#             ([:find $hn "archer"] &gt;= 0) or ([:find $hn "mr80"] &gt;= 0) or \
+#             ([:find $hn "tlwr"] &gt;= 0) ) do={
+#
+#         :local ip ($l-&gt;"address")
+#         :local st ($l-&gt;"status")
+#         :local on false
+#         :foreach a in=$arps do={
+#           :if (($a-&gt;"address") = $ip) do={
+#             :if (($a-&gt;"complete") = true and ($a-&gt;"invalid") != true) do={ :set on true }
+#           }
+#         }
+#         :local bin 0; :local bout 0
+#         :foreach h in=$hosts do={
+#           :if (($h-&gt;"address") = $ip) do={
+#             :set bin  ($h-&gt;"bytes-in")
+#             :set bout ($h-&gt;"bytes-out")
+#           }
+#         }
+#         :local usr ""
+#         :foreach s in=$acts do={
+#           :if (($s-&gt;"address") = $ip) do={ :set usr ($s-&gt;"user") }
+#         }
+#
+#         :if ($first = false) do={ :set out ($out . ",") }
+#         :set first false
+#         :set out ($out . "{\"ip\":\"$ip\",\"mac\":\"$mac\",\"hostname\":\"$hn\",\"dhcp\":\"$st\",\"online\":" . \
+#                   [:tostr $on] . ",\"bytes_in\":" . [:tostr $bin] . ",\"bytes_out\":" . [:tostr $bout] . \
+#                   ",\"user\":\"$usr\"}")
+#       }
+#     }
+#   }
+#   :set out ($out . "],\"generated_at\":\"" . [/system/clock/get time] . "\"}")
+#
+#   /tool/fetch url=$url mode=https http-method=post \
+#       http-header-field=("Content-Type: application/json,X-Site-Key: " . $key) \
+#       http-data=$out output=none keep-result=no
+# }
+#
+# /system/scheduler/add name=dw-50005-every-min interval=1m \
+#     on-event="/system/script/run dw-50005-push" policy=read,test disabled=no
+#
+# নোট:
+#  • RouterOS-এ string concat ধীর — ১৮ AP-তে ঠিক আছে, ৫০০+ হলে PHP worker ভালো।
+#  • policy=read,test → script কিছু বদলাতে পারবে না, শুধু পড়তে ও fetch করতে পারবে।
+#  • http-header-field-এ দুটো header একসাথে কমা দিয়ে যায় (RouterOS 7.x)।
+#  • TLS যাচাই বন্ধ রাখতে হলে: check-certificate=no
+# =====================================================================
+
+
+# ---------------------------------------------------------------------
+# §13  এক নজরে — API path ↔ রিপোর্ট
+# ---------------------------------------------------------------------
+#  AP তালিকা           → /ip/dhcp-server/lease/print  (+ host-name + OUI)
+#  AP online/offline   → /ip/arp/print                 (complete / invalid)
+#  AP uptime / traffic → /ip/hotspot/host/print detail (uptime, bytes)
+#  AP-তে ইউজার         → ❌ কোনো path নেই (flat L2, bridge=0)
+#  মোট ডিভাইস          → /ip/hotspot/host/print        (79)
+#  লগইন করা ইউজার      → /ip/hotspot/active/print      (26)
+#  per-device conns    → /ip/firewall/connection/print (src-address group)
+#  VLAN ট্রাফিক        → /interface/print detail       (rx-byte/tx-byte)
+#  rogue DHCP সন্দেহ    → /ip/arp/print (foreign subnet) + /log/print
+#  walled-garden অডিট  → /ip/hotspot/walled-garden{,/ip}/print
+#  duplicate NAT       → /ip/firewall/nat/print where chain=hs-unauth
+#  PPPoE আছে কি         → /ppp/secret/print + /ppp/active/print  (=0)
+# ---------------------------------------------------------------------
+</pre>
+</div>
+<div class="section" id="files"><h1>৬. ফাইল তালিকা & Rollback</h1>
+<h3 id="_1">ডেলিভারি ফাইল</h3>
+<table>
+<thead>
+<tr>
+<th>ফাইল</th>
+<th>কী</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>device-watcher-developer-guide.md</code></td>
+<td>পূর্ণ developer guide (১৫ সেকশন)</td>
+</tr>
+<tr>
+<td><code>device-watcher-schema.sql</code></td>
+<td>১১ টেবিল + ৩ view + ১৮ AP seed</td>
+</tr>
+<tr>
+<td><code>device-watcher-50005-api.md</code></td>
+<td>API/sync ডিজাইন, worker কোড, SQL DDL</td>
+</tr>
+<tr>
+<td><code>device-watcher-50005-sync.php</code></td>
+<td>রেফারেন্স poller (read-only)</td>
+</tr>
+<tr>
+<td><code>device-watcher-50005.json</code></td>
+<td>সর্বশেষ normalized payload</td>
+</tr>
+<tr>
+<td><code>routeros-50005-all-commands.rsc</code></td>
+<td>সব RouterOS command + রাউটার-সাইড push script</td>
+</tr>
+<tr>
+<td><code>Device-Watcher-50005-Full.pdf</code></td>
+<td>এই ডকুমেন্ট</td>
+</tr>
+</tbody>
+</table>
+<h3 id="rollback-apply">রাউটার rollback (রেফারেন্স — এই ডকে কিছুই apply হয়নি)</h3>
+<table>
+<thead>
+<tr>
+<th>Backup</th>
+<th>কী</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bk-601del-20261123-082813.backup</code></td>
+<td>601 ডিলিটের আগে</td>
+</tr>
+<tr>
+<td><code>bk-clean1-20261123-091735.backup</code></td>
+<td>lease/ARP cleanup</td>
+</tr>
+<tr>
+<td><code>bk-mfs-20261123-130142.backup</code></td>
+<td>walled-garden MFS</td>
+</tr>
+<tr>
+<td><code>bk-natdedupe-20261123-130252.backup</code></td>
+<td>NAT dedupe (35→18)</td>
+</tr>
+</tbody>
+</table>
+<pre><code>/system backup load name=bk-natdedupe-20261123-130252.backup     # ⚠️ reboot লাগে
+</code></pre>
+<h3 id="_2">এই রিপোর্টে যা করা হয়নি</h3>
+<ul>
+<li>রাউটারে কোনো <code>add</code> / <code>set</code> / <code>remove</code> / <code>reboot</code> নেই — শুধু <code>print</code></li>
+<li>50005 login page / <code>Radius Login</code> ফোল্ডার ছোঁয়া হয়নি</li>
+<li><code>shared-users=1</code>, disabled user, পুরনো <code>/24</code> block, gateway, lease-time — অপরিবর্তিত</li>
+</ul>
+</div>
+
+</body></html>

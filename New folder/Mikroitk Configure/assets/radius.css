@@ -1,0 +1,56 @@
+/* ---------- Radius Configure wizard ----------
+   The Radius view is a config wizard that reuses app.css (panel, step-panel,
+   field-row, check, inventory, summary-grid), so only the Radius-specific
+   pieces live here. */
+
+#radius-view .rd-note {
+    margin: 18px 0;
+}
+
+.rd-note {
+    font-size: 12.5px;
+    line-height: 1.65;
+    padding: 12px 15px;
+    margin: 0 0 14px;
+    border-left: 3px solid var(--line);
+    background: #f2f1e9;
+    color: #45524e;
+    max-width: 880px;
+}
+
+.rd-note strong {
+    font-weight: 800;
+}
+
+.rd-note code {
+    font: 12px Consolas, monospace;
+    background: #e6e3d4;
+    padding: 1px 5px;
+}
+
+.rd-note.warn {
+    border-left-color: #df9a20;
+    background: #fff6df;
+    color: #7a5a12;
+}
+
+#radius-view label.check {
+    align-items: flex-start;
+    line-height: 1.6;
+}
+
+#radius-view label.check input {
+    flex: none;
+    margin-top: 2px;
+}
+
+#radius-view label.check strong {
+    font-family: Consolas, monospace;
+    font-size: 11px;
+    letter-spacing: .4px;
+    color: var(--green);
+}
+
+#radius-view .finish-panel .rd-note {
+    margin: 22px 0;
+}

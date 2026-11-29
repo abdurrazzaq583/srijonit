@@ -1,0 +1,172 @@
+@import 'tailwindcss';
+
+@plugin "daisyui" {
+    themes: false;
+}
+
+@plugin "daisyui/theme" {
+    name: 'kacchi';
+    default: true;
+    prefersdark: false;
+    color-scheme: light;
+
+    --color-base-100: oklch(100% 0 0);
+    --color-base-200: oklch(97.5% 0.008 85);
+    --color-base-300: oklch(93% 0.012 82);
+    --color-base-content: oklch(24% 0.02 40);
+
+    --color-primary: oklch(48% 0.15 35);
+    --color-primary-content: oklch(98% 0.01 40);
+    --color-secondary: oklch(72% 0.14 70);
+    --color-secondary-content: oklch(24% 0.02 40);
+    --color-accent: oklch(62% 0.13 155);
+    --color-accent-content: oklch(98% 0.01 155);
+    --color-neutral: oklch(30% 0.02 40);
+    --color-neutral-content: oklch(98% 0.005 85);
+
+    --color-info: oklch(70% 0.13 230);
+    --color-info-content: oklch(20% 0.04 230);
+    --color-success: oklch(66% 0.15 155);
+    --color-success-content: oklch(18% 0.04 155);
+    --color-warning: oklch(80% 0.15 80);
+    --color-warning-content: oklch(28% 0.06 80);
+    --color-error: oklch(60% 0.19 25);
+    --color-error-content: oklch(98% 0.01 25);
+
+    --radius-selector: 0.75rem;
+    --radius-field: 0.75rem;
+    --radius-box: 1.25rem;
+    --size-selector: 0.25rem;
+    --size-field: 0.25rem;
+    --border: 1px;
+    --depth: 1;
+    --noise: 0;
+}
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@theme {
+    --font-sans: 'Hind Siliguri', 'Noto Sans Bengali', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Baloo Da 2', 'Hind Siliguri', ui-sans-serif, system-ui, sans-serif;
+
+    --color-brand-50: #fdf6ee;
+    --color-brand-100: #f9e7d1;
+    --color-brand-200: #f2cda4;
+    --color-brand-300: #eaac6f;
+    --color-brand-400: #e1853d;
+    --color-brand-500: #d46721;
+    --color-brand-600: #bd4f16;
+    --color-brand-700: #9c3b15;
+    --color-brand-800: #7e3016;
+    --color-brand-900: #682a16;
+    --color-brand-950: #3a1207;
+
+    --color-masala-500: #c2410c;
+    --color-masala-600: #9a3412;
+    --color-haldi-400: #f4c025;
+    --color-haldi-500: #e0a80d;
+
+    --color-cream: #fdf8f1;
+    --color-charcoal: #241c17;
+
+    --shadow-soft: 0 2px 24px -8px rgb(60 30 10 / 0.18);
+    --shadow-lift: 0 12px 32px -12px rgb(60 30 10 / 0.28);
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+        @apply bg-cream text-charcoal antialiased;
+        overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4, .font-display {
+        font-family: var(--font-display);
+        @apply font-bold tracking-tight;
+    }
+}
+
+@layer components {
+    .container-kk {
+        @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+    }
+
+    .section-pad {
+        @apply py-12 sm:py-16 lg:py-20;
+    }
+
+    .btn-brand {
+        @apply btn border-0 bg-brand-600 text-white shadow-soft transition hover:bg-brand-700 hover:shadow-lift;
+    }
+
+    .btn-outline-brand {
+        @apply btn btn-outline border-brand-600 text-brand-700 hover:border-brand-600 hover:bg-brand-600 hover:text-white;
+    }
+
+    .card-kk {
+        @apply rounded-2xl border border-brand-100 bg-white shadow-soft;
+    }
+
+    .input-kk {
+        @apply input w-full border-brand-200 bg-white focus:border-brand-500 focus:outline-none;
+    }
+
+    .select-kk {
+        @apply select w-full border-brand-200 bg-white focus:border-brand-500 focus:outline-none;
+    }
+
+    .textarea-kk {
+        @apply textarea w-full border-brand-200 bg-white focus:border-brand-500 focus:outline-none;
+    }
+
+    .label-kk {
+        @apply mb-1.5 block text-sm font-semibold text-charcoal;
+    }
+
+    .badge-kk {
+        @apply badge border-0 font-semibold;
+    }
+
+    .price-strike {
+        @apply text-sm text-base-content/50 line-through;
+    }
+
+    .hide-scrollbar::-webkit-scrollbar {
+        display: none;
+    }
+
+    .hide-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+
+    .taste-bar {
+        @apply h-1.5 w-full overflow-hidden rounded-full bg-brand-100;
+    }
+}
+
+@layer utilities {
+    .text-balance {
+        text-wrap: balance;
+    }
+
+    .safe-bottom {
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .grain {
+        background-image: radial-gradient(rgb(255 255 255 / 0.35) 1px, transparent 1px);
+        background-size: 6px 6px;
+    }
+}
+
+[x-cloak] {
+    display: none !important;
+}

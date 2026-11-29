@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PPPoE Client Registration</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #cbd5e1;
+      --border-focus: #3b82f6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 24px 16px;
+    }
+
+    .form-wrapper {
+      max-width: 1100px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+      border: 1px solid #e2e8f0;
+      overflow: hidden;
+    }
+
+    .form-header {
+      padding: 20px 28px;
+      background: #f1f5f9;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .form-header h2 {
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+
+    form {
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .section-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 20px;
+      background: #fff;
+    }
+
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--primary);
+      margin-bottom: 18px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid #e2e8f0;
+    }
+
+    /* Grid Layouts per row */
+    .row-1 { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 16px; }
+    .row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 16px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px; }
+    .row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }
+
+    .row-3:last-child,
+    .row-4:last-child,
+    .row-2:last-child,
+    .row-1:last-child {
+      margin-bottom: 0;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    label span.req {
+      color: #ef4444;
+      margin-left: 2px;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="email"],
+    input[type="number"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.88rem;
+      color: var(--text);
+      background: #fff;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+
+    input[readonly] {
+      background: #f8fafc;
+      color: var(--text-muted);
+      cursor: not-allowed;
+    }
+
+    .radio-box {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      height: 38px;
+    }
+
+    .radio-box label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 400;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .file-input {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .live-display-box {
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 6px;
+      padding: 12px;
+    }
+
+    .live-display-box .row-4 {
+      margin-bottom: 0;
+    }
+
+    .live-tag {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .live-val {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    .status-offline {
+      color: #ef4444;
+    }
+
+    .status-online {
+      color: #16a34a;
+    }
+
+    .hint {
+      margin-top: 12px;
+      font-size: 0.76rem;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+
+    .field-hidden {
+      display: none !important;
+    }
+
+    /* ---- Client CRUD cards ---- */
+    .count-badge {
+      display: inline-block;
+      background: #e2e8f0;
+      color: #334155;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+
+    .client-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+      gap: 16px;
+    }
+
+    .client-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 14px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .client-card.editing {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .cc-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .cc-id {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .cc-name {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    .badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge-enabled {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .badge-disabled {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .cc-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.79rem;
+    }
+
+    .cc-row .k { color: var(--text-muted); }
+    .cc-row .v { font-weight: 600; color: #1e293b; text-align: right; word-break: break-word; }
+
+    .cc-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .cc-actions .btn { flex: 1; }
+
+    .empty-state {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      padding: 22px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      background: #f8fafc;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .actions-right {
+      display: flex;
+      gap: 12px;
+      margin-left: auto;
+    }
+
+    .btn {
+      padding: 10px 24px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-outline {
+      background: #fff;
+      border: 1px solid var(--border);
+      color: #334155;
+    }
+
+    .btn-outline:hover {
+      background: #f1f5f9;
+    }
+
+    .btn-sm {
+      padding: 7px 14px;
+      font-size: 0.8rem;
+      border-radius: 6px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+    }
+
+    .btn-edit {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-edit:hover { background: var(--primary-hover); }
+
+    .btn-delete {
+      background: #fee2e2;
+      color: #dc2626;
+    }
+
+    .btn-delete:hover { background: #fecaca; }
+
+    .btn-danger {
+      background: #ef4444;
+      color: #fff;
+    }
+
+    .btn-danger:hover { background: #dc2626; }
+
+    @media (max-width: 768px) {
+      .row-2, .row-3, .row-4 {
+        grid-template-columns: 1fr;
+      }
+
+      .actions {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .actions-right {
+        margin-left: 0;
+        width: 100%;
+      }
+
+      .actions-right .btn { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="form-wrapper">
+    <div class="form-header">
+      <h2 id="formTitle">Add New PPPoE Client</h2>
+      <button type="button" class="btn btn-outline btn-sm field-hidden" id="newClientBtn">+ New Client</button>
+    </div>
+
+    <form id="clientForm">
+
+      <!-- 0. Add Form Settings (Prefix / Suffix) -->
+      <div class="section-card">
+        <div class="section-title">Add Form Settings (Prefix / Suffix)</div>
+
+        <div class="row-4">
+          <div class="form-group">
+            <label>PPPoE User Prefix</label>
+            <input type="text" name="user_prefix" id="userPrefix" placeholder="e.g. bd-" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label>PPPoE User Suffix</label>
+            <input type="text" name="user_suffix" id="userSuffix" placeholder="e.g. @ISP" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label>ID Prefix</label>
+            <input type="text" name="id_prefix" id="idPrefix" value="CL-" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label>ID Suffix</label>
+            <input type="text" name="id_suffix" id="idSuffix" placeholder="e.g. -BD" autocomplete="off">
+          </div>
+        </div>
+
+        <p class="hint">PPPoE Username &amp; Software Client ID auto generate hobe ei prefix/suffix diye (Add mode e). Username field e nijei kichu likhle auto generate bondho hoye jabe.</p>
+      </div>
+
+      <!-- 0.2 PPPoE Clients (Create / Edit / Delete) -->
+      <div class="section-card">
+        <div class="section-title">PPPoE Clients <span class="count-badge" id="clientCount">0</span></div>
+        <div class="client-grid" id="clientGrid"></div>
+      </div>
+
+      <!-- 1. PPPoE Client (Server Info) -->
+      <div class="section-card">
+        <div class="section-title">PPPoE Client (Server Info)</div>
+
+        <!-- Row 1: Server Name* | Profile* | Service -->
+        <div class="row-3">
+          <div class="form-group">
+            <label>Server Name (Mikrotik)<span class="req">*</span></label>
+            <select name="server_name" required>
+              <option value="">Select Mikrotik</option>
+              <option value="MK-Core-01">MK-Core-01</option>
+              <option value="MK-Dist-02">MK-Dist-02</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Profile<span class="req">*</span></label>
+            <select name="profile" id="profileSelect" required>
+              <option value="">Select Profile</option>
+              <option value="10Mbps" data-bill="600">10 Mbps</option>
+              <option value="20Mbps" data-bill="800">20 Mbps</option>
+              <option value="50Mbps" data-bill="1500">50 Mbps</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Service</label>
+            <select name="service">
+              <option value="pppoe" selected>pppoe</option>
+              <option value="any">any</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Row 2: PPPoE User Name* | Password* | Enabled/Disabled -->
+        <div class="row-3">
+          <div class="form-group">
+            <label>PPPoE User Name<span class="req">*</span></label>
+            <input type="text" name="username" id="username" placeholder="Username" required autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label>Password<span class="req">*</span></label>
+            <input type="password" name="password" placeholder="Password" required autocomplete="new-password">
+          </div>
+          <div class="form-group">
+            <label>Enabled/Disabled</label>
+            <div class="radio-box">
+              <label><input type="radio" name="status" value="enabled" checked> Enabled</label>
+              <label><input type="radio" name="status" value="disabled"> Disabled</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 3: Caller ID | Local Address | Remote Address -->
+        <div class="row-3">
+          <div class="form-group">
+            <label>Caller ID (MAC Bind)</label>
+            <input type="text" name="caller_id" placeholder="XX:XX:XX:XX:XX:XX">
+          </div>
+          <div class="form-group">
+            <label>Local Address</label>
+            <input type="text" name="local_address" placeholder="10.10.10.1">
+          </div>
+          <div class="form-group">
+            <label>Remote Address</label>
+            <input type="text" name="remote_address" placeholder="10.10.10.55">
+          </div>
+        </div>
+
+        <!-- Row 4: Comment -->
+        <div class="row-1">
+          <div class="form-group">
+            <label>Comment</label>
+            <input type="text" name="comment" placeholder="Mikrotik secret comment">
+          </div>
+        </div>
+
+        <!-- Row 5 (Edit only, Mikrotik auto sync): Online/Offline | Last Caller ID | Last Logged Out | Last Disconnect Reason -->
+        <div class="live-display-box field-hidden" id="liveBox">
+          <div class="row-4">
+            <div class="form-group">
+              <span class="live-tag">Online/Offline</span>
+              <span class="live-val status-offline" id="liveStatus">Offline</span>
+            </div>
+            <div class="form-group">
+              <span class="live-tag">Last Caller ID</span>
+              <span class="live-val" id="liveCallerId">None</span>
+            </div>
+            <div class="form-group">
+              <span class="live-tag">Last Logged Out</span>
+              <span class="live-val" id="liveLoggedOut">N/A</span>
+            </div>
+            <div class="form-group">
+              <span class="live-tag">Last Disconnect Reason</span>
+              <span class="live-val" id="liveDisconnect">N/A</span>
+            </div>
+          </div>
+          <p class="hint" style="margin-bottom:0;">Mikrotik theke auto sync — add form e eta thake na, edit mode e dekhay.</p>
+        </div>
+      </div>
+
+      <!-- 2. PPPoE Client Personal Info -->
+      <div class="section-card">
+        <div class="section-title">PPPoE Client Personal Info</div>
+
+        <!-- Row 1: Name (Person Name)* | Phone Number* | WhatsApp Number -->
+        <div class="row-3">
+          <div class="form-group">
+            <label>Name (Person Name)<span class="req">*</span></label>
+            <input type="text" name="name" id="personName" placeholder="Full Name" required>
+          </div>
+          <div class="form-group">
+            <label>Phone Number<span class="req">*</span></label>
+            <input type="text" name="phone_number" placeholder="01XXXXXXXXX" required>
+          </div>
+          <div class="form-group">
+            <label>WhatsApp Number</label>
+            <input type="text" name="whatsapp_number" placeholder="01XXXXXXXXX">
+          </div>
+        </div>
+
+        <!-- Row 2: Telegram Number | Email Address | Reference -->
+        <div class="row-3">
+          <div class="form-group">
+            <label>Telegram Number</label>
+            <input type="text" name="telegram_number" placeholder="01XXXXXXXXX or username">
+          </div>
+          <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" name="email" placeholder="example@mail.com">
+          </div>
+          <div class="form-group">
+            <label>Reference</label>
+            <input type="text" name="reference" placeholder="Referred by">
+          </div>
+        </div>
+
+        <!-- Row 3: Address -->
+        <div class="row-1">
+          <div class="form-group">
+            <label>Address</label>
+            <textarea name="address" rows="2" placeholder="House, Road, Area Details"></textarea>
+          </div>
+        </div>
+
+        <!-- Row 4: Flat Level | Road Number -->
+        <div class="row-2">
+          <div class="form-group">
+            <label>Flat Level</label>
+            <input type="text" name="flat_level" placeholder="e.g. 3rd Floor / Flat-B">
+          </div>
+          <div class="form-group">
+            <label>Road Number</label>
+            <input type="text" name="road_number" placeholder="e.g. Road 5">
+          </div>
+        </div>
+
+        <!-- Row 5: Division | District | Thana | Post Office -->
+        <div class="row-4">
+          <div class="form-group">
+            <label>Division</label>
+            <input type="text" name="division" placeholder="Division">
+          </div>
+          <div class="form-group">
+            <label>District</label>
+            <input type="text" name="district" placeholder="District">
+          </div>
+          <div class="form-group">
+            <label>Thana</label>
+            <input type="text" name="thana" placeholder="Thana">
+          </div>
+          <div class="form-group">
+            <label>Post Office</label>
+            <input type="text" name="post_office" placeholder="Post Office">
+          </div>
+        </div>
+
+        <!-- Row 6: NID Number | NID Front Photo | NID Back Photo -->
+        <div class="row-3">
+          <div class="form-group">
+            <label>NID Number</label>
+            <input type="text" name="nid_number" placeholder="National ID Number">
+          </div>
+          <div class="form-group">
+            <label>NID Front Photo</label>
+            <input type="file" name="nid_front" accept="image/*" class="file-input">
+          </div>
+          <div class="form-group">
+            <label>NID Back Photo</label>
+            <input type="file" name="nid_back" accept="image/*" class="file-input">
+          </div>
+        </div>
+
+        <!-- Row 7: Person Passport Size photo -->
+        <div class="row-1">
+          <div class="form-group" style="max-width: 350px;">
+            <label>Person Passport Size Photo</label>
+            <input type="file" name="passport_photo" accept="image/*" class="file-input">
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. PPPoE Client Billing Info -->
+      <div class="section-card">
+        <div class="section-title">PPPoE Client Billing Info</div>
+
+        <!-- Row 1: Software Client ID | Zone* | Subzone | Pool -->
+        <div class="row-4">
+          <div class="form-group">
+            <label>Software Client ID</label>
+            <input type="text" name="software_client_id" id="softwareClientId" readonly>
+          </div>
+          <div class="form-group">
+            <label>Zone<span class="req">*</span></label>
+            <select name="zone" required>
+              <option value="">Select Zone</option>
+              <option value="Zone-01">Zone-01</option>
+              <option value="Zone-02">Zone-02</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Subzone</label>
+            <select name="subzone">
+              <option value="">Select Subzone</option>
+              <option value="Sub-01">Sub-01</option>
+              <option value="Sub-02">Sub-02</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Pool</label>
+            <select name="pool">
+              <option value="">Select Pool</option>
+              <option value="POOL-01">POOL-01</option>
+              <option value="POOL-02">POOL-02</option>
+              <option value="PPPoE-Pool-01">PPPoE-Pool-01</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Row 2: Connection Date* | Billing Type* | Billing Date -->
+        <div class="row-3">
+          <div class="form-group">
+            <label>Connection Date<span class="req">*</span></label>
+            <input type="date" name="connection_date" id="connectionDate" required>
+          </div>
+          <div class="form-group">
+            <label>Billing Type<span class="req">*</span></label>
+            <select name="billing_type" id="billingType" required>
+              <option value="monthly_fixed">Monthly fix 1 tarik invoice generate</option>
+              <option value="date_to_date">Monthly Date to Date</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Billing Date</label>
+            <input type="number" name="billing_date" id="billingDate" min="1" max="31" placeholder="e.g. 1 or 10">
+          </div>
+        </div>
+
+        <!-- Row 3: Activation Date | Extended Date (Edit only) | Monthly Bill* | Monthly Discount -->
+        <div class="row-3" id="billingRow">
+          <div class="form-group">
+            <label>Activation Date</label>
+            <input type="date" name="activation_date" id="activationDate">
+          </div>
+          <div class="form-group field-hidden" id="extendedGroup">
+            <label>Extended Date (Promise Date)</label>
+            <input type="date" name="extended_date" id="extendedDate" disabled>
+          </div>
+          <div class="form-group">
+            <label>Monthly Bill (&#2547;)<span class="req">*</span></label>
+            <input type="number" name="monthly_bill" id="monthlyBill" value="0.00" step="0.01" required>
+          </div>
+          <div class="form-group">
+            <label>Monthly Discount (&#2547;)</label>
+            <input type="number" name="monthly_discount" id="monthlyDiscount" value="0.00" step="0.01">
+          </div>
+        </div>
+
+        <!-- Row 4: User Type | Free User | Automatic -->
+        <div class="row-3">
+          <div class="form-group">
+            <label>User Type</label>
+            <div class="radio-box">
+              <label><input type="radio" name="user_type" value="Home User" checked> Home User</label>
+              <label><input type="radio" name="user_type" value="Corporate"> Corporate</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Free User</label>
+            <div class="radio-box">
+              <label><input type="radio" name="free_user" value="No" checked> No</label>
+              <label><input type="radio" name="free_user" value="Yes"> Yes</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Automatic (Auto Disconnect)</label>
+            <div class="radio-box">
+              <label title="Bill na dile expire date-e auto line bondho hobe">
+                <input type="radio" name="automatic" value="Yes" checked> Yes
+              </label>
+              <label title="Line bondho hobe na, due add hobe">
+                <input type="radio" name="automatic" value="No"> No
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="actions">
+        <button type="button" class="btn btn-danger field-hidden" id="deleteBtn">Delete Client</button>
+        <div class="actions-right">
+          <button type="button" class="btn btn-secondary" id="cancelBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="submitBtn">Save Client</button>
+        </div>
+      </div>
+
+    </form>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const STORE_KEY = 'pppoe_clients';
+
+      const form = document.getElementById('clientForm');
+      const formTitle = document.getElementById('formTitle');
+      const submitBtn = document.getElementById('submitBtn');
+      const cancelBtn = document.getElementById('cancelBtn');
+      const deleteBtn = document.getElementById('deleteBtn');
+      const newClientBtn = document.getElementById('newClientBtn');
+      const clientGrid = document.getElementById('clientGrid');
+      const clientCount = document.getElementById('clientCount');
+
+      const userPrefix = document.getElementById('userPrefix');
+      const userSuffix = document.getElementById('userSuffix');
+      const idPrefix = document.getElementById('idPrefix');
+      const idSuffix = document.getElementById('idSuffix');
+
+      const softwareClientId = document.getElementById('softwareClientId');
+      const usernameInput = document.getElementById('username');
+      const personName = document.getElementById('personName');
+      const profileSelect = document.getElementById('profileSelect');
+      const monthlyBill = document.getElementById('monthlyBill');
+      const monthlyDiscount = document.getElementById('monthlyDiscount');
+      const billingType = document.getElementById('billingType');
+      const billingDate = document.getElementById('billingDate');
+      const billingRow = document.getElementById('billingRow');
+      const connectionDate = document.getElementById('connectionDate');
+      const activationDate = document.getElementById('activationDate');
+      const extendedGroup = document.getElementById('extendedGroup');
+      const extendedDate = document.getElementById('extendedDate');
+      const liveBox = document.getElementById('liveBox');
+
+      let mode = 'add';
+      let editingId = null;
+      let usernameTouched = false;
+
+      /* ---------- helpers ---------- */
+      const today = () => {
+        const d = new Date();
+        return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+      };
+
+      const esc = (s) => String(s === null || s === undefined ? '' : s)
+        .replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+      const slug = (s) => String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '');
+
+      const field = (n) => form.elements[n];
+
+      function setSelectValue(sel, val) {
+        sel.value = val || '';
+        if (sel.selectedIndex === -1) sel.selectedIndex = 0;
+      }
+
+      /* ---------- storage ---------- */
+      function getClients() {
+        try {
+          const list = JSON.parse(localStorage.getItem(STORE_KEY));
+          return Array.isArray(list) ? list : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveClients(list) {
+        localStorage.setItem(STORE_KEY, JSON.stringify(list));
+      }
+
+      /* ---------- CRUD card list ---------- */
+      function renderClients() {
+        const list = getClients();
+        clientCount.textContent = list.length;
+
+        if (!list.length) {
+          clientGrid.innerHTML = '<div class="empty-state">Kono PPPoE client save hoy ni. Form fill kore "Save Client" click korun.</div>';
+          return;
+        }
+
+        clientGrid.innerHTML = list.map(c => {
+          const isEditing = String(c.id) === String(editingId);
+          const status = c.status === 'disabled' ? 'disabled' : 'enabled';
+          const zoneSub = (c.zone || '-') + (c.subzone ? ' / ' + c.subzone : '');
+          return `
+            <div class="client-card${isEditing ? ' editing' : ''}">
+              <div class="cc-top">
+                <span class="cc-id">${esc(c.software_client_id || 'N/A')}</span>
+                <span class="badge badge-${status}">${status === 'disabled' ? 'Disabled' : 'Enabled'}</span>
+              </div>
+              <div class="cc-name">${esc(c.name || '-')}</div>
+              <div class="cc-row"><span class="k">Username</span><span class="v">${esc(c.username || '-')}</span></div>
+              <div class="cc-row"><span class="k">Zone / Subzone</span><span class="v">${esc(zoneSub)}</span></div>
+              <div class="cc-row"><span class="k">Profile</span><span class="v">${esc(c.profile || '-')}</span></div>
+              <div class="cc-row"><span class="k">Monthly Bill</span><span class="v">&#2547; ${esc(c.monthly_bill || '0.00')}</span></div>
+              <div class="cc-row"><span class="k">Activation Date</span><span class="v">${esc(c.activation_date || '-')}</span></div>
+              <div class="cc-actions">
+                <button type="button" class="btn-sm btn-edit" data-action="edit" data-id="${esc(c.id)}">Edit</button>
+                <button type="button" class="btn-sm btn-delete" data-action="delete" data-id="${esc(c.id)}">Delete</button>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      clientGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const id = btn.getAttribute('data-id');
+        if (btn.getAttribute('data-action') === 'edit') startEdit(id);
+        else removeClient(id);
+      });
+
+      /* ---------- mode ---------- */
+      function setMode(next, client) {
+        mode = next;
+
+        if (next === 'add') {
+          editingId = null;
+          formTitle.textContent = 'Add New PPPoE Client';
+          submitBtn.textContent = 'Save Client';
+          liveBox.classList.add('field-hidden');
+          extendedGroup.classList.add('field-hidden');
+          extendedDate.disabled = true;
+          billingRow.className = 'row-3';
+          deleteBtn.classList.add('field-hidden');
+          newClientBtn.classList.add('field-hidden');
+        } else {
+          editingId = client.id;
+          formTitle.textContent = 'Edit PPPoE Client — ' + (client.software_client_id || '');
+          submitBtn.textContent = 'Update Client';
+          liveBox.classList.remove('field-hidden');
+          extendedGroup.classList.remove('field-hidden');
+          extendedDate.disabled = false;
+          billingRow.className = 'row-4';
+          deleteBtn.classList.remove('field-hidden');
+          newClientBtn.classList.remove('field-hidden');
+        }
+      }
+
+      /* ---------- Mikrotik auto sync display (edit only) ---------- */
+      function fillLive(c) {
+        const s = c.sync || {};
+        const st = s.online_offline || 'Offline';
+        const liveStatus = document.getElementById('liveStatus');
+        liveStatus.textContent = st;
+        liveStatus.className = 'live-val ' + (String(st).toLowerCase() === 'online' ? 'status-online' : 'status-offline');
+        document.getElementById('liveCallerId').textContent = s.last_caller_id || 'None';
+        document.getElementById('liveLoggedOut').textContent = s.last_logged_out || 'N/A';
+        document.getElementById('liveDisconnect').textContent = s.last_disconnect_reason || 'N/A';
+      }
+
+      /* ---------- billing date field mode ---------- */
+      function applyBillingDateMode(forceToday) {
+        if (billingType.value === 'date_to_date') {
+          billingDate.type = 'date';
+          billingDate.removeAttribute('min');
+          billingDate.removeAttribute('max');
+          billingDate.placeholder = '';
+          if (forceToday || !/^\d{4}-\d{2}-\d{2}$/.test(billingDate.value || '')) {
+            billingDate.value = today();
+          }
+        } else {
+          billingDate.type = 'number';
+          billingDate.min = '1';
+          billingDate.max = '31';
+          billingDate.placeholder = 'e.g. 1 or 10';
+          if (/^\d{4}-\d{2}-\d{2}$/.test(billingDate.value || '')) {
+            billingDate.value = '';
+          }
+          if (billingDate.value && (billingDate.value < 1 || billingDate.value > 31)) {
+            billingDate.value = '';
+          }
+        }
+      }
+
+      billingType.addEventListener('change', () => applyBillingDateMode(true));
+
+      /* ---------- auto generate ID / username ---------- */
+      function generateClientId() {
+        if (mode !== 'add') return;
+        softwareClientId.value = (idPrefix.value || '') + Math.floor(100000 + Math.random() * 900000) + (idSuffix.value || '');
+      }
+
+      function generateUsername() {
+        if (mode !== 'add' || usernameTouched) return;
+        const base = slug(personName.value) || String(Math.floor(1000 + Math.random() * 9000));
+        usernameInput.value = (userPrefix.value || '') + base + (userSuffix.value || '');
+      }
+
+      [userPrefix, userSuffix, idPrefix, idSuffix].forEach(inp => {
+        inp.addEventListener('input', () => {
+          generateClientId();
+          generateUsername();
+        });
+      });
+
+      personName.addEventListener('input', generateUsername);
+
+      usernameInput.addEventListener('input', () => {
+        usernameTouched = true;
+      });
+
+      /* ---------- profile -> monthly bill ---------- */
+      function profilePrice() {
+        const opt = profileSelect.options[profileSelect.selectedIndex];
+        const price = opt ? opt.getAttribute('data-bill') : null;
+        return price ? parseFloat(price).toFixed(2) : '0.00';
+      }
+
+      profileSelect.addEventListener('change', () => {
+        if (field('free_user').value !== 'Yes') {
+          monthlyBill.value = profilePrice();
+        }
+      });
+
+      /* ---------- free user toggle ---------- */
+      function applyFreeUserState() {
+        if (field('free_user').value === 'Yes') {
+          monthlyBill.value = '0.00';
+          monthlyBill.setAttribute('readonly', 'readonly');
+        } else {
+          monthlyBill.removeAttribute('readonly');
+        }
+      }
+
+      document.querySelectorAll('input[name="free_user"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+          applyFreeUserState();
+          if (field('free_user').value !== 'Yes') {
+            monthlyBill.value = profilePrice();
+          }
+        });
+      });
+
+      /* ---------- reset / fill ---------- */
+      function resetForm() {
+        form.reset();
+        usernameTouched = false;
+        setMode('add');
+        connectionDate.value = today();
+        activationDate.value = today();
+        applyBillingDateMode(false);
+        applyFreeUserState();
+        generateClientId();
+        generateUsername();
+      }
+
+      function fillForm(c) {
+        setSelectValue(field('server_name'), c.server_name);
+        setSelectValue(profileSelect, c.profile);
+        setSelectValue(field('service'), c.service || 'pppoe');
+
+        usernameInput.value = c.username || '';
+        field('password').value = c.password || '';
+        field('status').value = c.status || 'enabled';
+        field('caller_id').value = c.caller_id || '';
+        field('local_address').value = c.local_address || '';
+        field('remote_address').value = c.remote_address || '';
+        field('comment').value = c.comment || '';
+
+        field('name').value = c.name || '';
+        field('phone_number').value = c.phone_number || '';
+        field('whatsapp_number').value = c.whatsapp_number || '';
+        field('telegram_number').value = c.telegram_number || '';
+        field('email').value = c.email || '';
+        field('reference').value = c.reference || '';
+        field('address').value = c.address || '';
+        field('flat_level').value = c.flat_level || '';
+        field('road_number').value = c.road_number || '';
+        field('division').value = c.division || '';
+        field('district').value = c.district || '';
+        field('thana').value = c.thana || '';
+        field('post_office').value = c.post_office || '';
+        field('nid_number').value = c.nid_number || '';
+
+        softwareClientId.value = c.software_client_id || '';
+        setSelectValue(field('zone'), c.zone);
+        setSelectValue(field('subzone'), c.subzone);
+        setSelectValue(field('pool'), c.pool);
+
+        connectionDate.value = c.connection_date || today();
+        setSelectValue(billingType, c.billing_type);
+        applyBillingDateMode(false);
+        billingDate.value = c.billing_date || '';
+        activationDate.value = c.activation_date || today();
+        extendedDate.value = c.extended_date || '';
+
+        monthlyBill.value = c.monthly_bill || '0.00';
+        monthlyDiscount.value = c.monthly_discount || '0.00';
+
+        field('user_type').value = c.user_type || 'Home User';
+        field('free_user').value = c.free_user || 'No';
+        field('automatic').value = c.automatic || 'Yes';
+
+        userPrefix.value = c.user_prefix || '';
+        userSuffix.value = c.user_suffix || '';
+        idPrefix.value = c.id_prefix !== undefined && c.id_prefix !== null ? c.id_prefix : 'CL-';
+        idSuffix.value = c.id_suffix || '';
+
+        applyFreeUserState();
+      }
+
+      function startEdit(id) {
+        const c = getClients().find(x => String(x.id) === String(id));
+        if (!c) return;
+
+        form.reset();
+        fillForm(c);
+        setMode('edit', c);
+        fillLive(c);
+        usernameTouched = true;
+        renderClients();
+        document.querySelector('.form-wrapper').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      function removeClient(id) {
+        const list = getClients();
+        const c = list.find(x => String(x.id) === String(id));
+        if (!c) return;
+
+        const label = c.name || c.software_client_id || 'Client';
+        if (!confirm('"' + label + '" delete korben? Eita abar restore kora jabe na.')) return;
+
+        saveClients(list.filter(x => String(x.id) !== String(id)));
+
+        if (String(editingId) === String(id)) {
+          resetForm();
+        }
+
+        renderClients();
+      }
+
+      /* ---------- submit (create / update) ---------- */
+      function collectData() {
+        const fd = new FormData(form);
+        const out = {};
+        fd.forEach((val, key) => {
+          out[key] = (val instanceof File) ? (val.name || '') : val;
+        });
+        return out;
+      }
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const data = collectData();
+        const now = new Date().toISOString();
+        const list = getClients();
+
+        if (mode === 'edit' && editingId !== null) {
+          const idx = list.findIndex(x => String(x.id) === String(editingId));
+          if (idx === -1) {
+            alert('Client pawa jay ni. Notun hisebe add korun.');
+            resetForm();
+            renderClients();
+            return;
+          }
+
+          const existing = list[idx];
+          const updated = Object.assign({}, existing, data, { updated_at: now });
+          if (!updated.sync) {
+            updated.sync = { online_offline: 'Offline', last_caller_id: 'None', last_logged_out: 'N/A', last_disconnect_reason: 'N/A' };
+          }
+          list[idx] = updated;
+          saveClients(list);
+          renderClients();
+          fillLive(updated);
+          formTitle.textContent = 'Edit PPPoE Client — ' + (updated.software_client_id || '');
+          alert('Client updated successfully!');
+        } else {
+          const record = Object.assign({
+            id: Date.now() + '-' + Math.floor(Math.random() * 10000)
+          }, data, {
+            sync: {
+              online_offline: 'Offline',
+              last_caller_id: 'None',
+              last_logged_out: 'N/A',
+              last_disconnect_reason: 'N/A'
+            },
+            created_at: now,
+            updated_at: now
+          });
+
+          list.unshift(record);
+          saveClients(list);
+          renderClients();
+          alert('Client created successfully!');
+          resetForm();
+          clientGrid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      });
+
+      /* ---------- action buttons ---------- */
+      cancelBtn.addEventListener('click', () => {
+        resetForm();
+        renderClients();
+        document.querySelector('.form-wrapper').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      newClientBtn.addEventListener('click', () => {
+        resetForm();
+        renderClients();
+        document.querySelector('.form-wrapper').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      deleteBtn.addEventListener('click', () => {
+        if (editingId !== null) removeClient(editingId);
+      });
+
+      /* ---------- init ---------- */
+      resetForm();
+      renderClients();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+# Synced template - auto-push.ps1 copies this to .gitignore if missing.
+node_modules/
+vendor/
+storage/framework/cache/
+storage/framework/sessions/
+storage/framework/views/
+storage/logs/
+bootstrap/cache/
+*.log
+*.zip
+.env
+.DS_Store
+Thumbs.db
+# Local data / secrets - never push to GitHub (repo is public)
+*.sqlite
+*.sqlite3
+*.db
+*.csv
+*.rsc
+keystore.properties
+local.properties
+*.pem
+*.key
+*.p12
+*.jks
+# Large media files - GitHub blocks files over 100MB
+*.MOV
+*.CR2
+*.mp4
+*.avi
+*.mkv
+*.mov
