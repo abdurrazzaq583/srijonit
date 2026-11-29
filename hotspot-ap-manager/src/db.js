@@ -224,6 +224,7 @@ function ensureColumn(table, column, definition) {
   }
 }
 ensureColumn('devices', 'device_version', "TEXT DEFAULT ''");
+ensureColumn('devices', 'linked_ap_id', "INTEGER");
 ensureColumn('aps', 'vendor', "TEXT DEFAULT ''");
 ensureColumn('aps', 'dhcp_status', "TEXT DEFAULT ''");
 ensureColumn('aps', 'uptime', "TEXT DEFAULT ''");

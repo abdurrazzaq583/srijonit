@@ -284,6 +284,7 @@ const App = (() => {
         <td><span class="badge ${a.dhcp_status === 'bound' ? 'online' : 'offline'}">${esc(a.dhcp_status || '—')}</span><div class="small dim" style="margin-top:2px">${a.last_seen ? ago(a.last_seen) : '—'}</div></td>
         <td class="mono small">${esc(a.uptime || '—')}</td>
         <td class="right mono small">${fmtBytes(a.bytes_in)} / ${fmtBytes(a.bytes_out)}</td>
+        <td class="right"><span class="badge dynamic">${a.linked_clients || 0}</span></td>
         <td>${statusBadge(a.status)}</td>
         <td class="right nowrap">
           <button class="btn btn-sm" onclick="App.openApForm(${a.id})"><svg><use href="#i-edit"/></svg></button>
@@ -292,7 +293,7 @@ const App = (() => {
       </tr>`
           )
           .join('')
-      : `<tr><td colspan="9" class="empty">No access points match.</td></tr>`;
+      : `<tr><td colspan="10" class="empty">No access points match.</td></tr>`;
   }
 
   // --------------------------------------------------------------- clients
@@ -337,7 +338,7 @@ const App = (() => {
         <td class="mono">${esc(c.ip || '—')}</td>
         <td class="mono">${esc(c.mac)}</td>
         <td><div class="cell-name" style="font-weight:600">${esc(c.hostname || c.label || '—')}</div>${c.label && c.hostname ? `<div class="small dim">${esc(c.label)}</div>` : ''}</td>
-        <td class="mono small"><div class="cell-name">${esc(c.ap_name || '—')}</div><div class="dim" style="font-size:10.5px">${esc(c.router_name || '')}</div></td>
+        <td class="mono small"><div class="cell-name">${esc(c.linked_ap_name || c.ap_name || '—')}</div><div class="dim" style="font-size:10.5px">${esc(c.router_name || '')}${c.linked_ap_name ? ' · manual link' : ''}</div></td>
         <td><span class="badge ${c.lease_type === 'static' ? 'static' : 'dynamic'}">${c.lease_type === 'static' ? 'Static' : 'Dynamic'}</span></td>
         <td><span class="badge ${leaseState}">${leaseState}</span></td>
         <td class="small muted nowrap">${c.last_seen ? ago(c.last_seen) : '—'}</td>
@@ -757,12 +758,24 @@ const App = (() => {
         <div class="k">Hostname</div><div class="v">${esc(d.hostname || '—')}</div>
         <div class="k">Device version</div><div class="v mono small">${esc(d.device_version || '—')}</div>
         <div class="k">Router</div><div class="v">${esc(d.router_name || '—')}</div>
-        <div class="k">Access point</div><div class="v">${esc(d.ap_name || '—')}</div>
+        <div class="k">Access point</div><div class="v">${esc(d.linked_ap_name || d.ap_name || '—')}</div>
         <div class="k">Lease type</div><div class="v">${esc(d.lease_type || '—')}</div>
         <div class="k">Comment</div><div class="v">${esc(d.comment || '—')}</div>
         <div class="k">First seen</div><div class="v">${d.first_seen ? new Date(parseTs(d.first_seen)).toLocaleString() : '—'}</div>
         <div class="k">Last seen</div><div class="v">${d.last_seen ? new Date(parseTs(d.last_seen)).toLocaleString() : '—'}</div>
         <div class="k">Sessions</div><div class="v">${d.sessions}</div>
+      </div>
+
+      <div class="card mt-3" style="background:rgba(255,255,255,0.02)">
+        <div class="small" style="font-weight:700;margin-bottom:8px">Link to Access Point (manual)</div>
+        <div class="flex gap-2">
+          <select id="drawerLinkedAp">
+            <option value="">— none —</option>
+            ${(state.aps.length ? state.aps : []).filter((a) => a.router_id === d.router_id).map((a) => `<option value="${a.id}" ${a.id === d.linked_ap_id ? 'selected' : ''}>${esc(a.name)}${a.ip ? ' · ' + esc(a.ip) : ''}</option>`).join('')}
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="App.saveLinkedAp('${esc(d.mac)}')">Save link</button>
+        </div>
+        <div class="small dim" style="margin-top:6px">Flat L2 bridge: MikroTik cannot auto-detect which AP a client used. Assign manually to track per-AP counts.</div>
       </div>
 
       <div class="card mt-3" style="background:rgba(255,255,255,0.02)">
@@ -808,6 +821,20 @@ const App = (() => {
   function closeDrawer() {
     $('drawer').classList.remove('open');
     $('drawerBackdrop').classList.remove('open');
+  }
+
+  async function saveLinkedAp(mac) {
+    try {
+      if (!state.aps.length) state.aps = await api('/api/aps');
+      const linked = $('drawerLinkedAp').value;
+      await api(`/api/clients/${encodeURIComponent(mac)}`, { method: 'PUT', body: { linked_ap_id: linked ? Number(linked) : null } });
+      toast('AP link saved');
+      openDevice(mac);
+      if (state.page === 'aps') loadAps();
+      if (state.page === 'clients') loadClients();
+    } catch (err) {
+      toast(err.message, 'err');
+    }
   }
 
   async function activatePackage(mac) {

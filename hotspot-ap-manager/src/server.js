@@ -447,7 +447,8 @@ const server = http.createServer(async (req, res) => {
       const routerId = url.searchParams.get('router_id');
       const q = (url.searchParams.get('q') || '').toLowerCase();
       let rows = db.all(
-        `SELECT a.*, r.name AS router_name, r.location AS router_location, r.status AS router_status
+        `SELECT a.*, r.name AS router_name, r.location AS router_location, r.status AS router_status,
+                (SELECT COUNT(*) FROM devices d WHERE d.linked_ap_id = a.id) AS linked_clients
          FROM aps a JOIN routers r ON r.id = a.router_id ORDER BY a.status = 'online' DESC, a.name`
       );
       if (routerId) rows = rows.filter((r) => String(r.router_id) === String(routerId));
@@ -516,10 +517,11 @@ const server = http.createServer(async (req, res) => {
 
       let rows = db.all(
         `SELECT d.*, r.name AS router_name, r.location AS router_location,
-                a.name AS ap_name, a.interface AS ap_interface, a.location AS ap_location
+                a.name AS ap_name, a.interface AS ap_interface, a.location AS ap_location, la.name AS linked_ap_name
          FROM devices d
          LEFT JOIN routers r ON r.id = d.router_id
-         LEFT JOIN aps a ON a.id = d.ap_id`
+         LEFT JOIN aps a ON a.id = d.ap_id
+          LEFT JOIN aps la ON la.id = d.linked_ap_id`
       );
       if (routerId) rows = rows.filter((r) => String(r.router_id) === routerId);
       if (apId) rows = rows.filter((r) => String(r.ap_id) === apId);
@@ -559,7 +561,11 @@ const server = http.createServer(async (req, res) => {
     if (clientMatch && method === 'PUT') {
       const mac = clientMatch[1].toUpperCase().replace(/-/g, ':');
       const body = await readJson(req);
-      db.run('UPDATE devices SET label = ? WHERE mac = ?', body.label || '', mac);
+      const row = db.get('SELECT * FROM devices WHERE mac = ?', mac);
+      if (!row) return send(res, 404, { error: 'Device not found' });
+      const label = body.label === undefined ? row.label : (body.label || '');
+      const linked = body.linked_ap_id === undefined ? row.linked_ap_id : (body.linked_ap_id ? Number(body.linked_ap_id) : null);
+      db.run('UPDATE devices SET label = ?, linked_ap_id = ? WHERE mac = ?', label, linked, mac);
       return send(res, 200, db.get('SELECT * FROM devices WHERE mac = ?', mac));
     }
 
