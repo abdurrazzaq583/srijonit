@@ -741,6 +741,7 @@ const App = (() => {
 
   async function openDevice(mac) {
     const data = await api(`/api/clients/${encodeURIComponent(mac)}`);
+    if (!state.aps.length) state.aps = await api('/api/aps');
     const d = data.device;
     $('drawerTitle').textContent = d.hostname || d.label || d.mac;
     $('drawerSub').textContent = `${d.mac} · ${d.device_type || 'Unknown device'}`;
@@ -1174,6 +1175,7 @@ const App = (() => {
     viewRouterClients,
     viewApClients,
     clearApFilter,
+    saveLinkedAp,
     openDevice,
     activatePackage,
     navigate
