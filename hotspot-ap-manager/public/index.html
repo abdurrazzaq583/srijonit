@@ -154,11 +154,15 @@
           <div class="table-wrap" style="border:none">
             <table>
               <thead><tr>
-                <th>Access Point</th><th>Router / Location</th><th>Interface / Model</th>
-                <th class="right">Clients</th><th>Status</th><th class="right">Actions</th>
+                <th>Access Point</th><th>Router / Location</th><th>IP Address</th>
+                <th>Model / Vendor</th><th>DHCP / Last seen</th><th>Uptime</th>
+                <th class="right">Bytes in/out</th><th>Status</th><th class="right">Actions</th>
               </tr></thead>
               <tbody id="apTable"></tbody>
             </table>
+          </div>
+          <div class="flex items-center gap-2" style="padding:10px 14px;border-top:1px solid var(--line-soft)">
+            <span class="small muted">Clients: <strong>n/a</strong> — flat L2 bridge, MikroTik theke per-AP client count kora jay na. "Connections" = AP-er IP-e active conntrack.</span>
           </div>
         </div>
       </section>

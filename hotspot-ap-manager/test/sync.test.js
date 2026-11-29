@@ -42,7 +42,7 @@ test('sync persists routers, APs, devices, sessions and events', async () => {
   assert.ok(saved.identity);
 
   const aps = db.all('SELECT * FROM aps WHERE router_id = ?', router.id);
-  assert.ok(aps.length >= 3, 'auto-discovered hotspot ports');
+  assert.ok(aps.length >= 1, 'auto-discovered access points from AP-like leases');
   assert.ok(aps.every((a) => a.auto === 1));
   assert.ok(aps.some((a) => a.status === 'online'));
 
@@ -59,7 +59,6 @@ test('sync persists routers, APs, devices, sessions and events', async () => {
 
   const users = db.all('SELECT * FROM hotspot_users WHERE router_id = ?', router.id);
   assert.ok(users.length > 0, 'hotspot logins recorded');
-  assert.ok(users.every((u) => u.ap_id), 'logins attributed to an AP');
 });
 
 test('a second sync does not duplicate devices, sessions or events', async () => {

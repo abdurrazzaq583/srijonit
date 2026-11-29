@@ -271,7 +271,7 @@ const App = (() => {
     state.aps = rows;
     const q = state.apQuery.toLowerCase();
     const filtered = q
-      ? rows.filter((a) => `${a.name} ${a.location} ${a.router_name} ${a.interface} ${a.mac}`.toLowerCase().includes(q))
+      ? rows.filter((a) => `${a.name} ${a.location} ${a.router_name} ${a.interface} ${a.mac} ${a.ip} ${a.model} ${a.vendor}`.toLowerCase().includes(q))
       : rows;
     $('apTable').innerHTML = filtered.length
       ? filtered
@@ -279,18 +279,20 @@ const App = (() => {
             (a) => `<tr>
         <td><div style="font-weight:600">${esc(a.name)}</div><div class="small dim mono">${esc(a.mac || '—')}</div></td>
         <td><div class="cell-name">${esc(a.router_name)}</div><div class="small dim cell-name">${esc(a.location || a.router_location || '—')}</div></td>
-        <td><div class="mono small">${esc(a.interface || '—')}</div><div class="small dim">${esc(a.model || '—')}</div></td>
-        <td class="right"><span class="badge dynamic">${a.clients}</span></td>
+        <td class="mono small">${esc(a.ip || '—')}</td>
+        <td><div class="small">${esc(a.model || '—')}</div><div class="small dim">${esc(a.vendor || '')}</div></td>
+        <td><span class="badge ${a.dhcp_status === 'bound' ? 'online' : 'offline'}">${esc(a.dhcp_status || '—')}</span><div class="small dim" style="margin-top:2px">${a.last_seen ? ago(a.last_seen) : '—'}</div></td>
+        <td class="mono small">${esc(a.uptime || '—')}</td>
+        <td class="right mono small">${fmtBytes(a.bytes_in)} / ${fmtBytes(a.bytes_out)}</td>
         <td>${statusBadge(a.status)}</td>
         <td class="right nowrap">
-          <button class="btn btn-sm" onclick="App.viewApClients(${a.id})"><svg><use href="#i-eye"/></svg></button>
           <button class="btn btn-sm" onclick="App.openApForm(${a.id})"><svg><use href="#i-edit"/></svg></button>
           <button class="btn btn-sm btn-danger" onclick="App.deleteAp(${a.id})"><svg><use href="#i-trash"/></svg></button>
         </td>
       </tr>`
           )
           .join('')
-      : `<tr><td colspan="6" class="empty">No access points match.</td></tr>`;
+      : `<tr><td colspan="9" class="empty">No access points match.</td></tr>`;
   }
 
   // --------------------------------------------------------------- clients

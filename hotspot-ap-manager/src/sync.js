@@ -8,7 +8,7 @@
 const { db } = require('./db');
 const { RouterOSConnection, snapshot, testConnection } = require('./routeros');
 const { demoSnapshot } = require('./demo');
-const { classify } = require('./classify');
+const { classify, vendorOf } = require('./classify');
 
 const inFlight = new Set();
 const listeners = new Set();
@@ -89,19 +89,124 @@ function applySnapshot(router, snap) {
     router.id
   );
 
-  // ---- Access points (auto discovered from hotspot ports / wifi interfaces) ----
-  const hotspotIfaces = new Set((snap.hotspotServers || []).map((s) => s.interface).filter(Boolean));
+  // ---- Access points ----
+  // Physical outdoor APs (Deco, Tenda, TP-Link, ...) are NOT MikroTik routers:
+  // they are DHCP clients on the flat L2 bridge. Detect them from the lease
+  // table by hostname/vendor, so the list reflects what is actually on the LAN.
   const apMap = new Map();
-  for (const i of snap.interfaces || []) {
-    const interesting = hotspotIfaces.has(i.name) || /hotspot|wlan|wifi|_ap$|ap-/i.test(i.name);
-    if (!interesting) continue;
-    const status = i.disabled ? 'disabled' : i.running ? 'online' : 'offline';
-    const id = upsertAp(router, i.name, { status, mac: i.mac, model: i.comment || '' });
-    apMap.set(i.name, id);
-  }
-  // manually added APs keep working too
+  const apByMac = new Map();
   for (const ap of db.all('SELECT * FROM aps WHERE router_id = ? AND auto = 0', router.id)) {
     if (ap.interface) apMap.set(ap.interface, ap.id);
+    if (ap.mac) apByMac.set(ap.mac.toUpperCase(), ap.id);
+  }
+  const hostIndex = new Map((snap.hosts || []).map((h) => [h.mac, h]));
+
+
+  const AP_HOST_RE = /deco|archer|tenda|totolink|dlink|d-link|tp-?link|tl-?wr|mercusys|halo|netgear|linksys|asus|unifi|ubiquiti|cpe|ont|router|wifi|wap|mr\d|wr\d|ax\d|ac\d/i;
+  const AP_VENDORS = new Set(['TP-Link','Tenda','Netgear','Linksys','Asus','D-Link','Mercusys','Ubiquiti','MikroTik','Huawei','ZTE','Cudy','Xiaomi']);
+
+  function isApLease(lease) {
+    const h = String(lease.hostname || '').trim();
+    if (!h) return false;
+    if (AP_HOST_RE.test(h)) return true;
+    const v = vendorOf(lease.mac);
+    if (v && AP_VENDORS.has(v)) return true;
+    return false;
+  }
+  function modelFromHostname(h) {
+    let s = String(h || '').trim();
+    s = s.replace(/^tlwr/i, 'TL-WR').replace(/^tl-wr/i, 'TL-WR');
+    s = s.replace(/-/g, ' ');
+    s = s.replace(/([a-z])([A-Z])/g, '$1 $2');
+    s = s.replace(/\b([a-z])/g, (m) => m.toUpperCase());
+    return s.trim();
+  }
+  function vendorFromHostname(h) {
+    const l = String(h || '').toLowerCase();
+    if (/deco|archer|halo/.test(l)) return 'TP-Link';
+    if (/mercusys|mr80|mr70|mr60/.test(l)) return 'Mercusys';
+    if (/tenda/.test(l)) return 'Tenda';
+    if (/netgear/.test(l)) return 'Netgear';
+    if (/linksys/.test(l)) return 'Linksys';
+    if (/asus/.test(l)) return 'Asus';
+    if (/dlink|d-link/.test(l)) return 'D-Link';
+    if (/unifi|ubiquiti/.test(l)) return 'Ubiquiti';
+    if (/cudy/.test(l)) return 'Cudy';
+    if (/huawei/.test(l)) return 'Huawei';
+    if (/zte/.test(l)) return 'ZTE';
+    if (/totolink/.test(l)) return 'Totolink';
+    return vendorOf(''); // empty
+  }
+
+  for (const lease of snap.leases || []) {
+    const mac = (lease.mac || '').toUpperCase();
+    if (!mac || !isApLease(lease)) continue;
+    const vendor = vendorOf(mac) || vendorFromHostname(lease.hostname) || '';
+    const model = modelFromHostname(lease.hostname);
+    const host = hostIndex.get(mac);
+    const status = (lease.status === 'bound') ? 'online' : 'offline';
+    const info = {
+      name: lease.hostname,
+      mac,
+      ip: lease.address || '',
+      model,
+      vendor,
+      status,
+      dhcp_status: lease.status || '',
+      last_seen: lease.lastSeen || '',
+      uptime: '',
+      bytes_in: host ? (host.bytesIn || 0) : 0,
+      bytes_out: host ? (host.bytesOut || 0) : 0,
+      connections: 0,
+      interface: lease.server || ''
+    };
+    let existingId = apByMac.get(mac);
+    if (!existingId) {
+      const byName = db.get('SELECT * FROM aps WHERE router_id = ? AND name = ? AND mac = ?', router.id, lease.hostname, mac);
+      if (byName) existingId = byName.id;
+    }
+    if (existingId) {
+      db.run(
+        `UPDATE aps SET interface = ?, status = ?, mac = ?, ip = ?, model = ?, vendor = ?, dhcp_status = ?,
+           last_seen = ?, uptime = ?, bytes_in = ?, bytes_out = ?, connections = ?, enabled = 1, auto = 1
+         WHERE id = ?`,
+        info.interface, info.status, mac, info.ip, model, vendor, info.dhcp_status,
+        ts(), info.uptime, info.bytes_in, info.bytes_out, info.connections, existingId
+      );
+      apByMac.set(mac, existingId);
+      apMap.set(mac, existingId);
+    } else {
+      const res = db.run(
+        `INSERT INTO aps (router_id, name, interface, location, model, vendor, mac, ip, auto, enabled, status, dhcp_status, last_seen, uptime, bytes_in, bytes_out, connections)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?, ?, ?, ?, ?, ?, ?)`,
+        router.id,
+        lease.hostname,
+        info.interface,
+        router.location || '',
+        model,
+        vendor,
+        mac,
+        info.ip,
+        info.status,
+        info.dhcp_status,
+        ts(),
+        info.uptime,
+        info.bytes_in,
+        info.bytes_out,
+        info.connections
+      );
+      const newId = Number(res.lastInsertRowid);
+      apByMac.set(mac, newId);
+      apMap.set(mac, newId);
+    }
+  }
+
+  // mark auto APs not seen in this sync as offline
+  const seenMacSet = new Set((snap.leases || []).map((l) => (l.mac || '').toUpperCase()).filter(Boolean));
+  for (const ap of db.all('SELECT * FROM aps WHERE router_id = ? AND auto = 1', router.id)) {
+    if (ap.mac && !seenMacSet.has(ap.mac.toUpperCase())) {
+      db.run("UPDATE aps SET status = 'offline', dhcp_status = 'not-seen', last_seen = ? WHERE id = ?", ts(), ap.id);
+    }
   }
 
   // ---- Lease + presence indexes ----
@@ -137,7 +242,7 @@ function applySnapshot(router, snap) {
     const mergedHostname = hostname || (prev && prev.hostname) || '';
     const mergedVersion = deviceVersion || (prev && prev.device_version) || '';
     const mergedInfo = hostname || deviceVersion ? info : prev ? { device_type: prev.device_type, os: prev.os, vendor: prev.vendor } : info;
-    const resolvedApId = apId || (prev && prev.ap_id) || null;
+    const resolvedApId = apId !== null ? apId : (isOnline ? null : (prev && prev.ap_id) || null);
 
     if (!prev) {
       db.run(
@@ -241,9 +346,6 @@ function applySnapshot(router, snap) {
     if (!apId && u.mac) {
       const dev = db.get('SELECT ap_id FROM devices WHERE mac = ? AND router_id = ?', u.mac, router.id);
       if (dev && dev.ap_id) apId = dev.ap_id;
-    }
-    if (!apId && apMap.size === 1) {
-      apId = [...apMap.values()][0];
     }
     db.run(
       `INSERT INTO hotspot_users (router_id, ap_id, username, mac, address, uptime, bytes_in, bytes_out, login_by, started_at, updated_at)

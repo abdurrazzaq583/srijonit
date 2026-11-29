@@ -56,17 +56,23 @@ CREATE TABLE IF NOT EXISTS aps (
   interface TEXT DEFAULT '',
   location  TEXT DEFAULT '',
   model     TEXT DEFAULT '',
+  vendor    TEXT DEFAULT '',
   mac       TEXT DEFAULT '',
   ip        TEXT DEFAULT '',
   ssid      TEXT DEFAULT '',
   auto      INTEGER DEFAULT 1,
   enabled   INTEGER DEFAULT 1,
   status    TEXT DEFAULT 'unknown',
+  dhcp_status TEXT DEFAULT '',
   clients   INTEGER DEFAULT 0,
   last_seen TEXT,
+  uptime    TEXT DEFAULT '',
+  bytes_in  INTEGER DEFAULT 0,
+  bytes_out INTEGER DEFAULT 0,
+  connections INTEGER DEFAULT 0,
+  hotspot_user TEXT DEFAULT '',
   notes     TEXT DEFAULT '',
-  created_at TEXT DEFAULT (datetime('now')),
-  UNIQUE(router_id, name)
+  created_at TEXT DEFAULT (datetime('now'))
 );
 
 CREATE TABLE IF NOT EXISTS devices (
@@ -174,7 +180,43 @@ CREATE INDEX IF NOT EXISTS idx_aps_router ON aps(router_id);
 
 db.exec(SCHEMA);
 
-/** Lightweight migrations for databases created by older versions. */
+/** Rebuild aps table if it still has the old UNIQUE(router_id, name) constraint. */
+(function rebuildApsIfNeeded() {
+  const row = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='aps'").get();
+  if (!row || !row.sql || !row.sql.includes('UNIQUE(router_id, name)')) return;
+  db.exec('BEGIN');
+  db.exec(`CREATE TABLE aps_new (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    router_id INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    interface TEXT DEFAULT '',
+    location TEXT DEFAULT '',
+    model TEXT DEFAULT '',
+    vendor TEXT DEFAULT '',
+    mac TEXT DEFAULT '',
+    ip TEXT DEFAULT '',
+    ssid TEXT DEFAULT '',
+    auto INTEGER DEFAULT 1,
+    enabled INTEGER DEFAULT 1,
+    status TEXT DEFAULT 'unknown',
+    dhcp_status TEXT DEFAULT '',
+    clients INTEGER DEFAULT 0,
+    last_seen TEXT,
+    uptime TEXT DEFAULT '',
+    bytes_in INTEGER DEFAULT 0,
+    bytes_out INTEGER DEFAULT 0,
+    connections INTEGER DEFAULT 0,
+    hotspot_user TEXT DEFAULT '',
+    notes TEXT DEFAULT '',
+    created_at TEXT DEFAULT (datetime('now'))
+  )`);
+  db.exec(`INSERT INTO aps_new (id, router_id, name, interface, location, model, mac, ip, ssid, auto, enabled, status, clients, last_seen, notes, created_at)
+           SELECT id, router_id, name, interface, location, model, mac, ip, ssid, auto, enabled, status, clients, last_seen, notes, created_at FROM aps`);
+  db.exec('DROP TABLE aps');
+  db.exec('ALTER TABLE aps_new RENAME TO aps');
+  db.exec('COMMIT');
+  db.exec('CREATE INDEX IF NOT EXISTS idx_aps_router ON aps(router_id)');
+})();
 function ensureColumn(table, column, definition) {
   const cols = db.prepare(`PRAGMA table_info(${table})`).all();
   if (!cols.some((c) => c.name === column)) {
@@ -182,6 +224,13 @@ function ensureColumn(table, column, definition) {
   }
 }
 ensureColumn('devices', 'device_version', "TEXT DEFAULT ''");
+ensureColumn('aps', 'vendor', "TEXT DEFAULT ''");
+ensureColumn('aps', 'dhcp_status', "TEXT DEFAULT ''");
+ensureColumn('aps', 'uptime', "TEXT DEFAULT ''");
+ensureColumn('aps', 'bytes_in', "INTEGER DEFAULT 0");
+ensureColumn('aps', 'bytes_out', "INTEGER DEFAULT 0");
+ensureColumn('aps', 'connections', "INTEGER DEFAULT 0");
+ensureColumn('aps', 'hotspot_user', "TEXT DEFAULT ''");
 
 function clean(value) {
   if (value === undefined) return null;
