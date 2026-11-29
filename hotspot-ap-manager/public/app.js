@@ -328,7 +328,7 @@ const App = (() => {
     }
     routerFilter.value = state.clientFilter.router || '';
     if (!data.rows.length) {
-      $('clientTable').innerHTML = `<tr><td colspan="11" class="empty">No DHCP clients match this filter.</td></tr>`;
+      $('clientTable').innerHTML = `<tr><td colspan="12" class="empty">No connected devices match this filter.</td></tr>`;
       return;
     }
     $('clientTable').innerHTML = data.rows
@@ -339,6 +339,7 @@ const App = (() => {
         <td class="mono">${esc(c.mac)}</td>
         <td><div class="cell-name" style="font-weight:600">${esc(c.hostname || c.label || '—')}</div>${c.label && c.hostname ? `<div class="small dim">${esc(c.label)}</div>` : ''}</td>
         <td class="mono small"><div class="cell-name">${esc(c.linked_ap_name || c.ap_name || '—')}</div><div class="dim" style="font-size:10.5px">${esc(c.router_name || '')}${c.linked_ap_name ? ' · manual link' : ''}</div></td>
+        <td class="small">${esc(c.hotspot_username || '—')}</td>
         <td><span class="badge ${c.lease_type === 'static' ? 'static' : 'dynamic'}">${c.lease_type === 'static' ? 'Static' : 'Dynamic'}</span></td>
         <td><span class="badge ${leaseState}">${leaseState}</span></td>
         <td class="small muted nowrap">${c.last_seen ? ago(c.last_seen) : '—'}</td>
@@ -635,7 +636,8 @@ const App = (() => {
       ifaces = [];
     }
     const opts = ifaces.map((i) => `<option value="${esc(i.name)}">${esc(i.name)}${i.type ? ' · ' + esc(i.type) : ''}${i.running ? '' : ' (down)'}</option>`).join('');
-    sel.innerHTML = (ifaces.length ? opts : '<option value="">No interfaces reported</option>') +
+    sel.innerHTML = '<option value="">— select interface —</option>' +
+      (ifaces.length ? opts : '<option value="" disabled>No interfaces reported</option>') +
       '<option value="__custom__">— type manually —</option>';
     if (selected && ifaces.some((i) => i.name === selected)) {
       sel.value = selected;
@@ -645,8 +647,9 @@ const App = (() => {
       custom.style.display = '';
       custom.value = selected;
     } else {
-      sel.value = ifaces.length ? ifaces[0].name : '__custom__';
-      if (!ifaces.length) custom.style.display = '';
+      sel.value = '';
+      custom.style.display = 'none';
+      custom.value = '';
     }
   }
 

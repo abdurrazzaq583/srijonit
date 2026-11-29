@@ -545,7 +545,9 @@ const server = http.createServer(async (req, res) => {
 
       let rows = db.all(
         `SELECT d.*, r.name AS router_name, r.location AS router_location,
-                a.name AS ap_name, a.interface AS ap_interface, a.location AS ap_location, la.name AS linked_ap_name
+                a.name AS ap_name, a.interface AS ap_interface, a.location AS ap_location, la.name AS linked_ap_name,
+                (SELECT GROUP_CONCAT(DISTINCT hu.username) FROM hotspot_users hu
+                 WHERE hu.router_id = d.router_id AND hu.mac = d.mac) AS hotspot_username
          FROM devices d
          LEFT JOIN routers r ON r.id = d.router_id
          LEFT JOIN aps a ON a.id = d.ap_id
@@ -557,7 +559,7 @@ const server = http.createServer(async (req, res) => {
       if (onlineOnly) rows = rows.filter((r) => r.online === 1);
       if (q) {
         rows = rows.filter((r) =>
-          `${r.ip} ${r.mac} ${r.hostname} ${r.comment} ${r.label} ${r.device_type} ${r.vendor} ${r.ap_name} ${r.router_name}`
+          `${r.ip} ${r.mac} ${r.hostname} ${r.comment} ${r.label} ${r.device_type} ${r.vendor} ${r.ap_name} ${r.router_name} ${r.hotspot_username}`
             .toLowerCase()
             .includes(q)
         );

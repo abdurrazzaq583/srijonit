@@ -90,9 +90,8 @@ function applySnapshot(router, snap) {
   );
 
   // ---- Access points ----
-  // Physical outdoor APs (Deco, Tenda, TP-Link, ...) are NOT MikroTik routers:
-  // they are DHCP clients on the flat L2 bridge. Detect them from the lease
-  // table by hostname/vendor, so the list reflects what is actually on the LAN.
+  // DHCP hostnames can suggest that a lease belongs to an AP, but a MAC vendor
+  // alone cannot distinguish an AP from a phone or laptop made by that vendor.
   const apMap = new Map();
   const apByMac = new Map();
   for (const ap of db.all('SELECT * FROM aps WHERE router_id = ? AND auto = 0', router.id)) {
@@ -103,15 +102,9 @@ function applySnapshot(router, snap) {
 
 
   const AP_HOST_RE = /deco|archer|tenda|totolink|dlink|d-link|tp-?link|tl-?wr|mercusys|halo|netgear|linksys|asus|unifi|ubiquiti|cpe|ont|router|wifi|wap|mr\d|wr\d|ax\d|ac\d/i;
-  const AP_VENDORS = new Set(['TP-Link','Tenda','Netgear','Linksys','Asus','D-Link','Mercusys','Ubiquiti','MikroTik','Huawei','ZTE','Cudy','Xiaomi']);
-
   function isApLease(lease) {
     const h = String(lease.hostname || '').trim();
-    if (!h) return false;
-    if (AP_HOST_RE.test(h)) return true;
-    const v = vendorOf(lease.mac);
-    if (v && AP_VENDORS.has(v)) return true;
-    return false;
+    return Boolean(h && AP_HOST_RE.test(h));
   }
   function modelFromHostname(h) {
     let s = String(h || '').trim();
@@ -166,11 +159,16 @@ function applySnapshot(router, snap) {
       if (byName) existingId = byName.id;
     }
     if (existingId) {
+      const existing = db.get('SELECT * FROM aps WHERE id = ?', existingId);
+      // Keep the interface the operator selected for a manually configured AP.
+      // The DHCP `server` field is a DHCP server name, not the AP's client-facing
+      // interface, and overwriting it made per-interface client attribution fail.
+      const apInterface = existing && !existing.auto ? existing.interface : info.interface;
       db.run(
         `UPDATE aps SET interface = ?, status = ?, mac = ?, ip = ?, model = ?, vendor = ?, dhcp_status = ?,
-           last_seen = ?, uptime = ?, bytes_in = ?, bytes_out = ?, connections = ?, enabled = 1, auto = 1
+           last_seen = ?, uptime = ?, bytes_in = ?, bytes_out = ?, connections = ?, enabled = 1
          WHERE id = ?`,
-        info.interface, info.status, mac, info.ip, model, vendor, info.dhcp_status,
+        apInterface, info.status, mac, info.ip, model, vendor, info.dhcp_status,
         ts(), info.uptime, info.bytes_in, info.bytes_out, info.connections, existingId
       );
       apByMac.set(mac, existingId);
@@ -213,12 +211,32 @@ function applySnapshot(router, snap) {
   const arpByMac = new Map((snap.arp || []).map((a) => [a.mac, a]));
   const hostByMac = new Map((snap.hosts || []).map((h) => [h.mac, h]));
   const wifiByMac = new Map((snap.wifi || []).map((w) => [w.mac, w]));
+  const clientLeases = [...(snap.leases || [])];
+  const leaseMacs = new Set(clientLeases.map((l) => (l.mac || '').toUpperCase()));
+  // A current wireless registration is stronger proof of association than a
+  // DHCP lease. Include stations with no lease row yet so they still show up.
+  for (const wifi of snap.wifi || []) {
+    const mac = (wifi.mac || '').toUpperCase();
+    if (!mac || leaseMacs.has(mac)) continue;
+    const arp = arpByMac.get(mac);
+    const host = hostByMac.get(mac);
+    clientLeases.push({
+      mac,
+      address: (arp && arp.address) || (host && host.address) || '',
+      hostname: (host && host.hostname) || '',
+      status: 'bound',
+      dynamic: true,
+      comment: '',
+      version: ''
+    });
+    leaseMacs.add(mac);
+  }
 
   const seenMacs = new Set();
   let onlineCount = 0;
   const perAp = new Map();
 
-  for (const lease of snap.leases || []) {
+  for (const lease of clientLeases) {
     const mac = lease.mac;
     if (!mac) continue;
     seenMacs.add(mac);
@@ -226,7 +244,9 @@ function applySnapshot(router, snap) {
     const arp = arpByMac.get(mac);
     const host = hostByMac.get(mac);
     const wifi = wifiByMac.get(mac);
-    const iface = (arp && arp.interface) || (host && host.interface) || (wifi && wifi.interface) || '';
+    // Prefer the wireless registration table: ARP/host entries often report
+    // the common bridge, which hides the radio interface needed to identify AP.
+    const iface = (wifi && wifi.interface) || (arp && arp.interface) || (host && host.interface) || '';
     const apId = apMap.get(iface) || null;
     const isOnline = Boolean(arp || host || wifi);
     if (isOnline) {

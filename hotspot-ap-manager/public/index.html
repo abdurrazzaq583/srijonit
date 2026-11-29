@@ -156,13 +156,13 @@
               <thead><tr>
                 <th>Access Point</th><th>Router / Location</th><th>IP Address</th>
                 <th>Model / Vendor</th><th>DHCP / Last seen</th><th>Uptime</th>
-                <th class="right">Bytes in/out</th><th class="right">Linked users</th><th>Status</th><th class="right">Actions</th>
+                <th class="right">Bytes in/out</th><th class="right">Connected devices</th><th>Status</th><th class="right">Actions</th>
               </tr></thead>
               <tbody id="apTable"></tbody>
             </table>
           </div>
           <div class="flex items-center gap-2" style="padding:10px 14px;border-top:1px solid var(--line-soft)">
-            <span class="small muted">"Linked users" = manually assigned devices (flat L2 bridge, auto per-AP count not available). Assign via device drawer → "Linked AP".</span>
+            <span class="small muted">A count and device list appear when MikroTik can identify the AP interface (for example, a MikroTik wireless registration table). Click the count to see connected devices. A separate Wi‑Fi AP on a shared bridge does not reveal its client list to MikroTik; connect its controller/API or map a dedicated MikroTik interface. OLT/ONU data is not needed for Wi‑Fi association.</span>
           </div>
         </div>
       </section>
@@ -186,7 +186,7 @@
           <div class="table-wrap" style="border:none">
             <table>
               <thead><tr>
-                <th>IP Address</th><th>MAC Address</th><th>Device Name</th><th>Port / AP</th>
+                <th>IP Address</th><th>MAC Address</th><th>Device Name</th><th>Port / AP</th><th>Hotspot User</th>
                 <th>Type</th><th>Status</th><th>Last Seen</th>
                 <th>Device Type</th><th class="hide-md">Version</th><th>Comment</th><th class="right"></th>
               </tr></thead>
@@ -406,10 +406,11 @@
         <div class="form-grid">
           <div class="field"><label>Router <span class="req">*</span></label><select id="af_router"></select></div>
           <div class="field"><label>AP name <span class="req">*</span></label><input id="af_name" placeholder="Rooftop AP — 2 No Bar" /></div>
-          <div class="field"><label>Interface / port</label>
+          <div class="field"><label>MikroTik AP client interface</label>
             <select id="af_interface"></select>
             <input id="af_interface_custom" class="mono" placeholder="type interface name manually" style="display:none;margin-top:6px" />
           </div>
+          <div class="field full small muted">Select the MikroTik wireless interface that reports the AP's stations, or a dedicated router interface carrying only this AP's clients. A shared bridge/uplink cannot distinguish clients across separate Wi‑Fi APs. External APs need their own controller/API for automatic client lists.</div>
           <div class="field"><label>Location</label><input id="af_location" placeholder="2 No Bar, 3rd floor" /></div>
           <div class="field"><label>Model</label><input id="af_model" placeholder="deco-M4R / TL-WR840N" /></div>
           <div class="field"><label>MAC address</label><input id="af_mac" class="mono" placeholder="EC:75:0C:DE:26:3C" /></div>

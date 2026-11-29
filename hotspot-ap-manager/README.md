@@ -14,7 +14,7 @@ Node.js + SQLite, **zero npm dependencies** (only Node built-ins).
 |---|---|
 | AP online / offline without logging into MikroTik every time | Every router is polled over the RouterOS API on its own interval. Router and AP status, uptime, CPU and memory are stored and shown live. |
 | AP location | `location` on each router and on each access point (manual or auto-discovered). |
-| Which users are under which AP | DHCP leases + ARP + hotspot-host tables are joined per interface, so every client is attributed to the AP/port it is connected to. |
+| Which users are under which AP | Connected counts and client lists are shown when RouterOS can identify the AP-facing interface (for example, a MikroTik wireless registration-table interface or a dedicated port). A shared bridge/uplink cannot identify which external Wi-Fi AP serves each client. |
 | DHCP clients (Static / Dynamic / Bound) | Full lease table with IP, MAC, hostname, device version, type, status, last seen, comment — filterable and searchable. |
 | Which phone / device each user has | MAC OUI vendor lookup + hostname heuristics (`android-dhcp-*`, `MSFT 5.0`, `dslforum.org`, Redmi/realme/OPPO/HONOR/OnePlus/Infinix, iPhone, Sonos, ESP…). |
 | Full tracking | Per-device session history: which AP, which IP, start/end time, roaming between APs, first seen / last seen, event log. |
@@ -136,6 +136,22 @@ public/           SPA (index.html, app.js, styles.css)
 | `GET /api/stream` | SSE live updates |
 
 ## Notes / next phase
+
+### AP client visibility
+
+Open **Access Points** and click an AP's **Connected devices** count to see the online
+devices attributed to it, including MAC, IP, device name and any active Hotspot username.
+The AP's **MikroTik AP client interface** field must match the interface reported for its
+stations. The sync prefers the wireless registration table's radio interface over the
+bridge interface reported by ARP/Hotspot, which allows MikroTik wireless stations to be
+counted by radio.
+
+For a separate AP from another vendor connected to a shared bridge, MikroTik only sees
+the common bridge and cannot tell which AP each wireless client joined. Add that AP's
+vendor controller/API integration (or use a dedicated MikroTik-facing interface) to get
+its station list. OLT/ONU tracking is not required for Wi-Fi association; it only helps
+with fiber/ONU inventory and subscriber-path details. AP auto-discovery uses device
+hostnames, since a vendor MAC prefix alone is not enough to tell an AP from a phone.
 
 - The captive portal page itself is not included — `GET /api/portal/offer?mac=` already
   returns the decision, so the portal front-end (or your existing RADIUS login page) can
