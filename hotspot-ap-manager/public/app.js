@@ -154,12 +154,12 @@ const App = (() => {
 
   function renderStats(t) {
     const cards = [
-      { label: 'MikroTik routers', value: t.routers, foot: `${t.routers_online} online · ${t.routers_offline} offline`, color: 'var(--accent)', icon: 'i-ap' },
-      { label: 'Access points', value: t.aps, foot: `${t.aps_online} online · ${t.aps_offline} offline`, color: 'var(--violet)', icon: 'i-wifi' },
-      { label: 'Devices online', value: t.devices_online, foot: `${t.devices} tracked in total`, color: 'var(--green)', icon: 'i-device' },
-      { label: 'Hotspot users', value: t.hotspot_users, foot: 'active logins right now', color: 'var(--amber)', icon: 'i-users' },
-      { label: 'APs offline', value: t.aps_offline, foot: t.aps_offline ? 'needs attention' : 'all healthy', color: 'var(--red)', icon: 'i-bell' },
-      { label: 'Routers offline', value: t.routers_offline, foot: t.routers_offline ? 'check power / link' : 'all reachable', color: 'var(--accent-2)', icon: 'i-bolt' }
+      { label: 'MikroTik routers', value: t.routers, foot: `${t.routers_online} of ${t.routers} online, ${t.routers_offline} offline`, color: 'var(--accent)', icon: 'i-ap' },
+      { label: 'Access points', value: t.aps, foot: `${t.aps_online} of ${t.aps} online, ${t.aps_offline} offline`, color: 'var(--violet)', icon: 'i-wifi' },
+      { label: 'Devices online', value: t.devices_online, foot: `${t.devices} devices tracked in total`, color: 'var(--green)', icon: 'i-device' },
+      { label: 'Hotspot users', value: t.hotspot_users, foot: 'currently logged in users', color: 'var(--amber)', icon: 'i-users' },
+      { label: 'APs offline', value: t.aps_offline, foot: t.aps_offline ? 'needs attention now' : 'all access points healthy', color: 'var(--red)', icon: 'i-bell' },
+      { label: 'Routers offline', value: t.routers_offline, foot: t.routers_offline ? 'check power / link' : 'all routers reachable', color: 'var(--accent-2)', icon: 'i-bolt' }
     ];
     $('statCards').innerHTML = cards
       .map(
