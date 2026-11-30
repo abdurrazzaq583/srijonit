@@ -153,6 +153,12 @@ AP-to-AP roaming-এ বার বার লগইন চাওয়ার ক�
 
 `address-pool=none` অপরিবর্তিত রাখা হয়েছে। Apply-এর পর: active session ~82, hotspot valid/proxy running, কোনো mass disconnect হয়নি।
 
+### যাচাই — নতুন IP-তেও অটো লগইন হবে কি?
+- **RADIUS সক্রিয়:** `188.42.81.135` (service=hotspot), `/radius/incoming` CoA চলছে। সব active session-এ `radius=true`।
+- **MAC login কাজ করছে:** ৯১টি active session-এর মধ্যে `mac=69`, `http-pap=9`, `http-chap=13` — অর্থাৎ বেশিরভাগ ক্লায়েন্ট MAC দিয়েই অটো-অথেনটিকেট হচ্ছে।
+- **DHCP sticky:** ১১০টি dynamic lease, সবই `dhcp2`, প্রতি MAC-এ ঠিক ১টি lease, expiry ~১ ঘণ্টা। তাই ফিরে এলে সাধারণত **একই IP** ফেরত পায়; IP বদলালেও RADIUS-এ MAC-ভিত্তিক auto-login হবে — ম্যানুয়াল লগইন লাগবে না (যদি অ্যাকাউন্ট/MAC Torongo-তে বৈধ থাকে)।
+- **MAC cookie:** ৩ দিন (`mac-cookie-timeout=3d`), ব্রাউজার ট্রাফিকেও ব্যাকআপ হিসেবে কাজ করে।
+
 ### বাকি (ঐচ্ছিক, ভবিষ্যতে)
 - কয়েকটি AP/সেগমেন্টে `192.168.1.x` ক্লায়েন্ট দেখা যায় (যেমন MAC `30:07:5C:D7:ED:89`) — সেগুলো আলাদা NAT-করা AP; flat VLAN 602-তে না থাকলে ওই AP-তে গেলে লগইন লাগবেই। AP-গুলো bridge mode + একই VLAN 602-তে আছে কিনা যাচাই করা ভালো।
 - পুরোনো `10.20.51.1` DNS ক্যাশ করা ক্লায়েন্ট ১টি লিজ রিনিউয়ের পর ঠিক হয়ে যাবে।
