@@ -130,7 +130,34 @@
 
 ---
 
-### Appendix — যে তথ্যগুলো চেক করা হয়েছে
+## ৮. আপডেট — 2026-11-30 (single /19 + `address-pool=none` + roaming fix)
+
+> উপরের পুরোনো সেকশনগুলো (১০.২০.৫১/৫২) ঐতিহাসিক; বর্তমান কনফিগ নিচের মতো।
+
+### চূড়ান্ত কনফিগ
+| আইটেম | মান |
+|---|---|
+| Hotspot server `hs-vlan602_HS` | `address-pool=none` (hotspot নিজে IP দেয় না), proxy running, invalid=false |
+| DHCP `dhcp2` | pool `hs-pool-13`, **lease-time `1h`** (আগে `10m`) |
+| Pool `hs-pool-13` | `10.21.0.2-10.21.31.254` (total `8189`) |
+| Router IP / DHCP network | `10.21.0.1/19` / `10.21.0.0/19`, gateway `10.21.0.1` |
+| User profile `default` | `add-mac-cookie=true`, `mac-cookie-timeout=3d`, **`shared-users=2`** (আগে `1`) |
+| Server profile `hs-vlan602_HS` | **`hotspot-address=10.21.0.1`** (আগে ডেড `10.20.51.1`) |
+| Login | `mac,cookie,http-chap,http-pap` |
+
+### Roaming সমস্যার কারণ ও সমাধান
+AP-to-AP roaming-এ বার বার লগইন চাওয়ার কারণ ছিল:
+1. **`hotspot-address=10.20.51.1`** — পুরোনো ডিলিট হওয়া IP। captive-portal/DNS redirect ডেড IP-তে যাচ্ছিল (`found-by=...->10.20.51.1`)। → `10.21.0.1` সেট করা হয়েছে।
+2. **DHCP lease `10m`** — খুব ছোট, roaming-এ IP churn। → `1h` করা হয়েছে।
+3. **`shared-users=1`** — নতুন AP-তে নতুন সেশন পুরোনো সেশনের কারণে ব্লক হতো। → `2` করা হয়েছে।
+
+`address-pool=none` অপরিবর্তিত রাখা হয়েছে। Apply-এর পর: active session ~82, hotspot valid/proxy running, কোনো mass disconnect হয়নি।
+
+### বাকি (ঐচ্ছিক, ভবিষ্যতে)
+- কয়েকটি AP/সেগমেন্টে `192.168.1.x` ক্লায়েন্ট দেখা যায় (যেমন MAC `30:07:5C:D7:ED:89`) — সেগুলো আলাদা NAT-করা AP; flat VLAN 602-তে না থাকলে ওই AP-তে গেলে লগইন লাগবেই। AP-গুলো bridge mode + একই VLAN 602-তে আছে কিনা যাচাই করা ভালো।
+- পুরোনো `10.20.51.1` DNS ক্যাশ করা ক্লায়েন্ট ১টি লিজ রিনিউয়ের পর ঠিক হয়ে যাবে।
+
+### Appendix — যে তথ্যগুলো চেক করা হয়েছে
 `/system/identity/print`, `/system/resource/print`, `/ip/hotspot/print`, `/ip/hotspot/user/profile/print`, `/ip/hotspot/ip-binding/print`, `/ip/hotspot/active/print`, `/ip/pool/print`, `/ip/pool/used/print`, `/ip/address/print`, `/ip/dhcp-server/print`, `/ip/dhcp-server/network/print`, `/ip/firewall/nat/print`, `/ip/firewall/filter/print`, `/ip/firewall/mangle/print`, `/ip/firewall/address-list/print`, `/interface/print`, `/ip/route/print` — সবই read-only।
 
 Raw snapshot (MEGA-র বাইরে, কোনো পাসওয়ার্ড নেই): `C:\Users\HJ\AppData\Local\opencode-runtime\mikroitk-support\raw.json`
