@@ -8,6 +8,8 @@ set APP_DIR=C:\Users\HJ\Documents\MEGA\HT Docs\hotspot-ap-manager
 set LOG_DIR=C:\Users\HJ\AppData\Local\Temp
 set PORT=3000
 set EXTRA_PORT=8080
+REM Direct localhost requests skip the login screen; public/tunnel traffic still logs in.
+set LOCAL_NO_AUTH=1
 
 REM Start app if port 3000 not already listening
 netstat -ano | findstr /R /C:"LISTENING.*:3000" >nul

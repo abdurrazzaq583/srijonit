@@ -20,6 +20,9 @@ const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const AUTH_DISABLED = process.env.AUTH_DISABLED === '1';
+// Skip the login screen for direct localhost requests only (the tunnel and any
+// reverse proxy still require a real session). Handy for the single-file build.
+const LOCAL_NO_AUTH = process.env.LOCAL_NO_AUTH === '1';
 
 seed();
 
@@ -129,8 +132,25 @@ function bearerToken(req) {
   return match ? match[1].trim() : null;
 }
 
+/**
+ * True only for a request that reached this process directly from this machine.
+ * Requests arriving through the Cloudflare Tunnel / a reverse proxy carry
+ * forwarding headers (and a public Host), so they are never treated as local.
+ */
+function isDirectLocalRequest(req) {
+  const addr = req.socket.remoteAddress || '';
+  const loopback = addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1';
+  if (!loopback) return false;
+  const h = req.headers;
+  if (h['cf-connecting-ip'] || h['cf-ray'] || h['x-forwarded-for'] || h['x-real-ip'] || h.forwarded) {
+    return false;
+  }
+  return true;
+}
+
 function currentUser(req) {
   if (AUTH_DISABLED) return 'admin';
+  if (LOCAL_NO_AUTH && isDirectLocalRequest(req)) return 'admin';
   let token = parseCookies(req).hs_session || bearerToken(req);
   if (!token) {
     // EventSource cannot send an Authorization header, so the live stream (and
