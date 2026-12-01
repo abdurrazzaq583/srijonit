@@ -1,4 +1,5 @@
 :root {
+  color-scheme: dark;
   --bg: #070d18;
   --bg-soft: #0b1322;
   --panel: #101a2c;
@@ -347,7 +348,7 @@ html[data-theme="light"] .btn-ghost:hover { background: rgba(15, 23, 42, 0.10); 
 html[data-theme="light"] .card { background: var(--panel); }
 html[data-theme="light"] .modal-card { background: var(--panel); }
 html[data-theme="light"] .drawer { background: var(--panel); }
-html[data-theme="light"] .input, html[data-theme="light"] select, html[data-theme="light"] textarea {
+html[data-theme="light"] .input, html[data-theme="light"] input, html[data-theme="light"] select, html[data-theme="light"] textarea {
   background: #f8fafc; color: var(--text); border-color: var(--line);
 }
 html[data-theme="light"] .tabs { background: #f1f5f9; }
