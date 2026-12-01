@@ -364,24 +364,38 @@ const server = http.createServer(async (req, res) => {
       const id = Number(ifaceMatch[1]);
       const router = db.get('SELECT * FROM routers WHERE id = ?', id);
       if (!router) return send(res, 404, { error: 'Router not found' });
+      let cached = [];
       try {
-        let snap;
+        cached = JSON.parse(router.interfaces_json || '[]');
+      } catch {
+        cached = [];
+      }
+      // Serve the interface list cached by the last sync instantly so the AP
+      // form opens fast. Pass ?live=1 to force a fresh read from the router.
+      if (cached.length && url.searchParams.get('live') !== '1') {
+        return send(res, 200, { router_id: id, interfaces: cached, cached: true, last_sync: router.last_sync });
+      }
+      try {
+        let list;
         if (router.demo) {
-          snap = demoSnapshot(router);
+          const snap = demoSnapshot(router);
+          list = (snap.interfaces || []).map((i) => ({ name: i.name, type: i.type, running: !!i.running, disabled: !!i.disabled, mac: i.mac || '' }));
         } else {
           const conn = await RouterOSConnection.connect({
             host: router.host, port: router.api_port, username: router.username,
-            password: router.password, ssl: !!router.api_ssl, timeout: 15000
+            password: router.password, ssl: !!router.api_ssl, timeout: 8000
           });
-          snap = await snapshot(conn);
-          conn.close();
+          try {
+            const snap = await snapshot(conn);
+            list = (snap.interfaces || []).map((i) => ({ name: i.name, type: i.type, running: !!i.running, disabled: !!i.disabled, mac: i.mac || '' }));
+          } finally {
+            conn.close();
+          }
         }
-        const list = (snap.interfaces || []).map((i) => ({
-          name: i.name, type: i.type, running: !!i.running, disabled: !!i.disabled, mac: i.mac || ''
-        }));
+        if (list.length) db.run('UPDATE routers SET interfaces_json = ? WHERE id = ?', JSON.stringify(list), id);
         return send(res, 200, { router_id: id, interfaces: list });
       } catch (err) {
-        return send(res, 200, { router_id: id, interfaces: [], error: err.message });
+        return send(res, 200, { router_id: id, interfaces: cached, error: err.message, cached: cached.length > 0 });
       }
     }
 

@@ -896,34 +896,37 @@ const App = (() => {
 
   async function openApForm(id) {
     state.editingAp = id || null;
+    state.editingApInterface = '';
     const routers = state.routers.length ? state.routers : await api('/api/routers');
     state.routers = routers;
     $('af_router').innerHTML = routers.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
+    $('apModalTitle').textContent = id ? 'Edit Access Point' : 'Add Access Point';
     if (id) {
       const all = await api('/api/aps');
       const ap = all.find((a) => a.id === id);
       if (ap) {
         $('af_router').value = ap.router_id;
         $('af_name').value = ap.name;
-        await loadApInterfaces(ap.router_id, ap.interface);
+        state.editingApInterface = ap.interface || '';
+        $('af_interface').innerHTML = '<option value="">Loading…</option>';
+        $('af_interface_custom').style.display = 'none';
         $('af_location').value = ap.location;
         $('af_model').value = ap.model;
         $('af_mac').value = ap.mac;
         $('af_ip').value = ap.ip;
         $('af_ssid').value = ap.ssid;
         $('af_monthly_fee').value = Number(ap.monthly_fee) || 0;
-      }
-    } else {
-      ['af_name', 'af_location', 'af_model', 'af_mac', 'af_ip', 'af_ssid'].forEach((k) => ($(k).value = ''));
-      $('af_monthly_fee').value = 0;
-      const firstRouter = routers[0] ? routers[0].id : null;
-      if (firstRouter) {
-        $('af_router').value = firstRouter;
-        await loadApInterfaces(firstRouter, '');
+        openModal('apModal');
+        await loadApInterfaces(ap.router_id, ap.interface);
+        return;
       }
     }
-    $('apModalTitle').textContent = id ? 'Edit Access Point' : 'Add Access Point';
+    ['af_name', 'af_location', 'af_model', 'af_mac', 'af_ip', 'af_ssid'].forEach((k) => ($(k).value = ''));
+    $('af_monthly_fee').value = 0;
+    const firstRouter = routers[0] ? routers[0].id : null;
+    if (firstRouter) $('af_router').value = firstRouter;
     openModal('apModal');
+    if (firstRouter) await loadApInterfaces(firstRouter, '');
   }
 
   // ---------------------------------------------------------- package modal
@@ -1387,7 +1390,10 @@ const App = (() => {
       const body = {
         router_id: Number($('af_router').value),
         name: $('af_name').value.trim(),
-        interface: ($('af_interface').value === '__custom__' ? $('af_interface_custom').value : $('af_interface').value).trim(),
+        interface: ($('af_interface').value === '__custom__'
+          ? $('af_interface_custom').value
+          : $('af_interface').value || (state.editingAp ? state.editingApInterface || '' : '')
+        ).trim(),
         location: $('af_location').value.trim(),
         model: $('af_model').value.trim(),
         mac: $('af_mac').value.trim(),

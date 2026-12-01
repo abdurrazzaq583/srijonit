@@ -73,9 +73,19 @@ function upsertAp(router, iface, info) {
  */
 function applySnapshot(router, snap) {
   const now = ts();
+  const interfaceCache = JSON.stringify(
+    (snap.interfaces || []).map((i) => ({
+      name: i.name,
+      type: i.type || '',
+      running: !!i.running,
+      disabled: !!i.disabled,
+      mac: i.mac || ''
+    }))
+  );
   db.run(
     `UPDATE routers SET status = 'online', last_sync = ?, last_seen = ?, last_error = NULL,
-       identity = ?, sys_version = ?, board = ?, uptime = ?, cpu_load = ?, free_mem = ?, total_mem = ?
+       identity = ?, sys_version = ?, board = ?, uptime = ?, cpu_load = ?, free_mem = ?, total_mem = ?,
+       interfaces_json = ?
      WHERE id = ?`,
     now,
     now,
@@ -86,6 +96,7 @@ function applySnapshot(router, snap) {
     Number(snap.cpuLoad) || 0,
     Number(snap.freeMem) || 0,
     Number(snap.totalMem) || 0,
+    interfaceCache,
     router.id
   );
 

@@ -278,6 +278,7 @@ ensureColumn('aps', 'bytes_out', "INTEGER DEFAULT 0");
 ensureColumn('aps', 'connections', "INTEGER DEFAULT 0");
 ensureColumn('aps', 'monthly_fee', 'REAL DEFAULT 0');
 ensureColumn('aps', 'hotspot_user', "TEXT DEFAULT ''");
+ensureColumn('routers', 'interfaces_json', "TEXT DEFAULT ''");
 
 function clean(value) {
   if (value === undefined) return null;
