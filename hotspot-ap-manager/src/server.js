@@ -123,9 +123,24 @@ function verifyPassword(username, password) {
   return crypto.timingSafeEqual(candidate, expected);
 }
 
+function bearerToken(req) {
+  const header = req.headers.authorization || '';
+  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+  return match ? match[1].trim() : null;
+}
+
 function currentUser(req) {
   if (AUTH_DISABLED) return 'admin';
-  const token = parseCookies(req).hs_session;
+  let token = parseCookies(req).hs_session || bearerToken(req);
+  if (!token) {
+    // EventSource cannot send an Authorization header, so the live stream (and
+    // the single-file build on another origin) may pass ?token=.
+    try {
+      token = new URL(req.url, 'http://localhost').searchParams.get('token');
+    } catch {
+      token = null;
+    }
+  }
   if (!token) return null;
   return readSession(token);
 }
@@ -209,22 +224,44 @@ function computeOffer(macRaw) {
 
 // ------------------------------------------------------------------- routes
 
-const server = http.createServer(async (req, res) => {
+async function handleRequest(req, res) {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const pathname = decodeURIComponent(url.pathname);
   const method = req.method || 'GET';
 
+  // ---- CORS (lets the single-file build run from disk or another origin) ----
+  const origin = req.headers.origin;
+  if (origin) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+  } else {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('Access-Control-Max-Age', '600');
+  if (method === 'OPTIONS') {
+    res.writeHead(204);
+    return res.end();
+  }
+
   // ---- static files ----
-  if (method === 'GET' && (pathname === '/' || pathname === '/login' || pathname.startsWith('/assets/'))) {
+  if (method === 'GET' && (pathname === '/' || pathname === '/login' || pathname === '/standalone.html' || pathname.startsWith('/assets/'))) {
     const isLoginPage = pathname === '/login';
-    if (!isLoginPage && !AUTH_DISABLED && !currentUser(req)) {
+    const isStandalone = pathname === '/standalone.html';
+    if (!isLoginPage && !isStandalone && !AUTH_DISABLED && !currentUser(req)) {
       res.writeHead(302, { Location: '/login' });
       return res.end();
     }
-    const file = pathname === '/' || pathname === '/login' ? 'index.html' : pathname.replace('/assets/', '');
+    const file = pathname === '/' || pathname === '/login'
+      ? 'index.html'
+      : isStandalone
+        ? 'standalone.html'
+        : pathname.replace('/assets/', '');
     return serveStatic(res, file);
   }
-  if (method === 'GET' && /\.(css|js|svg|png|ico|woff2)$/.test(pathname)) {
+  if (method === 'GET' && /\.(css|js|svg|png|ico|woff2|html)$/.test(pathname)) {
     return serveStatic(res, pathname.slice(1));
   }
 
@@ -245,7 +282,7 @@ const server = http.createServer(async (req, res) => {
       }
       loginAttempts.delete(key);
       const token = createSession(body.username);
-      return send(res, 200, { ok: true, user: body.username }, {
+      return send(res, 200, { ok: true, user: body.username, token }, {
         'Set-Cookie': `hs_session=${token}; HttpOnly; Path=/; Max-Age=${SESSION_TTL / 1000}; SameSite=Lax`
       });
     } catch (err) {
@@ -254,7 +291,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/api/logout' && method === 'POST') {
-    const token = parseCookies(req).hs_session;
+    const token = parseCookies(req).hs_session || bearerToken(req);
     destroySession(token);
     return send(res, 200, { ok: true }, { 'Set-Cookie': 'hs_session=; HttpOnly; Path=/; Max-Age=0' });
   }
@@ -832,7 +869,9 @@ const server = http.createServer(async (req, res) => {
     console.error('[api]', pathname, err);
     return send(res, 500, { error: err.message || 'Internal error' });
   }
-});
+}
+
+const server = http.createServer(handleRequest);
 
 function serveStatic(res, file) {
   const full = path.join(PUBLIC_DIR, file);
@@ -844,15 +883,26 @@ function serveStatic(res, file) {
   fs.createReadStream(full).pipe(res);
 }
 
+const EXTRA_PORT = Number(process.env.EXTRA_PORT) || 0;
+
 server.listen(PORT, HOST, () => {
   console.log('');
   console.log('  Hotspot AP Manager');
   console.log(`  → http://localhost:${PORT}`);
   console.log(`  → database: ${DB_PATH}`);
   console.log(`  → auth: ${AUTH_DISABLED ? 'disabled' : 'enabled'}`);
+  if (EXTRA_PORT && EXTRA_PORT !== PORT) console.log(`  → also http://localhost:${EXTRA_PORT}`);
   console.log('');
   startScheduler();
 });
+
+// Optional second listener (e.g. EXTRA_PORT=8080) so a tunnel or reverse proxy
+// can target a fixed port without an extra local proxy process to babysit.
+if (EXTRA_PORT && EXTRA_PORT !== PORT) {
+  const extraServer = http.createServer(handleRequest);
+  extraServer.on('error', (err) => console.error(`[extra] port ${EXTRA_PORT}:`, err.message));
+  extraServer.listen(EXTRA_PORT, HOST);
+}
 
 process.on('SIGINT', () => {
   console.log('\nShutting down…');

@@ -110,10 +110,47 @@ const App = (() => {
     setTimeout(() => div.remove(), 4200);
   }
 
+  // API origin. Same origin by default; the single-file build can point at a
+  // server on another port by setting window.HS_API_BASE before app.js loads,
+  // and defaults to http://localhost:3000 when opened straight from disk.
+  const API_BASE = (() => {
+    const configured = (typeof window !== 'undefined' && window.HS_API_BASE) || '';
+    if (configured) return String(configured).replace(/\/+$/, '');
+    try {
+      const fromQuery = new URLSearchParams(location.search).get('api');
+      if (fromQuery) return fromQuery.replace(/\/+$/, '');
+    } catch {
+      /* ignore malformed location */
+    }
+    if (typeof location !== 'undefined' && !/^https?:$/.test(location.protocol)) return 'http://localhost:3000';
+    return '';
+  })();
+
+  const TOKEN_KEY = 'hs_token';
+  function readToken() {
+    try {
+      return localStorage.getItem(TOKEN_KEY) || '';
+    } catch {
+      return '';
+    }
+  }
+  function writeToken(token) {
+    try {
+      if (token) localStorage.setItem(TOKEN_KEY, token);
+      else localStorage.removeItem(TOKEN_KEY);
+    } catch {
+      /* storage unavailable — cookie session still works on same origin */
+    }
+  }
+
   async function api(path, options = {}) {
-    const res = await fetch(path, {
-      headers: { 'Content-Type': 'application/json' },
+    const token = readToken();
+    const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const res = await fetch(`${API_BASE}${path}`, {
+      credentials: 'include',
       ...options,
+      headers,
       body: options.body ? JSON.stringify(options.body) : undefined
     });
     if (res.status === 401) {
@@ -1202,7 +1239,9 @@ const App = (() => {
   let refreshTimer = null;
   function connectStream() {
     try {
-      const es = new EventSource('/api/stream');
+      const token = readToken();
+      const streamUrl = `${API_BASE}/api/stream${token ? `?token=${encodeURIComponent(token)}` : ''}`;
+      const es = new EventSource(streamUrl);
       es.addEventListener('update', () => {
         clearTimeout(refreshTimer);
         refreshTimer = setTimeout(() => {
@@ -1255,18 +1294,25 @@ const App = (() => {
       });
     }
     $('logoutBtn').addEventListener('click', async () => {
-      await api('/api/logout', { method: 'POST' });
-      location.reload();
+      try {
+        await api('/api/logout', { method: 'POST' });
+      } finally {
+        writeToken('');
+        location.reload();
+      }
     });
 
     $('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       $('loginError').textContent = '';
       try {
-        await api('/api/login', {
+        const result = await api('/api/login', {
           method: 'POST',
           body: { username: $('loginUser').value.trim(), password: $('loginPass').value }
         });
+        // Remember the bearer token so the single-file build keeps working
+        // even when cookies are unavailable (file:// or another origin).
+        if (result && result.token) writeToken(result.token);
         boot();
       } catch (err) {
         $('loginError').textContent = err.message;

@@ -48,6 +48,7 @@ Optional environment variables:
 |---|---|---|
 | `PORT` | `3000` | HTTP port |
 | `HOST` | `0.0.0.0` | Bind address |
+| `EXTRA_PORT` | unset | optional second listener (e.g. `8080`) on the same app |
 | `DATA_DIR` | `./data` | SQLite location |
 | `ADMIN_USER` | `admin` | Seeded admin username |
 | `ADMIN_PASSWORD` | `admin123` | Seeded admin password |
@@ -79,7 +80,28 @@ Press **Test connection** to verify before saving.
 
 The sync is **read-only** — it only issues `print` commands
 (`/system/resource`, `/ip/dhcp-server/lease`, `/ip/arp`, `/ip/hotspot/active`,
-`/ip/hotspot/host`, `/interface`, `/interface/wireless/registration-table`).
+`/ip/hotspot/host`, `/interface`, `/interface/bridge/host`, `/interface/bridge/port`,
+`/interface/wireless/registration-table`).
+
+## Single-file UI
+
+The whole interface (HTML + CSS + JavaScript) can be emitted as **one `.html` file**:
+
+```powershell
+node scripts/build-standalone.js        # or: npm run build:standalone
+```
+
+Output: `public/standalone.html` — no external CSS/JS, no build tools, no npm packages.
+Open it two ways:
+
+- **Served by the app:** <http://localhost:3000/standalone.html> (same origin, cookie login).
+- **Straight from disk:** double-click the file. It calls `http://localhost:3000` by default.
+  To point it at another server open it as
+  `standalone.html?api=http://192.168.0.10:3000` (the page stores its bearer token in
+  `localStorage`, so cross-origin/file use still authenticates).
+
+Edit `public/index.html`, `public/styles.css` or `public/app.js`, then re-run the build —
+`standalone.html` is generated, so hand edits to it are overwritten.
 
 ## Data model
 
@@ -116,7 +138,8 @@ src/demo.js       realistic demo data source
 src/classify.js   MAC OUI + hostname → device type / vendor
 src/db.js         SQLite schema + helpers
 src/seed.js       demo routers, packages, admin account
-public/           SPA (index.html, app.js, styles.css)
+public/           SPA (index.html, app.js, styles.css) + generated standalone.html
+scripts/          build-standalone.js — inline CSS/JS into one .html file
 ```
 
 ## API (used by the UI, usable by your own portal)
