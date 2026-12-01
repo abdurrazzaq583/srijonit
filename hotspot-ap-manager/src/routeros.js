@@ -275,6 +275,8 @@ const READ_PATHS = {
   hotspotUsers: '/ip/hotspot/user',
   leases: '/ip/dhcp-server/lease',
   arp: '/ip/arp',
+  bridgeHosts: '/interface/bridge/host',
+  bridgePorts: '/interface/bridge/port',
   wireless: '/interface/wireless/registration-table',
   wifi: '/interface/wifi/registration-table'
 };
@@ -295,7 +297,7 @@ function routerBool(value) {
  * Collect a full, read-only snapshot of a router.
  */
 async function snapshot(conn) {
-  const [resource, identity, interfaces, leases, arp, active, hosts, hotspotServers] = await Promise.all([
+  const [resource, identity, interfaces, leases, arp, active, hosts, hotspotServers, bridgeHosts, bridgePorts] = await Promise.all([
     readOptional(conn, READ_PATHS.resource),
     readOptional(conn, READ_PATHS.identity),
     readOptional(conn, READ_PATHS.interfaces),
@@ -303,7 +305,9 @@ async function snapshot(conn) {
     readOptional(conn, READ_PATHS.arp),
     readOptional(conn, READ_PATHS.hotspotActive),
     readOptional(conn, READ_PATHS.hotspotHosts),
-    readOptional(conn, READ_PATHS.hotspotServers)
+    readOptional(conn, READ_PATHS.hotspotServers),
+    readOptional(conn, READ_PATHS.bridgeHosts),
+    readOptional(conn, READ_PATHS.bridgePorts)
   ]);
 
   let wifi = await readOptional(conn, READ_PATHS.wireless);
@@ -391,6 +395,17 @@ async function snapshot(conn) {
       txRate: w['tx-rate'] || '',
       rxRate: w['rx-rate'] || '',
       uptime: w.uptime || ''
+    })),
+    bridgeHosts: bridgeHosts.map((h) => ({
+      mac: (h['mac-address'] || '').toUpperCase(),
+      interface: h.interface || '',
+      bridge: h.bridge || '',
+      local: routerBool(h.local)
+    })),
+    bridgePorts: bridgePorts.map((p) => ({
+      interface: p.interface || '',
+      bridge: p.bridge || '',
+      disabled: routerBool(p.disabled)
     }))
   };
 }

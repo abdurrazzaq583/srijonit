@@ -155,6 +155,14 @@ its station list. OLT/ONU tracking is not required for Wi-Fi association; it onl
 with fiber/ONU inventory and subscriber-path details. AP auto-discovery uses device
 hostnames, since a vendor MAC prefix alone is not enough to tell an AP from a phone.
 
+**One AP per router port (single AP on a link).** When a third-party AP (Deco, Archer,
+Tenda, Halo…) is the only AP behind a physical router port, attribution works without
+VLANs: create the AP manually with **Interface / port** set to that port (for example
+`ether3`). Sync reads `/interface/bridge/host` to learn which bridge port each MAC is on,
+and ARP fallback maps the bridge itself to the AP when only one AP sits behind it. The
+AP's **Connected devices** count then shows live clients automatically. With several APs
+behind the same port/switch you still need one VLAN (or one port) per AP.
+
 - The captive portal page itself is not included — `GET /api/portal/offer?mac=` already
   returns the decision, so the portal front-end (or your existing RADIUS login page) can
   consume it.

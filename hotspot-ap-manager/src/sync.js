@@ -122,9 +122,26 @@ function applySnapshot(router, snap) {
   // alone cannot distinguish an AP from a phone or laptop made by that vendor.
   const apMap = new Map();
   const apByMac = new Map();
-  for (const ap of db.all('SELECT * FROM aps WHERE router_id = ? AND auto = 0', router.id)) {
-    if (ap.interface) apMap.set(ap.interface, ap.id);
+  const manualAps = db.all('SELECT * FROM aps WHERE router_id = ? AND auto = 0', router.id);
+  const bridgeOfPort = new Map((snap.bridgePorts || []).map((p) => [p.interface, p.bridge]));
+  const apIdsByBridge = new Map();
+  for (const ap of manualAps) {
+    if (ap.interface) {
+      apMap.set(ap.interface, ap.id);
+      const bridge = bridgeOfPort.get(ap.interface);
+      if (bridge) {
+        if (!apIdsByBridge.has(bridge)) apIdsByBridge.set(bridge, new Set());
+        apIdsByBridge.get(bridge).add(ap.id);
+      }
+    }
     if (ap.mac) apByMac.set(ap.mac.toUpperCase(), ap.id);
+  }
+  // ARP often reports the bridge name instead of the physical port. Use the
+  // bridge as a fallback only when exactly one AP is wired behind it, otherwise
+  // per-port attribution (bridge host table) is required.
+  const apByBridge = new Map();
+  for (const [bridge, ids] of apIdsByBridge) {
+    if (ids.size === 1) apByBridge.set(bridge, [...ids][0]);
   }
   const hostIndex = new Map((snap.hosts || []).map((h) => [h.mac, h]));
 
@@ -239,6 +256,7 @@ function applySnapshot(router, snap) {
   const arpByMac = new Map((snap.arp || []).map((a) => [a.mac, a]));
   const hostByMac = new Map((snap.hosts || []).map((h) => [h.mac, h]));
   const wifiByMac = new Map((snap.wifi || []).map((w) => [w.mac, w]));
+  const bridgeHostByMac = new Map((snap.bridgeHosts || []).map((h) => [h.mac, h]));
   const clientLeases = [...(snap.leases || [])];
   const leaseMacs = new Set(clientLeases.map((l) => (l.mac || '').toUpperCase()));
   // A current wireless registration is stronger proof of association than a
@@ -273,10 +291,14 @@ function applySnapshot(router, snap) {
     const arp = arpByMac.get(mac);
     const host = hostByMac.get(mac);
     const wifi = wifiByMac.get(mac);
+    const bridgeHost = bridgeHostByMac.get(mac);
     // Prefer the wireless registration table: ARP/host entries often report
     // the common bridge, which hides the radio interface needed to identify AP.
-    const iface = (wifi && wifi.interface) || (arp && arp.interface) || (host && host.interface) || '';
-    const apId = apMap.get(iface) || null;
+    // The bridge host table gives the exact bridge port (e.g. ether3) a MAC was
+    // learned on, which is what lets us attribute clients to physical APs when
+    // each AP is wired to its own port.
+    const iface = (wifi && wifi.interface) || (bridgeHost && bridgeHost.interface) || (arp && arp.interface) || (host && host.interface) || '';
+    const apId = apMap.get(iface) || apByBridge.get(iface) || null;
     const isOnline = Boolean(arp || host || wifi);
     if (isOnline) {
       onlineCount += 1;
