@@ -133,14 +133,18 @@ function bearerToken(req) {
 }
 
 /**
- * True only for a request that reached this process directly from this machine.
- * Requests arriving through the Cloudflare Tunnel / a reverse proxy carry
- * forwarding headers (and a public Host), so they are never treated as local.
+ * True only when the request reached this process directly, from this machine
+ * or the same private LAN. Requests arriving through the Cloudflare Tunnel or
+ * a reverse proxy carry forwarding headers, so they are never trusted here.
  */
-function isDirectLocalRequest(req) {
-  const addr = req.socket.remoteAddress || '';
-  const loopback = addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1';
-  if (!loopback) return false;
+function isTrustedNetworkRequest(req) {
+  let addr = req.socket.remoteAddress || '';
+  if (addr.startsWith('::ffff:')) addr = addr.slice(7);
+  const loopback = addr === '127.0.0.1' || addr === '::1';
+  const privateLan = /^10\./.test(addr) ||
+    /^192\.168\./.test(addr) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(addr);
+  if (!loopback && !privateLan) return false;
   const h = req.headers;
   if (h['cf-connecting-ip'] || h['cf-ray'] || h['x-forwarded-for'] || h['x-real-ip'] || h.forwarded) {
     return false;
@@ -150,7 +154,7 @@ function isDirectLocalRequest(req) {
 
 function currentUser(req) {
   if (AUTH_DISABLED) return 'admin';
-  if (LOCAL_NO_AUTH && isDirectLocalRequest(req)) return 'admin';
+  if (LOCAL_NO_AUTH && isTrustedNetworkRequest(req)) return 'admin';
   let token = parseCookies(req).hs_session || bearerToken(req);
   if (!token) {
     // EventSource cannot send an Authorization header, so the live stream (and
@@ -289,7 +293,8 @@ async function handleRequest(req, res) {
   if (pathname === '/api/login' && method === 'POST') {
     try {
       const body = await readJson(req);
-      const key = `${req.socket.remoteAddress}|${body.username}`;
+      const clientIp = req.headers['cf-connecting-ip'] || req.socket.remoteAddress || 'unknown';
+      const key = `${clientIp}|${body.username}`;
       const attempt = loginAttempts.get(key) || { count: 0, until: 0 };
       if (attempt.count >= 8 && Date.now() < attempt.until) {
         return send(res, 429, { error: 'Too many attempts. Try again in a few minutes.' });

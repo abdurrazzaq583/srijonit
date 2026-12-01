@@ -110,21 +110,32 @@ const App = (() => {
     setTimeout(() => div.remove(), 4200);
   }
 
-  // API origin. Same origin by default; the single-file build can point at a
-  // server on another port by setting window.HS_API_BASE before app.js loads,
-  // and defaults to http://localhost:3000 when opened straight from disk.
-  const API_BASE = (() => {
+  // API origins. Same origin by default; the single-file build can point at a
+  // server on another port with window.HS_API_BASE, ?api=..., or the LAN
+  // fallback the build script injects. When opened straight from disk the
+  // default is localhost, and a LAN address is tried if that does not answer.
+  const API_BASES = (() => {
+    const list = [];
+    const add = (value) => {
+      const base = String(value || '').replace(/\/+$/, '');
+      if (!list.includes(base)) list.push(base);
+    };
     const configured = (typeof window !== 'undefined' && window.HS_API_BASE) || '';
-    if (configured) return String(configured).replace(/\/+$/, '');
+    let fromQuery = '';
     try {
-      const fromQuery = new URLSearchParams(location.search).get('api');
-      if (fromQuery) return fromQuery.replace(/\/+$/, '');
+      fromQuery = new URLSearchParams(location.search).get('api') || '';
     } catch {
       /* ignore malformed location */
     }
-    if (typeof location !== 'undefined' && !/^https?:$/.test(location.protocol)) return 'http://localhost:3000';
-    return '';
+    if (configured) add(configured);
+    else if (fromQuery) add(fromQuery);
+    else if (typeof location !== 'undefined' && !/^https?:$/.test(location.protocol)) add('http://localhost:3000');
+    add('');
+    const fallbacks = (typeof window !== 'undefined' && window.HS_API_FALLBACKS) || [];
+    (Array.isArray(fallbacks) ? fallbacks : [fallbacks]).forEach(add);
+    return list;
   })();
+  let activeBase = 0;
 
   const TOKEN_KEY = 'hs_token';
   function readToken() {
@@ -143,16 +154,35 @@ const App = (() => {
     }
   }
 
-  async function api(path, options = {}) {
+  function apiBase() {
+    return API_BASES[activeBase] || '';
+  }
+
+  async function apiFetch(path, options) {
     const token = readToken();
     const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
     if (token) headers.Authorization = `Bearer ${token}`;
-    const res = await fetch(`${API_BASE}${path}`, {
-      credentials: 'include',
-      ...options,
-      headers,
-      body: options.body ? JSON.stringify(options.body) : undefined
-    });
+    let lastError = null;
+    for (let i = 0; i < API_BASES.length; i += 1) {
+      const index = (activeBase + i) % API_BASES.length;
+      try {
+        const res = await fetch(`${API_BASES[index]}${path}`, {
+          credentials: 'include',
+          ...options,
+          headers,
+          body: options.body ? JSON.stringify(options.body) : undefined
+        });
+        activeBase = index;
+        return res;
+      } catch (err) {
+        lastError = err;
+      }
+    }
+    throw lastError || new Error('Network error');
+  }
+
+  async function api(path, options = {}) {
+    const res = await apiFetch(path, options);
     if (res.status === 401) {
       showLogin();
       throw new Error('Not authenticated');
@@ -1240,7 +1270,7 @@ const App = (() => {
   function connectStream() {
     try {
       const token = readToken();
-      const streamUrl = `${API_BASE}/api/stream${token ? `?token=${encodeURIComponent(token)}` : ''}`;
+      const streamUrl = `${apiBase()}/api/stream${token ? `?token=${encodeURIComponent(token)}` : ''}`;
       const es = new EventSource(streamUrl);
       es.addEventListener('update', () => {
         clearTimeout(refreshTimer);

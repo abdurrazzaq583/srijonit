@@ -15,21 +15,32 @@ const path = require('path');
 
 const PUBLIC = path.join(__dirname, '..', 'public');
 const read = (f) => fs.readFileSync(path.join(PUBLIC, f), 'utf8');
+const os = require('os');
 
 const html = read('index.html');
 const css = read('styles.css');
 const js = read('app.js');
+
+// LAN addresses of this machine, so a copy of the file opened on another PC on
+// the same network can find the API instead of only trying that PC's localhost.
+const lanIps = Object.values(os.networkInterfaces())
+  .flat()
+  .filter((i) => i && i.family === 'IPv4' && !i.internal)
+  .map((i) => i.address)
+  .filter((ip) => /^10\./.test(ip) || /^192\.168\./.test(ip) || /^172\.(1[6-9]|2\d|3[01])\./.test(ip));
+const lanBases = lanIps.map((ip) => `http://${ip}:3000`);
 
 // Guard: inline content must not terminate its own tag early.
 if (/<\/style/i.test(css)) throw new Error('styles.css contains </style>');
 if (/<\/script/i.test(js)) throw new Error('app.js contains </script>');
 
 const styleTag = `<style>\n${css.trim()}\n</style>`;
+const configTag = `<script>window.HS_API_FALLBACKS = ${JSON.stringify(lanBases)};</script>`;
 const scriptTag = `<script>\n${js.trim()}\n</script>`;
 
 let outFile = html
   .replace(/[ \t]*<link rel="stylesheet" href="\/styles\.css"\s*\/?>/i, styleTag)
-  .replace(/[ \t]*<script src="\/app\.js"><\/script>/i, scriptTag);
+  .replace(/[ \t]*<script src="\/app\.js"><\/script>/i, `${configTag}\n${scriptTag}`);
 
 if (outFile === html) throw new Error('index.html: stylesheet/app.js tags not found');
 if (!outFile.includes(styleTag)) throw new Error('inlined CSS missing from output');
@@ -41,8 +52,9 @@ const banner = `<!--
   public/styles.css and public/app.js. Do not edit by hand: edit the
   sources and re-run \`node scripts/build-standalone.js\`.
 
-  Opening this file from disk calls the API at http://localhost:3000 by
-  default. To use another server open it as:
+  Opening this file from disk calls the API at http://localhost:3000 first,
+  then the LAN address of the machine that built it (see HS_API_FALLBACKS
+  below). To use another server open it as:
     standalone.html?api=http://192.168.0.10:3000
   or set window.HS_API_BASE before the app script runs.
 -->

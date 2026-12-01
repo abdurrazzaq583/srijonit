@@ -53,7 +53,7 @@ Optional environment variables:
 | `ADMIN_USER` | `admin` | Seeded admin username |
 | `ADMIN_PASSWORD` | `admin123` | Seeded admin password |
 | `AUTH_DISABLED` | `0` | `1` disables the login screen (local use only) |
-| `LOCAL_NO_AUTH` | `0` | `1` skips login only for direct localhost requests; tunnel/proxied traffic still logs in |
+| `LOCAL_NO_AUTH` | `0` | `1` skips login for direct localhost/LAN requests; tunnel/proxied traffic still logs in |
 
 ## MikroTik setup
 
@@ -96,14 +96,18 @@ Output: `public/standalone.html` — no external CSS/JS, no build tools, no npm 
 Open it two ways:
 
 - **Served by the app:** <http://localhost:3000/standalone.html> (same origin, cookie login).
-- **Straight from disk:** double-click the file. It calls `http://localhost:3000` by default.
-  To point it at another server open it as
+- **Straight from disk:** double-click the file. It calls `http://localhost:3000` first,
+  then the LAN address of the machine that built it (injected as `HS_API_FALLBACKS`),
+  so a copy opened on another PC on the same network finds the server automatically.
+  To use another server open it as
   `standalone.html?api=http://192.168.0.10:3000` (the page stores its bearer token in
   `localStorage`, so cross-origin/file use still authenticates).
 
 With `LOCAL_NO_AUTH=1` (set in `start-services.bat`) the file opens straight to the
-dashboard on this PC — no login form. Requests through the Cloudflare Tunnel or any
-proxy still require the normal login, so the public site stays protected.
+dashboard from this PC and from other PCs on the same private LAN — no login form.
+Requests through the Cloudflare Tunnel or any reverse proxy still require the normal
+login, so the public site stays protected. Set `LOCAL_NO_AUTH=0` to require the password
+everywhere; anyone who can reach the LAN address gets admin access while it is on.
 
 Edit `public/index.html`, `public/styles.css` or `public/app.js`, then re-run the build —
 `standalone.html` is generated, so hand edits to it are overwritten.
