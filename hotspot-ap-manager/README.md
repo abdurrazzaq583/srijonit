@@ -191,6 +191,7 @@ scripts/          build-standalone.js, reset-synced-data.js
 | `GET/POST /api/routers`, `PUT/DELETE /api/routers/:id` | router CRUD |
 | `POST /api/routers/:id/test` \| `/sync` | connection test / immediate sync |
 | `GET/POST /api/aps`, `PUT/DELETE /api/aps/:id` | access points |
+| `POST /api/aps/:id/reboot` \| `/test` | reboot a MikroTik AP / test its management API login |
 | `GET /api/clients?type=&online=&q=` | DHCP client table |
 | `GET /api/clients/:mac` | device + sessions + events + orders |
 | `GET /api/active` | live hotspot logins |
@@ -226,6 +227,33 @@ VLANs: create the AP manually with **Interface / port** set to that port (for ex
 and ARP fallback maps the bridge itself to the AP when only one AP sits behind it. The
 AP's **Connected devices** count then shows live clients automatically. With several APs
 behind the same port/switch you still need one VLAN (or one port) per AP.
+
+### Reboot an AP from the panel
+
+The **Edit Access Point** form stores a management login for the AP itself:
+
+| Field | Meaning |
+|---|---|
+| `Management IP` | the AP's own IP (already used for the admin link) |
+| `Management login` / `password` | RouterOS user on the AP (default `admin`); password is never sent back to the browser |
+| `API port` | `8728` (plain) or `8729` (API-SSL) |
+| `Use API-SSL` | enables TLS and switches the port to `8729` |
+
+On the AP enable the API: `/ip service enable api` (and `/ip service set api address=…`
+to restrict who may connect). Then use the power button in the AP table or **Reboot now**
+in the edit dialog. **Test connection** logs in and reports identity/RouterOS version
+before you reboot.
+
+This only works when the AP itself runs MikroTik RouterOS. TP-Link/Deco/Mercusys/Halo
+APs have their own vendor APIs and must be power-cycled another way (smart plug, PoE
+switch port, or vendor controller). The parent router cannot cut power because the
+CCR1009 and RB450G have no PoE-out ports; disabling a shared bridge/port would drop
+every AP behind it.
+
+Reboot requests are written to the event log as `ap-reboot`, and the last reboot time is
+kept on the AP row (`last_reboot`). The management password stays in the local SQLite
+database (gitignored) and is never returned by the API — the browser only sees whether a
+password is saved.
 
 - The captive portal page itself is not included — `GET /api/portal/offer?mac=` already
   returns the decision, so the portal front-end (or your existing RADIUS login page) can

@@ -1072,6 +1072,56 @@ const App = (() => {
     });
   }
 
+  // -------------------------------------------------- AP reboot (MikroTik API)
+
+  function apMgmtOverrides() {
+    return {
+      mgmt_host: $('af_ip').value.trim(),
+      mgmt_user: $('af_mgmt_user').value.trim() || 'admin',
+      mgmt_password: $('af_mgmt_password').value,
+      mgmt_port: Number($('af_mgmt_port').value) || 8728,
+      mgmt_ssl: $('af_mgmt_ssl').checked
+    };
+  }
+
+  async function rebootAp(id, overrides = null) {
+    let ap = (state.aps || []).find((a) => a.id === id);
+    if (!ap) ap = (await api('/api/aps')).find((a) => a.id === id);
+    if (!ap) return toast('Access point not found', 'err');
+    const host = (overrides && overrides.mgmt_host) || ap.ip;
+    if (!host) return toast('Set the AP management IP first', 'err');
+    confirmDialog(
+      `Reboot "${ap.name}" (${host})? The AP restarts and its clients disconnect for about a minute.`,
+      async () => {
+        toast(`Rebooting ${ap.name}…`);
+        try {
+          const res = await api(`/api/aps/${id}/reboot`, { method: 'POST', body: overrides || {} });
+          toast(`${res.identity || ap.name} is rebooting (MikroTik API)`);
+          if (state.page === 'aps') loadAps();
+        } catch (err) {
+          toast(err.message, 'err');
+        }
+      }
+    );
+  }
+
+  function rebootEditingAp() {
+    if (!state.editingAp) return toast('Save the AP first', 'err');
+    rebootAp(state.editingAp, apMgmtOverrides());
+  }
+
+  async function testEditingAp() {
+    if (!state.editingAp) return toast('Save the AP first', 'err');
+    if (!$('af_ip').value.trim()) return toast('Set the management IP first', 'err');
+    toast('Testing MikroTik API…');
+    try {
+      const res = await api(`/api/aps/${state.editingAp}/test`, { method: 'POST', body: apMgmtOverrides() });
+      toast(`Connected: ${res.identity || 'MikroTik'} · RouterOS ${res.version || '?'} · ${res.latency} ms`);
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+  }
+
   async function deletePkg(id) {
     confirmDialog('Delete this package?', async () => {
       await api(`/api/packages/${id}`, { method: 'DELETE' });
@@ -1440,8 +1490,7 @@ const App = (() => {
     });
 
     // router form
-    $('routerForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
+    $('routerForm').addEventListener('submit', async (e) => {      e.preventDefault();
       const data = routerFormData();
       if (!data.name || !data.host) return toast('Name and host are required', 'err');
       try {
@@ -1473,6 +1522,13 @@ const App = (() => {
       } catch (err) {
         box.innerHTML = `<span style="color:var(--red)">✗ ${esc(err.message)}</span>`;
       }
+    });
+
+    // AP management API: keep the port in sync with the SSL toggle.
+    $('af_mgmt_ssl').addEventListener('change', (e) => {
+      const port = Number($('af_mgmt_port').value);
+      if (e.target.checked && port === 8728) $('af_mgmt_port').value = 8729;
+      if (!e.target.checked && port === 8729) $('af_mgmt_port').value = 8728;
     });
 
     // ap form
@@ -1610,6 +1666,9 @@ const App = (() => {
     syncAll,
     deleteRouter,
     deleteAp,
+    rebootAp,
+    rebootEditingAp,
+    testEditingAp,
     deletePkg,
     viewRouterClients,
     viewApClients,

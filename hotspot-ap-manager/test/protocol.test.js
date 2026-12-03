@@ -14,7 +14,7 @@ const assert = require('node:assert');
 const net = require('node:net');
 const crypto = require('node:crypto');
 
-const { RouterOSConnection, snapshot } = require('../src/routeros');
+const { RouterOSConnection, snapshot, rebootDevice } = require('../src/routeros');
 
 // ---------------------------------------------------------------- encoding
 
@@ -81,7 +81,7 @@ function decodeBuffer(buffer) {
 // -------------------------------------------------------------- fake router
 
 function startFakeRouter({ legacy = false } = {}) {
-  const state = { commands: [], legacyStep: 0 };
+  const state = { commands: [], legacyStep: 0, rebooted: false };
   const password = 'secret123';
   const challenge = Buffer.from('0123456789abcdef0123456789abcdef', 'hex');
 
@@ -119,6 +119,12 @@ function startFakeRouter({ legacy = false } = {}) {
         if (cmd === '/system/identity/print') {
           reply(['!re', '=name=TestRouter']);
           return reply(['!done']);
+        }
+        if (cmd === '/system/reboot') {
+          // A real AP drops the API socket while rebooting, usually with no reply.
+          state.rebooted = true;
+          socket.destroy();
+          return;
         }
         if (cmd === '/ip/dhcp-server/lease/print') {
           reply(['!re', '=address=162.10.10.132', '=mac-address=90:B1:44:7A:F4:A5', '=host-name=S-M-Faruk-s-M3I', '=server=dhcp1', '=status=bound', '=dynamic=true', '=last-seen=1m20s']);
@@ -241,4 +247,19 @@ test('missing optional tables do not break the snapshot', async () => {
   conn.close();
   await fake.close();
   assert.deepEqual(snap.wifi, []);
+});
+
+test('rebootDevice reboots a MikroTik AP even when the socket drops', async () => {
+  const fake = await startFakeRouter();
+  const result = await rebootDevice({
+    host: '127.0.0.1',
+    port: fake.port,
+    username: 'admin',
+    password: 'secret123'
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.identity, 'TestRouter');
+  assert.ok(fake.state.commands.includes('/system/reboot'));
+  assert.equal(fake.state.rebooted, true);
+  await fake.close();
 });
