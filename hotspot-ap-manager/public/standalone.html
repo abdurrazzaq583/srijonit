@@ -659,6 +659,7 @@ html[data-theme="light"] .toast { background: #0f172a; color: #fff; }
       <div class="nav-group">Monitoring</div>
       <div class="nav-item active" data-page="dashboard"><svg><use href="#i-dash"/></svg> Dashboard</div>
       <div class="nav-item" data-page="aps"><svg><use href="#i-ap"/></svg> Access Points <span class="count" id="navAps">0</span></div>
+      <div class="nav-item" data-page="olts"><svg><use href="#i-radar"/></svg> OLTs <span class="count" id="navOlts">0</span></div>
       <div class="nav-item" data-page="clients"><svg><use href="#i-device"/></svg> DHCP Clients <span class="count" id="navClients">0</span></div>
       <div class="nav-item" data-page="arp"><svg><use href="#i-device"/></svg> IP / ARP List <span class="count" id="navArp">0</span></div>
       <div class="nav-item" data-page="active"><svg><use href="#i-users"/></svg> Active Users <span class="count" id="navActive">0</span></div>
@@ -751,7 +752,7 @@ html[data-theme="light"] .toast { background: #0f172a; color: #fff; }
             <table>
               <thead><tr>
                 <th>Device</th><th>Parent MikroTik</th><th>Type / Discovery</th><th>IP / MAC</th>
-                <th>Model / SSID</th><th>Status</th><th>DHCP / Last seen</th><th>Uptime</th>
+                <th>Model / SSID</th><th>OLT / PON</th><th>Status</th><th>DHCP / Last seen</th><th>Uptime</th>
                 <th class="right">Out</th><th class="right">Conns</th><th class="right">Clients</th>
                 <th>Location</th><th>Alert</th><th class="right">Monthly fee</th><th class="right">Action</th>
               </tr></thead>
@@ -762,11 +763,48 @@ html[data-theme="light"] .toast { background: #0f172a; color: #fff; }
             <span class="small muted">Private IP links open the AP web page in a new tab when your PC can reach that network. “Clients” is MikroTik-detected plus manually linked online devices; external APs on a shared bridge need their controller/API for automatic per-AP client lists.</span>
           </div>
         </div>
+        <div id="apStickyScroll" class="ap-sticky-scroll" aria-label="Scroll Access Points table horizontally">
+          <div id="apStickyScrollInner"></div>
+        </div>
       </section>
 
-      <div id="apStickyScroll" class="ap-sticky-scroll" aria-label="Scroll Access Points table horizontally">
-        <div id="apStickyScrollInner"></div>
-      </div>
+      <!-- --------------------------------------------------------------- OLTs -->
+      <section id="page-olts" class="hidden">
+        <div class="page-sticky-tools">
+          <div class="grid grid-4 mb-3" id="oltStats"></div>
+          <div class="flex items-center gap-2 mb-3" style="flex-wrap:wrap">
+            <div class="search"><svg><use href="#i-search"/></svg><input id="oltSearch" placeholder="OLT, IP, brand, parent MikroTik…" /></div>
+            <div class="spacer" style="flex:1"></div>
+            <button class="btn" onclick="App.syncAllOlts()"><svg><use href="#i-refresh"/></svg> Sync all OLTs</button>
+            <button class="btn btn-primary" onclick="App.openOltForm()"><svg><use href="#i-plus"/></svg> Add OLT</button>
+          </div>
+        </div>
+
+        <div class="grid grid-2" id="oltCards"></div>
+
+        <div class="card mt-3" style="margin-top:18px;padding:0">
+          <div class="flex items-center gap-2" style="padding:14px 16px;border-bottom:1px solid var(--line-soft);flex-wrap:wrap">
+            <h2 style="font-size:13.5px;margin:0">ONU / AP mapping</h2>
+            <span class="chip" id="onuCount">—</span>
+            <div class="spacer" style="flex:1"></div>
+            <select id="onuOltFilter" style="width:auto;min-width:170px"><option value="">All OLTs</option></select>
+            <div class="search"><svg><use href="#i-search"/></svg><input id="onuSearch" placeholder="PON, serial, MAC, AP…" /></div>
+            <button class="btn btn-sm" onclick="App.openOnuForm()"><svg><use href="#i-plus"/></svg> Add ONU</button>
+          </div>
+          <div class="table-wrap" style="border:none">
+            <table>
+              <thead><tr>
+                <th>OLT</th><th>PON port</th><th>ONU idx</th><th>Serial</th><th>MAC</th><th>Name</th>
+                <th>State</th><th>RX</th><th>Distance</th><th>VLAN</th><th>Linked AP</th><th class="right">Action</th>
+              </tr></thead>
+              <tbody id="onuTable"></tbody>
+            </table>
+          </div>
+          <div class="flex items-center gap-2" style="padding:10px 14px;border-top:1px solid var(--line-soft)">
+            <span class="small muted">Telnet/CLI supplies the ONU list; SNMP supplies sysDescr and the bridge MAC table. Assign an ONU to an AP so clients behind a shared OLT VLAN are counted under the right AP.</span>
+          </div>
+        </div>
+      </section>
 
       <!-- -------------------------------------------------------- dhcp clients -->
       <section id="page-clients" class="hidden">
@@ -1053,6 +1091,10 @@ html[data-theme="light"] .toast { background: #0f172a; color: #fff; }
             <input id="af_interface_custom" class="mono" placeholder="type interface name manually" style="display:none;margin-top:6px" />
           </div>
           <div class="field full small muted">Select the MikroTik wireless interface that reports the AP's stations, or a dedicated router interface carrying only this AP's clients. A shared bridge/uplink cannot distinguish clients across separate Wi‑Fi APs — if every AP is behind one OLT VLAN (e.g. <span class="mono">vlan602_HS</span>), give each AP its own VLAN interface (or use the OLT MAC table) to get per-AP counts. Editing this field turns an auto-discovered AP into a manual AP so sync keeps your choice.</div>
+          <div class="field"><label>OLT</label><select id="af_olt"><option value="">— none —</option></select><div class="small dim" style="margin-top:5px">Optional. Link this AP to a PON/ONU for per-AP attribution.</div></div>
+          <div class="field"><label>PON port</label><input id="af_pon_port" class="mono" placeholder="0/1/1" /></div>
+          <div class="field"><label>ONU serial</label><input id="af_onu_serial" class="mono" placeholder="48575443A1B2C3D4" /></div>
+          <div class="field"><label>ONU index</label><input id="af_onu_index" class="mono" placeholder="1" /></div>
           <div class="field"><label>Location</label><input id="af_location" placeholder="2 No Bar, 3rd floor" /></div>
           <div class="field"><label>Model</label><input id="af_model" placeholder="deco-M4R / TL-WR840N" /></div>
           <div class="field"><label>MAC address</label><input id="af_mac" class="mono" placeholder="EC:75:0C:DE:26:3C" /></div>
@@ -1073,6 +1115,95 @@ html[data-theme="light"] .toast { background: #0f172a; color: #fff; }
         </span>
         <button type="button" class="btn" data-close="apModal">Cancel</button>
         <button type="submit" class="btn btn-primary">Save access point</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="oltModal">
+  <div class="modal" style="max-width:780px">
+    <div class="modal-head"><h3 id="oltModalTitle">Add OLT</h3><button class="x" data-close="oltModal">&times;</button></div>
+    <form id="oltForm">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label>OLT name <span class="req">*</span></label><input id="of_name" placeholder="Torongo OLT 1" /></div>
+          <div class="field"><label>Brand / model</label>
+            <select id="of_brand">
+              <option value="Huawei">Huawei</option>
+              <option value="ZTE">ZTE</option>
+              <option value="VSOL">VSOL</option>
+              <option value="BDCOM">BDCOM</option>
+              <option value="Other">Other / unknown</option>
+            </select>
+          </div>
+          <div class="field"><label>Model</label><input id="of_model" placeholder="MA5608T / C320 / V1600D" /></div>
+          <div class="field"><label>Parent MikroTik</label><select id="of_router"><option value="">— none —</option></select><div class="small dim" style="margin-top:5px">Which MikroTik this OLT uplinks to (e.g. Torongo CCR1009).</div></div>
+          <div class="field"><label>Location</label><input id="of_location" placeholder="Main Bar, rooftop" /></div>
+          <div class="field"><label>Management IP <span class="req">*</span></label><input id="of_host" class="mono" placeholder="10.21.0.2" /></div>
+          <div class="field"><label>Management protocol</label>
+            <select id="of_protocol">
+              <option value="telnet">Telnet / CLI</option>
+              <option value="snmp">SNMP v2c</option>
+              <option value="ssh">SSH (inventory only)</option>
+              <option value="http">HTTP (inventory only)</option>
+            </select>
+          </div>
+          <div class="field"><label>CLI port</label><input id="of_port" class="mono" type="number" min="1" max="65535" value="23" /></div>
+          <div class="field"><label>CLI username</label><input id="of_username" placeholder="admin" autocomplete="off" /></div>
+          <div class="field"><label>CLI password</label><input id="of_password" type="password" placeholder="leave blank to keep saved" autocomplete="new-password" /><label class="flex items-center gap-2 small" id="of_password_clear_wrap" style="display:none;margin-top:6px"><input type="checkbox" id="of_password_clear" style="width:auto" /> Clear saved password</label></div>
+          <div class="field"><label>SNMP community</label><input id="of_community" class="mono" placeholder="public" /></div>
+          <div class="field"><label>SNMP port</label><input id="of_snmp_port" class="mono" type="number" min="1" max="65535" value="161" /></div>
+          <div class="field"><label>MikroTik uplink interface</label><input id="of_uplink_interface" class="mono" placeholder="sfp-sfpplus1" /></div>
+          <div class="field"><label>VLAN</label><input id="of_vlan" class="mono" placeholder="602" /></div>
+          <div class="field full"><label>ONU list command (Telnet)</label><input id="of_onu_command" class="mono" placeholder="Huawei: display ont info summary 0/1 · ZTE: show gpon onu state · VSOL: show onu all" /><div class="small dim" style="margin-top:5px">Leave blank to use the built-in command for the selected brand. Paste a custom command if your firmware differs.</div></div>
+          <div class="field full"><label>MAC table command (Telnet)</label><input id="of_mac_command" class="mono" placeholder="Huawei: display mac-address all · ZTE: show mac · VSOL: show mac all" /><div class="small dim" style="margin-top:5px">Used to learn which MAC sits behind each PON/ONU. SNMP mode reads the standard bridge MIB instead.</div></div>
+          <div class="field"><label>Sync interval</label>
+            <select id="of_sync_interval">
+              <option value="5">5 minutes</option>
+              <option value="15">15 minutes</option>
+              <option value="30" selected>30 minutes</option>
+              <option value="60">1 hour</option>
+            </select>
+          </div>
+          <div class="field"><label>Status</label><label class="flex items-center gap-2 small" style="margin-top:8px"><input type="checkbox" id="of_enabled" style="width:auto" checked /> Enabled / auto-sync</label></div>
+          <div class="field full"><label>Notes</label><input id="of_notes" placeholder="PON 1..8, ODF, splitter ratio…" /></div>
+        </div>
+        <div id="oltTestResult" class="small mt-3"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" id="oltTestBtn"><svg><use href="#i-bolt"/></svg> Test connection</button>
+        <button type="button" class="btn" id="oltSyncBtn" style="display:none"><svg><use href="#i-refresh"/></svg> Sync now</button>
+        <div style="flex:1"></div>
+        <button type="button" class="btn" data-close="oltModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save OLT</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="onuModal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-head"><h3 id="onuModalTitle">Add ONU</h3><button class="x" data-close="onuModal">&times;</button></div>
+    <form id="onuForm">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label>OLT <span class="req">*</span></label><select id="nf_olt"></select></div>
+          <div class="field"><label>Linked AP</label><select id="nf_ap"><option value="">— unlinked —</option></select></div>
+          <div class="field"><label>PON port</label><input id="nf_pon_port" class="mono" placeholder="0/1/1" /></div>
+          <div class="field"><label>ONU index</label><input id="nf_onu_index" class="mono" placeholder="1" /></div>
+          <div class="field"><label>Serial</label><input id="nf_serial" class="mono" placeholder="48575443A1B2C3D4" /></div>
+          <div class="field"><label>MAC address</label><input id="nf_mac" class="mono" placeholder="EC:75:0C:DE:26:3C" /></div>
+          <div class="field"><label>ONU name</label><input id="nf_name" placeholder="AP-2NoBar" /></div>
+          <div class="field"><label>State</label><select id="nf_status"><option value="">— unknown —</option><option value="online">online</option><option value="offline">offline</option></select></div>
+          <div class="field"><label>RX power (dBm)</label><input id="nf_rx_power" class="mono" placeholder="-19.4" /></div>
+          <div class="field"><label>Distance (m)</label><input id="nf_distance" class="mono" placeholder="850" /></div>
+          <div class="field"><label>VLAN</label><input id="nf_vlan" class="mono" placeholder="602" /></div>
+          <div class="field"><label>ONU IP (optional)</label><input id="nf_ip" class="mono" placeholder="10.21.5.20" /></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" data-close="onuModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save ONU</button>
       </div>
     </form>
   </div>
@@ -1138,6 +1269,8 @@ const App = (() => {
     user: null,
     routers: [],
     aps: [],
+    olts: [],
+    onus: [],
     clients: [],
     arpRows: [],
     active: [],
@@ -1147,12 +1280,17 @@ const App = (() => {
     apFilterName: '',
     apQuery: '',
     apFilter: 'all',
+    oltQuery: '',
+    onuQuery: '',
+    onuOltFilter: '',
     arpQuery: '',
     arpRouter: '',
     trackQuery: '',
     eventType: '',
     editingRouter: null,
     editingAp: null,
+    editingOlt: null,
+    editingOnu: null,
     editingPkg: null,
     confirmAction: null,
     lastSync: null
@@ -1335,6 +1473,7 @@ const App = (() => {
   const PAGE_META = {
     dashboard: ['Dashboard', 'Network overview — routers, access points and live clients'],
     aps: ['Access Points', 'Every AP under every MikroTik, with online/offline state and client counts'],
+    olts: ['OLTs & PON', 'GPON/EPON OLTs, ONU mapping and MAC-table attribution'],
     clients: ['DHCP Clients', 'MikroTik-style lease details combined with Hotspot users, device details and phone numbers'],
     arp: ['IP / ARP List', 'MikroTik IP → ARP table with Hotspot usernames'],
     active: ['Active Users', 'Hotspot logins currently online, with traffic counters'],
@@ -1360,6 +1499,7 @@ const App = (() => {
     requestAnimationFrame(syncStickyTableHead);
     if (page === 'dashboard') loadDashboard();
     if (page === 'aps') loadAps();
+    if (page === 'olts') loadOlts();
     if (page === 'clients') loadClients();
     if (page === 'arp') loadArp();
     if (page === 'active') loadActive();
@@ -1427,6 +1567,7 @@ const App = (() => {
     renderEvents(data.events, $('recentEvents'));
     $('eventChip').textContent = `${data.totals.devices_online} devices online`;
     $('navAps').textContent = data.totals.aps;
+    $('navOlts').textContent = data.totals.olts || 0;
     $('navClients').textContent = data.totals.devices;
     $('navActive').textContent = data.totals.hotspot_users;
     state.lastSync = data.serverTime;
@@ -1584,6 +1725,7 @@ const App = (() => {
         <td><span class="chip">${a.auto ? 'Auto · DHCP' : 'Manual'}</span></td>
         <td>${ipCell}</td>
         <td><div class="small">${esc(a.model || '—')}</div><div class="small dim">${esc(a.ssid ? `SSID: ${a.ssid}` : (a.vendor || ''))}</div></td>
+        <td class="small">${a.olt_name ? `<div>${esc(a.olt_name)}</div><div class="small dim mono">${esc(a.pon_port || '')}${a.onu_serial ? ' · ' + esc(a.onu_serial) : ''}</div>` : '<span class="dim">—</span>'}</td>
         <td>${statusBadge(a.status)}</td>
         <td><span class="badge ${a.dhcp_status === 'bound' ? 'online' : 'offline'}">${esc(a.dhcp_status || '—')}</span><div class="small dim" style="margin-top:2px">${a.last_seen ? ago(a.last_seen) : '—'}</div></td>
         <td class="mono small">${esc(a.uptime || '—')}</td>
@@ -1602,9 +1744,273 @@ const App = (() => {
       </tr>`;
           })
           .join('')
-      : `<tr><td colspan="15" class="empty">No access points match.</td></tr>`;
+      : `<tr><td colspan="16" class="empty">No access points match.</td></tr>`;
     requestAnimationFrame(syncApStickyScroll);
     requestAnimationFrame(syncStickyTableHead);
+  }
+
+  // --------------------------------------------------------------- OLTs
+
+  function oltBrandCommands(brand) {
+    const map = {
+      Huawei: { onu: 'display ont info summary 0/1', mac: 'display mac-address all' },
+      ZTE: { onu: 'show gpon onu state', mac: 'show mac' },
+      VSOL: { onu: 'show onu all', mac: 'show mac all' },
+      BDCOM: { onu: 'show onu info', mac: 'show mac' }
+    };
+    return map[brand] || map.ZTE;
+  }
+
+  async function loadOlts() {
+    const [rows, aps] = await Promise.all([api('/api/olts'), api('/api/aps')]);
+    state.olts = rows;
+    state.aps = aps;
+    $('navOlts').textContent = fmtNum(rows.length);
+    const q = state.oltQuery.toLowerCase();
+    const filtered = rows.filter((o) => !q || `${o.name} ${o.brand} ${o.model} ${o.host} ${o.router_name} ${o.location} ${o.uplink_interface} ${o.vlan} ${o.notes}`.toLowerCase().includes(q));
+    const onus = rows.reduce((n, o) => n + Number(o.onus || 0), 0);
+    const onusOnline = rows.reduce((n, o) => n + Number(o.onus_online || 0), 0);
+    const linked = rows.reduce((n, o) => n + Number(o.aps_linked || 0), 0);
+    $('oltStats').innerHTML = [
+      ['OLTs', fmtNum(rows.length), 'var(--violet)'],
+      ['OLTs online', fmtNum(rows.filter((o) => o.status === 'online').length), 'var(--green)'],
+      ['ONUs online', `${fmtNum(onusOnline)} / ${fmtNum(onus)}`, 'var(--accent)'],
+      ['APs linked to PON', fmtNum(linked), 'var(--amber)']
+    ]
+      .map(
+        ([label, value, color]) => `<div class="card" style="padding:14px 16px">
+          <div class="stat-label">${esc(label)}</div>
+          <div class="stat-value" style="color:${color};font-size:24px">${value}</div>
+        </div>`
+      )
+      .join('');
+    $('oltCards').innerHTML = filtered.length
+      ? filtered
+          .map(
+            (o) => `<div class="card router-card">
+        <div class="rc-head">
+          <span class="dot ${esc(o.status || 'unknown')}"></span>
+          <div style="min-width:0">
+            <div class="rc-name truncate">${esc(o.name)}</div>
+            <div class="rc-loc">${esc(o.brand || 'OLT')}${o.model ? ' · ' + esc(o.model) : ''}${o.location ? ' · ' + esc(o.location) : ''}</div>
+          </div>
+          <div style="margin-left:auto">${statusBadge(o.status)}</div>
+        </div>
+        <div class="rc-metrics">
+          <div class="rc-metric"><div class="k">ONUs</div><div class="v">${Number(o.onus_online || 0)}/${Number(o.onus || 0)}</div></div>
+          <div class="rc-metric"><div class="k">APs linked</div><div class="v">${Number(o.aps_linked || 0)}</div></div>
+          <div class="rc-metric"><div class="k">MACs</div><div class="v">${Number(o.macs || 0)}</div></div>
+        </div>
+        <div class="small dim">
+          <span class="mono">${esc(o.host || '—')}:${esc(o.port || '')}</span>
+          · ${esc(String(o.protocol || '').toUpperCase() || '—')}
+          ${o.router_name ? ` · under ${esc(o.router_name)}` : ''}
+          ${o.uplink_interface ? ` · ${esc(o.uplink_interface)}` : ''}${o.vlan ? ` VLAN ${esc(o.vlan)}` : ''}
+        </div>
+        <div class="small dim">${o.last_sync ? `Last sync ${ago(o.last_sync)}` : 'Never synced'}${o.sys_descr ? ` · ${esc(o.sys_descr.slice(0, 90))}` : ''}</div>
+        ${o.last_error ? `<div class="small" style="color:var(--red)">${esc(o.last_error)}</div>` : ''}
+        <div class="rc-actions">
+          <button class="btn btn-sm" onclick="App.syncOlt(${o.id})"><svg><use href="#i-refresh"/></svg> Sync</button>
+          <button class="btn btn-sm" onclick="App.filterOnus(${o.id})"><svg><use href="#i-eye"/></svg> ONUs</button>
+          <button class="btn btn-sm" onclick="App.openOltForm(${o.id})"><svg><use href="#i-edit"/></svg> Edit</button>
+          <button class="btn btn-sm btn-danger" onclick="App.deleteOlt(${o.id})"><svg><use href="#i-trash"/></svg></button>
+        </div>
+      </div>`
+          )
+          .join('')
+      : `<div class="card empty"><strong>No OLT added yet</strong>Add the OLT that feeds your APs, then sync it over Telnet or SNMP to import ONUs and map them to APs.</div>`;
+    const filter = $('onuOltFilter');
+    filter.innerHTML = '<option value="">All OLTs</option>' + rows.map((o) => `<option value="${o.id}">${esc(o.name)}</option>`).join('');
+    filter.value = state.onuOltFilter;
+    await loadOnus();
+  }
+
+  async function loadOnus() {
+    if (!state.olts.length && !$('oltCards').innerHTML) return;
+    const targets = state.onuOltFilter ? state.olts.filter((o) => String(o.id) === String(state.onuOltFilter)) : state.olts;
+    let rows = [];
+    if (targets.length) {
+      const results = await Promise.all(targets.map((o) => api(`/api/olts/${o.id}/onus`).catch(() => ({ rows: [] }))));
+      rows = results.flatMap((r) => r.rows || []);
+    }
+    state.onus = rows;
+    const q = state.onuQuery.toLowerCase();
+    if (q) rows = rows.filter((r) => `${r.pon_port} ${r.onu_index} ${r.serial} ${r.mac} ${r.name} ${r.status} ${r.ap_name} ${r.vlan}`.toLowerCase().includes(q));
+    const oltName = new Map(state.olts.map((o) => [o.id, o.name]));
+    $('onuCount').textContent = `${fmtNum(rows.length)} ONUs${state.onuOltFilter ? ' on selected OLT' : ''}`;
+    $('onuTable').innerHTML = rows.length
+      ? rows
+          .map((r) => {
+            const options = ['<option value="">— unlinked —</option>']
+              .concat(state.aps.map((a) => `<option value="${a.id}" ${a.id === r.ap_id ? 'selected' : ''}>${esc(a.name)}${a.ip ? ' · ' + esc(a.ip) : ''}</option>`))
+              .join('');
+            return `<tr>
+              <td class="small">${esc(oltName.get(r.olt_id) || '—')}</td>
+              <td class="mono small">${esc(r.pon_port || '—')}</td>
+              <td class="mono small">${esc(r.onu_index || '—')}</td>
+              <td class="mono small">${esc(r.serial || '—')}</td>
+              <td class="mono small">${esc(r.mac || '—')}</td>
+              <td class="small">${esc(r.name || '—')}</td>
+              <td>${statusBadge(r.status || 'unknown')}</td>
+              <td class="mono small">${esc(r.rx_power ? r.rx_power + ' dBm' : '—')}</td>
+              <td class="mono small">${esc(r.distance || '—')}</td>
+              <td class="mono small">${esc(r.vlan || '—')}</td>
+              <td><select style="min-width:180px" onchange="App.assignOnu(${r.id}, this.value)">${options}</select></td>
+              <td class="right nowrap">
+                <button class="btn btn-sm" onclick="App.openOnuForm(${r.id})"><svg><use href="#i-edit"/></svg></button>
+                <button class="btn btn-sm btn-danger" onclick="App.deleteOnu(${r.id})"><svg><use href="#i-trash"/></svg></button>
+              </td>
+            </tr>`;
+          })
+          .join('')
+      : `<tr><td colspan="12" class="empty">${state.olts.length ? 'No ONUs match. Sync the OLT or add an ONU manually.' : 'Add an OLT first.'}</td></tr>`;
+    requestAnimationFrame(syncStickyTableHead);
+  }
+
+  function filterOnus(oltId) {
+    state.onuOltFilter = String(oltId);
+    const filter = $('onuOltFilter');
+    if (filter) filter.value = state.onuOltFilter;
+    loadOnus();
+  }
+
+  async function openOltForm(id) {
+    state.editingOlt = id || null;
+    if (!state.routers.length) state.routers = await api('/api/routers');
+    if (!state.olts.length) state.olts = await api('/api/olts');
+    $('of_router').innerHTML = '<option value="">— none —</option>' + state.routers.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
+    $('oltModalTitle').textContent = id ? 'Edit OLT' : 'Add OLT';
+    const o = id ? state.olts.find((x) => x.id === id) : null;
+    $('of_name').value = o ? o.name : '';
+    $('of_brand').value = o && o.brand ? o.brand : 'Huawei';
+    $('of_model').value = o ? o.model : '';
+    $('of_router').value = o && o.router_id ? o.router_id : '';
+    $('of_location').value = o ? o.location : '';
+    $('of_host').value = o ? o.host : '';
+    $('of_protocol').value = o && o.protocol ? o.protocol : 'telnet';
+    $('of_port').value = o && o.port ? o.port : 23;
+    $('of_username').value = o ? o.username : '';
+    $('of_password').value = '';
+    $('of_password').placeholder = o && o.password_set ? '•••••• saved — leave blank to keep' : 'OLT password';
+    $('of_password_clear').checked = false;
+    $('of_password_clear_wrap').style.display = o && o.password_set ? '' : 'none';
+    $('of_community').value = o ? o.community || 'public' : 'public';
+    $('of_snmp_port').value = o && o.snmp_port ? o.snmp_port : 161;
+    $('of_uplink_interface').value = o ? o.uplink_interface : '';
+    $('of_vlan').value = o ? o.vlan : '';
+    $('of_onu_command').value = o ? o.onu_command : '';
+    $('of_mac_command').value = o ? o.mac_command : '';
+    $('of_sync_interval').value = String(o && o.sync_interval ? o.sync_interval : 30);
+    $('of_enabled').checked = o ? Boolean(o.enabled) : true;
+    $('of_notes').value = o ? o.notes : '';
+    $('oltSyncBtn').style.display = id ? '' : 'none';
+    $('oltTestResult').innerHTML = '';
+    const cmd = oltBrandCommands($('of_brand').value);
+    $('of_onu_command').placeholder = cmd.onu;
+    $('of_mac_command').placeholder = cmd.mac;
+    openModal('oltModal');
+  }
+
+  function oltFormData() {
+    return {
+      name: $('of_name').value.trim(),
+      brand: $('of_brand').value,
+      model: $('of_model').value.trim(),
+      router_id: $('of_router').value ? Number($('of_router').value) : null,
+      location: $('of_location').value.trim(),
+      host: $('of_host').value.trim(),
+      protocol: $('of_protocol').value,
+      port: Number($('of_port').value) || 23,
+      username: $('of_username').value.trim(),
+      password: $('of_password').value,
+      clear_password: $('of_password_clear').checked,
+      community: $('of_community').value.trim() || 'public',
+      snmp_port: Number($('of_snmp_port').value) || 161,
+      uplink_interface: $('of_uplink_interface').value.trim(),
+      vlan: $('of_vlan').value.trim(),
+      onu_command: $('of_onu_command').value.trim(),
+      mac_command: $('of_mac_command').value.trim(),
+      sync_interval: Number($('of_sync_interval').value) || 30,
+      enabled: $('of_enabled').checked,
+      notes: $('of_notes').value.trim()
+    };
+  }
+
+  async function syncOlt(id) {
+    const olt = state.olts.find((o) => o.id === id);
+    toast(`Syncing ${olt ? olt.name : 'OLT'}…`);
+    try {
+      const res = await api(`/api/olts/${id}/sync`, { method: 'POST' });
+      if (res.ok === false) toast(res.error || 'OLT sync failed', 'err');
+      else toast(`Synced: ${res.onus} ONUs, ${res.macs} MAC entries, ${res.linked} APs linked`);
+      loadOlts();
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+  }
+
+  async function syncAllOlts() {
+    if (!state.olts.length) return toast('Add an OLT first', 'err');
+    toast('Syncing all OLTs…');
+    const results = await Promise.all(state.olts.map((o) => api(`/api/olts/${o.id}/sync`, { method: 'POST' }).catch((e) => ({ ok: false, error: e.message }))));
+    const failed = results.filter((r) => r && r.ok === false).length;
+    toast(failed ? `${failed} OLT(s) failed — open the card for details` : 'All OLTs synced', failed ? 'err' : '');
+    loadOlts();
+  }
+
+  async function deleteOlt(id) {
+    confirmDialog('Delete this OLT, its ONU list and MAC table? APs stay, but their OLT/PON links are cleared.', async () => {
+      await api(`/api/olts/${id}`, { method: 'DELETE' });
+      toast('OLT deleted');
+      loadOlts();
+    });
+  }
+
+  async function assignOnu(onuId, apId) {
+    try {
+      const onu = state.onus.find((o) => o.id === onuId);
+      await api(`/api/olts/${onu.olt_id}/onus/${onuId}`, { method: 'PUT', body: { ap_id: apId ? Number(apId) : null } });
+      toast(apId ? 'ONU linked to AP' : 'ONU unlinked');
+      loadOlts();
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+  }
+
+  async function openOnuForm(id) {
+    if (!state.olts.length) {
+      toast('Add an OLT first', 'err');
+      return openOltForm();
+    }
+    if (!state.aps.length) state.aps = await api('/api/aps');
+    state.editingOnu = id || null;
+    const onu = id ? state.onus.find((o) => o.id === id) : null;
+    $('onuModalTitle').textContent = id ? 'Edit ONU' : 'Add ONU manually';
+    $('nf_olt').innerHTML = state.olts.map((o) => `<option value="${o.id}">${esc(o.name)}</option>`).join('');
+    $('nf_olt').value = onu ? onu.olt_id : state.onuOltFilter || state.olts[0].id;
+    $('nf_ap').innerHTML = '<option value="">— unlinked —</option>' + state.aps.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+    $('nf_ap').value = onu && onu.ap_id ? onu.ap_id : '';
+    $('nf_pon_port').value = onu ? onu.pon_port : '';
+    $('nf_onu_index').value = onu ? onu.onu_index : '';
+    $('nf_serial').value = onu ? onu.serial : '';
+    $('nf_mac').value = onu ? onu.mac : '';
+    $('nf_name').value = onu ? onu.name : '';
+    $('nf_status').value = onu ? onu.status || '' : '';
+    $('nf_rx_power').value = onu ? onu.rx_power : '';
+    $('nf_distance').value = onu ? onu.distance : '';
+    $('nf_vlan').value = onu ? onu.vlan : '';
+    $('nf_ip').value = onu ? onu.ip : '';
+    openModal('onuModal');
+  }
+
+  async function deleteOnu(id) {
+    const onu = state.onus.find((o) => o.id === id);
+    if (!onu) return;
+    confirmDialog('Delete this ONU row? The AP link is cleared but the AP itself stays.', async () => {
+      await api(`/api/olts/${onu.olt_id}/onus/${id}`, { method: 'DELETE' });
+      toast('ONU deleted');
+      loadOlts();
+    });
   }
 
   // --------------------------------------------------------------- clients
@@ -2102,7 +2508,9 @@ const App = (() => {
     state.editingApInterface = '';
     const routers = state.routers.length ? state.routers : await api('/api/routers');
     state.routers = routers;
+    if (!state.olts.length) state.olts = await api('/api/olts');
     $('af_router').innerHTML = routers.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
+    $('af_olt').innerHTML = '<option value="">— none —</option>' + state.olts.map((o) => `<option value="${o.id}">${esc(o.name)}${o.host ? ' · ' + esc(o.host) : ''}</option>`).join('');
     $('apModalTitle').textContent = id ? 'Edit Access Point' : 'Add Access Point';
     $('af_mgmt_user').value = 'admin';
     $('af_mgmt_password').value = '';
@@ -2110,6 +2518,10 @@ const App = (() => {
     $('af_mgmt_ssl').checked = false;
     $('af_mgmt_clear').checked = false;
     $('af_mgmt_clear_wrap').style.display = 'none';
+    $('af_olt').value = '';
+    $('af_pon_port').value = '';
+    $('af_onu_serial').value = '';
+    $('af_onu_index').value = '';
     $('apModalTools').style.display = id ? '' : 'none';
     if (id) {
       const all = await api('/api/aps');
@@ -2131,6 +2543,10 @@ const App = (() => {
         $('af_mgmt_port').value = Number(ap.mgmt_port) || 8728;
         $('af_mgmt_ssl').checked = Boolean(ap.mgmt_ssl);
         $('af_mgmt_clear_wrap').style.display = ap.mgmt_password_set ? '' : 'none';
+        $('af_olt').value = ap.olt_id || '';
+        $('af_pon_port').value = ap.pon_port || '';
+        $('af_onu_serial').value = ap.onu_serial || '';
+        $('af_onu_index').value = ap.onu_index || '';
         openModal('apModal');
         await loadApInterfaces(ap.router_id, ap.interface);
         return;
@@ -2522,6 +2938,40 @@ const App = (() => {
         custom.style.display = afIface.value === '__custom__' ? '' : 'none';
       });
     }
+
+    let oltSearchTimer = null;
+    $('oltSearch').addEventListener('input', (e) => {
+      clearTimeout(oltSearchTimer);
+      oltSearchTimer = setTimeout(() => {
+        state.oltQuery = e.target.value.trim();
+        loadOlts();
+      }, 250);
+    });
+    $('onuSearch').addEventListener('input', (e) => {
+      state.onuQuery = e.target.value.trim();
+      loadOnus();
+    });
+    $('onuOltFilter').addEventListener('change', (e) => {
+      state.onuOltFilter = e.target.value;
+      loadOnus();
+    });
+    $('of_brand').addEventListener('change', (e) => {
+      const cmd = oltBrandCommands(e.target.value);
+      $('of_onu_command').placeholder = cmd.onu;
+      $('of_mac_command').placeholder = cmd.mac;
+    });
+    $('of_protocol').addEventListener('change', (e) => {
+      const protocol = e.target.value;
+      if (protocol === 'snmp') {
+        if (Number($('of_port').value) === 23) $('of_port').value = 161;
+      } else if (protocol === 'telnet' && Number($('of_port').value) === 161) {
+        $('of_port').value = 23;
+      } else if (protocol === 'ssh') {
+        $('of_port').value = 22;
+      } else if (protocol === 'http') {
+        $('of_port').value = 80;
+      }
+    });
     $('logoutBtn').addEventListener('click', async () => {
       try {
         await api('/api/logout', { method: 'POST' });
@@ -2680,6 +3130,10 @@ const App = (() => {
         mac: $('af_mac').value.trim(),
         ip: $('af_ip').value.trim(),
         ssid: $('af_ssid').value.trim(),
+        olt_id: $('af_olt').value ? Number($('af_olt').value) : null,
+        pon_port: $('af_pon_port').value.trim(),
+        onu_serial: $('af_onu_serial').value.trim(),
+        onu_index: $('af_onu_index').value.trim(),
         monthly_fee: Number($('af_monthly_fee').value) || 0,
         mgmt_user: $('af_mgmt_user').value.trim() || 'admin',
         mgmt_password: $('af_mgmt_password').value,
@@ -2695,6 +3149,72 @@ const App = (() => {
         closeModal('apModal');
         if (state.page === 'aps') loadAps();
         if (state.page === 'dashboard') loadDashboard();
+      } catch (err) {
+        toast(err.message, 'err');
+      }
+    });
+
+    // OLT form
+    $('oltForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = oltFormData();
+      if (!body.name || !body.host) return toast('OLT name and management IP are required', 'err');
+      try {
+        if (state.editingOlt) await api(`/api/olts/${state.editingOlt}`, { method: 'PUT', body });
+        else await api('/api/olts', { method: 'POST', body });
+        toast(state.editingOlt ? 'OLT updated' : 'OLT added');
+        closeModal('oltModal');
+        loadOlts();
+      } catch (err) {
+        toast(err.message, 'err');
+      }
+    });
+
+    $('oltTestBtn').addEventListener('click', async () => {
+      const body = oltFormData();
+      const box = $('oltTestResult');
+      box.innerHTML = '<span class="dim">Testing…</span>';
+      if (!body.host) return (box.innerHTML = '<span style="color:var(--red)">Enter the OLT management IP first</span>');
+      try {
+        const result = state.editingOlt
+          ? await api(`/api/olts/${state.editingOlt}/test`, { method: 'POST', body })
+          : await api('/api/olts/test', { method: 'POST', body });
+        box.innerHTML = `<span style="color:var(--green)">✓ ${esc(String(result.protocol || '').toUpperCase())} connected · ${result.latency} ms</span>${result.sys_descr ? `<div class="small dim mono" style="margin-top:6px">${esc(result.sys_descr)}</div>` : ''}`;
+      } catch (err) {
+        box.innerHTML = `<span style="color:var(--red)">✗ ${esc(err.message)}</span>`;
+      }
+    });
+
+    $('oltSyncBtn').addEventListener('click', async () => {
+      if (!state.editingOlt) return;
+      const id = state.editingOlt;
+      closeModal('oltModal');
+      await syncOlt(id);
+    });
+
+    $('onuForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const oltId = Number($('nf_olt').value);
+      const body = {
+        ap_id: $('nf_ap').value ? Number($('nf_ap').value) : null,
+        pon_port: $('nf_pon_port').value.trim(),
+        onu_index: $('nf_onu_index').value.trim(),
+        serial: $('nf_serial').value.trim(),
+        mac: $('nf_mac').value.trim(),
+        name: $('nf_name').value.trim(),
+        status: $('nf_status').value,
+        rx_power: $('nf_rx_power').value.trim(),
+        distance: $('nf_distance').value.trim(),
+        vlan: $('nf_vlan').value.trim(),
+        ip: $('nf_ip').value.trim()
+      };
+      if (!body.pon_port && !body.serial) return toast('PON port or ONU serial is required', 'err');
+      try {
+        if (state.editingOnu) await api(`/api/olts/${oltId}/onus/${state.editingOnu}`, { method: 'PUT', body });
+        else await api(`/api/olts/${oltId}/onus`, { method: 'POST', body });
+        toast('ONU saved');
+        closeModal('onuModal');
+        loadOlts();
       } catch (err) {
         toast(err.message, 'err');
       }
@@ -2800,6 +3320,14 @@ const App = (() => {
     syncAll,
     deleteRouter,
     deleteAp,
+    openOltForm,
+    syncOlt,
+    syncAllOlts,
+    deleteOlt,
+    filterOnus,
+    assignOnu,
+    openOnuForm,
+    deleteOnu,
     rebootAp,
     rebootEditingAp,
     testEditingAp,

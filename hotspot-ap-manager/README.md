@@ -17,6 +17,7 @@ Developer handoff: see [`docs/DEVELOPER_GUIDE_BN.md`](docs/DEVELOPER_GUIDE_BN.md
 | AP online / offline without logging into MikroTik every time | Every router is polled over the RouterOS API on its own interval. Router and AP status, uptime, CPU and memory are stored and shown live. |
 | AP location | `location` on each router and on each access point (manual or auto-discovered). |
 | Which users are under which AP | Connected counts and client lists are shown when RouterOS can identify the AP-facing interface (for example, a MikroTik wireless registration-table interface or a dedicated port). A shared bridge/uplink cannot identify which external Wi-Fi AP serves each client. |
+| OLT / PON inventory | Add GPON/EPON OLTs, test and sync over Telnet or SNMP v2c, list ONUs with PON/index/serial/RX, and map ONU ↔ AP so clients behind a flat OLT VLAN can still be attributed to the right access point. |
 | DHCP clients (Static / Dynamic / Bound) | Full lease table with IP, MAC, hostname, device version, type, status, last seen, comment — filterable and searchable. |
 | Which phone / device each user has | MAC OUI vendor lookup + hostname heuristics (`android-dhcp-*`, `MSFT 5.0`, `dslforum.org`, Redmi/realme/OPPO/HONOR/OnePlus/Infinix, iPhone, Sonos, ESP…). |
 | Full tracking | Per-device session history: which AP, which IP, start/end time, roaming between APs, first seen / last seen, event log. |
@@ -114,6 +115,46 @@ The sync is **read-only** — it only issues `print` commands
 `/ip/hotspot/host`, `/interface`, `/interface/bridge/host`, `/interface/bridge/port`,
 `/interface/wireless/registration-table`).
 
+## OLT / ONU setup
+
+Open **OLTs → + Add OLT** and fill in:
+
+- **Name, brand, model, location** — Huawei / ZTE / VSOL / BDCOM profiles are built in.
+- **Parent MikroTik** — the router that carries the OLT uplink (for example the
+  Torongo CCR1009).
+- **Management IP** and **protocol**:
+  - **Telnet / CLI** — logs in, runs the vendor's version/ONU/MAC commands and
+    imports the ONU list plus the forwarding table.
+  - **SNMP v2c** — reads `sysDescr` and the standard BRIDGE-MIB forwarding table
+    (`dot1qTpFdbPort`, `dot1dBasePortIfIndex`, `ifDescr`) for MAC → bridge-port
+    mapping.
+  - **SSH / HTTP** — stored for inventory only; no sync adapter yet.
+- **Ports and credentials** — CLI port, username/password, SNMP community/port.
+- **Uplink interface / VLAN** — for your own reference, e.g. `sfp-sfpplus1`, `602`.
+- **ONU / MAC commands** (optional) — override the built-in vendor command when
+  the firmware output differs.
+
+Press **Test connection** before saving. Enable **auto-sync** to poll the OLT on
+its own interval (default 30 minutes), or press **Sync** / **Sync all OLTs**.
+
+After a sync, the **ONU / AP mapping** table shows every ONU with PON port, ONU
+index, serial, MAC, state, RX power and distance. Link it to an AP from the
+**Linked AP** dropdown, or set the same fields in **Edit Access Point**. During
+the next sync the panel links that ONU row to the AP, and when the OLT MAC table
+is available it sets each device's `ap_id` to the AP behind the matching
+PON/ONU — even when MikroTik only sees one shared VLAN.
+
+Some notes:
+
+- The OLT management IP must be reachable from this PC (LAN, VPN or routed
+  network).
+- Telnet output differs between firmware versions; the parser is tolerant and
+  the per-OLT custom commands are the escape hatch.
+- Some OLTs expose ONUs on SNMP vendor MIBs only. For those, use Telnet for the
+  ONU list and MAC table; SNMP still works for reachability / `sysDescr`.
+- OLT passwords stay in the local SQLite database and are never returned by the
+  API.
+
 ## Single-file UI
 
 The whole interface (HTML + CSS + JavaScript) can be emitted as **one `.html` file**:
@@ -145,9 +186,11 @@ Edit `public/index.html`, `public/styles.css` or `public/app.js`, then re-run th
 ## Data model
 
 ```
-routers  ──< aps ──< devices ──< sessions
-                 └──< hotspot_users
-events   (connect / disconnect / AP up / AP down / router down / login / logout)
+routers ──< aps ──< devices ──< sessions
+    │          └──< hotspot_users
+    └──< olts ──< olt_onus ──> aps (PON port / ONU serial / index)
+                 └──< olt_macs (MAC → PON/ONU interface)
+events   (connect / disconnect / AP up / AP down / router down / OLT sync / login / logout)
 packages ──< orders
 settings (branding, portal rules, admin credentials)
 ```
@@ -163,15 +206,17 @@ database.
 node --test
 ```
 
-Nine tests run without any hardware: a fake RouterOS server verifies the API protocol
-(modern + legacy login, sentence parsing, errors), and the sync pipeline is exercised
-end-to-end (AP discovery, lease → device → session persistence, offline detection).
+The suite runs without any hardware: fake RouterOS and OLT Telnet servers verify the
+protocols (modern + legacy login, sentence parsing, errors, ONU/MAC parsing), and the
+sync pipelines are exercised end-to-end (AP discovery, lease → device → session
+persistence, offline detection, OLT ONU → AP attribution).
 
 ## Project layout
 
 ```
 src/server.js     HTTP API + static files + SSE live stream
 src/routeros.js   RouterOS API protocol client (no dependencies)
+src/olt.js        OLT Telnet/SNMP adapter, vendor profiles, ONU/MAC parsers
 src/sync.js       sync engine, persistence, scheduler
 src/demo.js       realistic demo data source
 src/classify.js   MAC OUI + hostname → device type / vendor
@@ -181,6 +226,7 @@ ensure-services.ps1  watchdog script (5-minute scheduled task)
 start-services.bat   logon starter for the scheduled task
 public/           SPA (index.html, app.js, styles.css) + generated standalone.html
 scripts/          build-standalone.js, reset-synced-data.js
+test/             protocol, sync, OLT, portal and standalone-build tests
 ```
 
 ## API (used by the UI, usable by your own portal)
@@ -192,6 +238,10 @@ scripts/          build-standalone.js, reset-synced-data.js
 | `POST /api/routers/:id/test` \| `/sync` | connection test / immediate sync |
 | `GET/POST /api/aps`, `PUT/DELETE /api/aps/:id` | access points |
 | `POST /api/aps/:id/reboot` \| `/test` | reboot a MikroTik AP / test its management API login |
+| `GET/POST /api/olts`, `PUT/DELETE /api/olts/:id` | OLT inventory |
+| `POST /api/olts/test`, `/api/olts/:id/test` \| `/sync` | test an OLT / sync ONUs and MAC table |
+| `GET/POST /api/olts/:id/onus`, `PUT/DELETE /api/olts/:id/onus/:onuId` | ONU list / AP mapping |
+| `GET /api/olts/:id/macs?q=` | OLT forwarding/MAC table |
 | `GET /api/clients?type=&online=&q=` | DHCP client table |
 | `GET /api/clients/:mac` | device + sessions + events + orders |
 | `GET /api/active` | live hotspot logins |
@@ -216,9 +266,10 @@ counted by radio.
 For a separate AP from another vendor connected to a shared bridge, MikroTik only sees
 the common bridge and cannot tell which AP each wireless client joined. Add that AP's
 vendor controller/API integration (or use a dedicated MikroTik-facing interface) to get
-its station list. OLT/ONU tracking is not required for Wi-Fi association; it only helps
-with fiber/ONU inventory and subscriber-path details. AP auto-discovery uses device
-hostnames, since a vendor MAC prefix alone is not enough to tell an AP from a phone.
+its station list. OLT/ONU tracking is useful when several APs share one OLT VLAN: map
+each AP to its PON/ONU and the OLT MAC table can attribute the devices that the parent
+MikroTik already sees. AP auto-discovery uses device hostnames, since a vendor MAC
+prefix alone is not enough to tell an AP from a phone.
 
 ### Why only one AP shows clients (shared OLT VLAN)
 
@@ -236,11 +287,13 @@ Options, best first:
    Then set that interface in **Edit Access Point**. Changing the interface
    marks the auto-discovered AP as manual, so sync keeps it, and its clients
    are counted automatically.
-2. **OLT MAC-table integration.** If the OLT can list the MACs learned per
-   ONU/PON port (SNMP/CLI/HTTP), the panel can map MAC → ONU → AP. Needed: OLT
-   vendor + model, management IP, SNMP community or SSH/HTTP credentials, and
-   the ONU serial/ID (or PON/ONU index) for every AP. This is new integration
-   work, not a field that exists yet.
+2. **OLT MAC-table integration.** If the OLT lists the MACs learned per ONU/PON
+   port, the panel maps MAC → ONU → AP. Add the OLT on the **OLTs** page with its
+   vendor/model, management IP, Telnet/SNMP credentials and parent MikroTik, then
+   enter each AP's PON port + ONU serial/index in **Edit Access Point** (or link
+   the ONU row from **ONUs**). Telnet mode reads the vendor ONU/MAC commands;
+   SNMP mode reads the standard bridge MIB. This only attributes clients the
+   parent MikroTik already knows about.
 3. **AP vendor controller/API.** Deco/Omada/Halo controllers know their own
    client lists, but every vendor needs a separate adapter and credentials.
 4. **Manual linking (works today).** Open a device and choose **Linked AP**;

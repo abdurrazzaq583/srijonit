@@ -7,9 +7,18 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const net = require('node:net');
+const os = require('node:os');
+const path = require('node:path');
+const fs = require('node:fs');
 
+// Keep the OLT sync test out of the live data/app.db.
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'hs-olt-'));
+
+const { db } = require('../src/db');
 const {
   TelnetSession,
+  testOlt,
+  syncOlt,
   parseOnuTable,
   parseMacTable,
   ifaceToPon,
@@ -117,6 +126,104 @@ test('ifaceToPon extracts PON port and ONU index', () => {
 });
 
 // ------------------------------------------------------------------ telnet
+
+test('OLT sync stores ONUs/MACs and attributes clients to the linked AP', async () => {
+  const server = net.createServer((socket) => {
+    let stage = 'user';
+    let pending = '';
+    socket.write('Login:');
+    socket.on('data', (chunk) => {
+      pending += chunk.toString('utf8');
+      const lines = pending.split(/\r?\n/);
+      pending = lines.pop();
+      for (const line of lines) {
+        if (stage === 'user') {
+          stage = 'pass';
+          socket.write('Password:');
+        } else if (stage === 'pass') {
+          stage = 'shell';
+          socket.write('OLT#');
+        } else if (/show version/i.test(line)) {
+          socket.write('ZTE C320 GPON OLT\r\nOLT#');
+        } else if (/show gpon onu state/i.test(line)) {
+          socket.write(
+            'PON 1/1/1\r\n  1  ZTEGC1A2B3C4  online  -18.2 dBm  820m\r\nOLT#'
+          );
+        } else if (/show mac/i.test(line)) {
+          socket.write(
+            'VLAN 602  EC:75:0C:DE:26:3C  DYNAMIC  gpon-onu_1/1/1:1\r\nOLT#'
+          );
+        } else {
+          socket.write('OLT#');
+        }
+      }
+    });
+    socket.on('error', () => {});
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const port = server.address().port;
+
+  try {
+    const routerId = Number(
+      db.run(
+        `INSERT INTO routers (name, host, api_port, username, password, enabled, status)
+         VALUES ('OLT test router', '10.0.0.1', 8728, 'admin', 'x', 1, 'online')`
+      ).lastInsertRowid
+    );
+    const oltId = Number(
+      db.run(
+        `INSERT INTO olts (name, brand, model, router_id, host, protocol, port, username, password,
+           community, snmp_port, onu_command, mac_command, sync_interval, enabled, status)
+         VALUES ('OLT test', 'ZTE', 'C320', ?, '127.0.0.1', 'telnet', ?, 'admin', 'secret',
+           'public', 161, 'show gpon onu state', 'show mac', 30, 1, 'unknown')`,
+        routerId,
+        port
+      ).lastInsertRowid
+    );
+    const apId = Number(
+      db.run(
+        `INSERT INTO aps (router_id, name, interface, ip, auto, enabled, status, olt_id, pon_port, onu_serial, onu_index)
+         VALUES (?, 'AP at PON 1', 'vlan602-test', '10.21.0.20', 0, 1, 'online', ?, '1/1/1', 'ZTEGC1A2B3C4', '1')`,
+        routerId,
+        oltId
+      ).lastInsertRowid
+    );
+    db.run(
+      `INSERT INTO devices (mac, hostname, ip, router_id, online, last_seen)
+       VALUES ('EC:75:0C:DE:26:3C', 'test-phone', '10.21.0.30', ?, 1, ?)`,
+      routerId,
+      db.now()
+    );
+
+    const result = await syncOlt(oltId);
+    assert.equal(result.ok, true, result.error);
+    assert.equal(result.onus, 1);
+    assert.equal(result.macs, 1);
+    assert.equal(result.linked, 1);
+    assert.equal(result.attributed, 1);
+
+    const olt = db.get('SELECT * FROM olts WHERE id = ?', oltId);
+    assert.equal(olt.status, 'online');
+    assert.match(olt.sys_descr, /ZTE/);
+
+    const onu = db.get('SELECT * FROM olt_onus WHERE olt_id = ?', oltId);
+    assert.equal(onu.ap_id, apId);
+    assert.equal(onu.serial, 'ZTEGC1A2B3C4');
+    assert.equal(onu.status, 'online');
+
+    const ap = db.get('SELECT * FROM aps WHERE id = ?', apId);
+    assert.equal(ap.clients, 1);
+    const device = db.get("SELECT * FROM devices WHERE mac = 'EC:75:0C:DE:26:3C'");
+    assert.equal(device.ap_id, apId);
+
+    await syncOlt(oltId);
+    assert.equal(db.get('SELECT COUNT(*) AS c FROM olt_onus WHERE olt_id = ?', oltId).c, 1);
+    assert.equal(db.get('SELECT COUNT(*) AS c FROM olt_macs WHERE olt_id = ?', oltId).c, 1);
+    assert.ok(db.get("SELECT COUNT(*) AS c FROM events WHERE type = 'olt-sync'").c >= 2);
+  } finally {
+    server.close();
+  }
+});
 
 test('Telnet session logs in and runs an OLT command', async () => {
   const server = net.createServer((socket) => {

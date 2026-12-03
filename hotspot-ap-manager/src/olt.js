@@ -440,46 +440,53 @@ class TelnetSession {
   }
 
   async login({ username = '', password = '' } = {}) {
-    const banner = await this.waitIdle(450, 4000);
-    if (/incorrect|invalid|denied|failed|authentication/i.test(banner) && !/[>#]\s*$/.test(banner)) {
-      throw new Error(banner.trim().split(/\r?\n/).filter(Boolean).slice(-1)[0] || 'OLT login failed');
+    const authError = /incorrect|invalid|denied|failed|authentication/i;
+    const shellPrompt = /[>#]\s*$/;
+    const userPrompt = /(?:login|username|user\s*name|user)\s*[:：]\s*$/im;
+    const passwordPrompt = /(?:password|passwd)\s*[:：]\s*$/im;
+
+    // waitIdle() consumes the buffer, so keep a transcript and test that
+    // instead of this.buffer (which is empty after every wait).
+    let transcript = await this.waitIdle(450, 4500);
+    if (authError.test(transcript) && !shellPrompt.test(transcript)) {
+      throw new Error(transcript.trim().split(/\r?\n/).filter(Boolean).slice(-1)[0] || 'OLT login failed');
     }
-    const loggedIn = /[>#]\s*$/.test(banner) && !/(?:login|username|user name|password)\s*[:：]\s*$/i.test(banner);
+    const loggedIn = shellPrompt.test(transcript) && !userPrompt.test(transcript) && !passwordPrompt.test(transcript);
     if (loggedIn) {
       this.clear();
-      return banner;
+      return transcript;
     }
-    const userPrompt = /(?:login|username|user\s*name|user)\s*[:：]\s*$/im;
-    if (userPrompt.test(banner)) {
+
+    if (userPrompt.test(transcript)) {
       this.sendLine(username);
-      this.clear();
-      await this.waitIdle(350, 2500);
+      const answer = await this.waitIdle(350, 3500);
+      transcript += answer;
     }
-    const passwordPrompt = /(?:password|passwd)\s*[:：]\s*$/im;
-    if (passwordPrompt.test(this.buffer)) {
+    if (passwordPrompt.test(transcript)) {
       this.sendLine(password);
-      this.clear();
-      const after = await this.waitIdle(600, 5000);
-      if (/incorrect|invalid|denied|failed|authentication/i.test(after)) {
+      const answer = await this.waitIdle(550, 6000);
+      transcript += answer;
+      if (authError.test(answer)) {
         throw new Error('OLT rejected the username or password');
       }
-      if (!/[>#]\s*$/.test(after)) {
-        // Some OLTs print a menu after login; keep the session anyway.
-        this.clear();
-      }
-    } else if (!loggedIn) {
+    } else if (!shellPrompt.test(transcript)) {
       // No prompt was seen (rare firmware). Try a newline once and continue.
       this.sendLine('');
-      this.clear();
-      await this.waitIdle(450, 3000);
+      const answer = await this.waitIdle(450, 3000);
+      transcript += answer;
     }
+
+    if (authError.test(transcript) && !shellPrompt.test(transcript)) {
+      throw new Error(transcript.trim().split(/\r?\n/).filter(Boolean).slice(-1)[0] || 'OLT login failed');
+    }
+
     // Disable paging where the vendor supports it; ignore errors.
     for (const cmd of ['terminal length 0', 'screen-length 0 temporary']) {
       this.sendLine(cmd);
       await this.waitIdle(180, 1200);
     }
     this.clear();
-    return banner;
+    return transcript;
   }
 
   async run(command, idle = 1000, max = 15000) {
@@ -585,6 +592,9 @@ function parseOnuTable(text) {
       const plain = cleaned.match(/\b(\d{1,4})\b/);
       if (plain) onuIndex = plain[1];
     }
+    // Skip menu/prompt/echo lines: they inherit currentPon but carry no ONU
+    // identity of their own.
+    if (!serial && !macTokens.length && !onuIndex && !ponMatch) continue;
     if (!ponPort && !serial && !macTokens.length) continue;
 
     const lower = line.toLowerCase();
@@ -755,8 +765,15 @@ function apForOnu(oltId, onu, apRows) {
   const index = String(onu.onu_index || '');
   for (const ap of apRows) {
     if (serial && String(ap.onu_serial || '').toUpperCase() === serial) return ap.id;
-    if (pon && String(ap.pon_port || '') === pon && (!index || !ap.onu_index || String(ap.onu_index) === index)) return ap.id;
   }
+  if (!pon) return null;
+  const onPon = apRows.filter((ap) => String(ap.pon_port || '') === pon);
+  for (const ap of onPon) {
+    if (index && String(ap.onu_index || '') === index) return ap.id;
+  }
+  // A single AP on a PON can be linked without an ONU index; with several
+  // ONUs on the same PON only the serial or exact index is safe.
+  if (onPon.length === 1 && (!index || !onPon[0].onu_index)) return onPon[0].id;
   return null;
 }
 
@@ -769,10 +786,13 @@ function saveOltData(olt, data) {
     if (row.ap_id) oldByKey.set(`${row.pon_port}|${row.onu_index}`, row.ap_id);
     if (row.ap_id && row.serial) oldByKey.set(`serial:${String(row.serial).toUpperCase()}`, row.ap_id);
   }
+  // SNMP has no ONU list, and a failed/empty CLI read must not wipe manually
+  // linked ONUs. Only replace the table when the OLT actually returned ONUs.
+  const replaceOnus = Array.isArray(data.onus) && data.onus.length > 0;
 
   db.transaction(() => {
-    db.run('DELETE FROM olt_onus WHERE olt_id = ?', olt.id);
-    for (const onu of data.onus || []) {
+    if (replaceOnus) db.run('DELETE FROM olt_onus WHERE olt_id = ?', olt.id);
+    for (const onu of replaceOnus ? data.onus : []) {
       const apId =
         oldByKey.get(`${onu.pon_port}|${onu.onu_index}`) ||
         (onu.serial && oldByKey.get(`serial:${String(onu.serial).toUpperCase()}`)) ||
@@ -814,12 +834,12 @@ function saveOltData(olt, data) {
 
   // Link ONUs to APs and use the OLT MAC table as a second attribution source
   // when the MikroTik can only see one flat VLAN.
-  let linked = 0;
+  const linkedAps = new Set();
   const onus = db.all('SELECT * FROM olt_onus WHERE olt_id = ?', olt.id);
   const onuByPon = new Map();
   for (const onu of onus) {
     if (onu.ap_id) {
-      linked += 1;
+      linkedAps.add(onu.ap_id);
       db.run('UPDATE aps SET olt_id = ?, pon_port = ?, onu_serial = ?, onu_index = ? WHERE id = ?',
         olt.id, onu.pon_port || '', onu.serial || '', onu.onu_index || '', onu.ap_id);
     }
@@ -863,6 +883,7 @@ function saveOltData(olt, data) {
     data.sys_descr || '',
     olt.id
   );
+  const linked = linkedAps.size;
   db.run(
     'INSERT INTO events (ts, router_id, ap_id, type, mac, message) VALUES (?, ?, NULL, ?, ?, ?)',
     now,
