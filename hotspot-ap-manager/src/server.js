@@ -15,6 +15,7 @@ const { seed, hashPassword } = require('./seed');
 const { syncRouter, syncAll, startScheduler, onSync, addEvent } = require('./sync');
 const { RouterOSConnection, snapshot, testConnection, rebootDevice } = require('./routeros');
 const { testOlt, syncOlt, startOltScheduler } = require('./olt');
+const { apRouterOsSupport } = require('./classify');
 const { demoSnapshot } = require('./demo');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -191,6 +192,12 @@ function maskAp(row) {
     mgmt_password_set: Boolean(mgmt_password),
     mgmt_password: ''
   };
+}
+
+/** AP row plus the reboot capability flags the UI uses. */
+function apJson(row) {
+  if (!row) return row;
+  return { ...maskAp(row), ...apRouterOsSupport(row) };
 }
 
 /** Never send an OLT management password to the browser. */
@@ -415,7 +422,7 @@ async function handleRequest(req, res) {
           olts_online: olts.filter((o) => o.status === 'online').length
         },
         routers: routerStats,
-        topAps: topAps.map(maskAp),
+        topAps: topAps.map(apJson),
         events,
         serverTime: new Date().toISOString()
       });
@@ -850,7 +857,7 @@ async function handleRequest(req, res) {
       );
       if (routerId) rows = rows.filter((r) => String(r.router_id) === String(routerId));
       if (q) rows = rows.filter((r) => `${r.name} ${r.location} ${r.ip} ${r.mac} ${r.router_name} ${r.olt_name} ${r.pon_port} ${r.onu_serial}`.toLowerCase().includes(q));
-      return send(res, 200, rows.map(maskAp));
+      return send(res, 200, rows.map(apJson));
     }
 
     if (pathname === '/api/aps' && method === 'POST') {
@@ -888,7 +895,7 @@ async function handleRequest(req, res) {
           body.onu_serial || '',
           body.onu_index || ''
         );
-        return send(res, 201, maskAp(db.get('SELECT * FROM aps WHERE id = ?', Number(r.lastInsertRowid))));
+        return send(res, 201, apJson(db.get('SELECT * FROM aps WHERE id = ?', Number(r.lastInsertRowid))));
       } catch (err) {
         return send(res, 400, { error: err.message });
       }
@@ -944,7 +951,7 @@ async function handleRequest(req, res) {
         body.onu_index === undefined ? row.onu_index : body.onu_index,
         id
       );
-      return send(res, 200, maskAp(db.get('SELECT * FROM aps WHERE id = ?', id)));
+      return send(res, 200, apJson(db.get('SELECT * FROM aps WHERE id = ?', id)));
     }
 
     // Reboot / connection-test an AP that itself runs MikroTik RouterOS.
@@ -956,6 +963,16 @@ async function handleRequest(req, res) {
       if (!ap) return send(res, 404, { error: 'AP not found' });
       if (!ap.ip) return send(res, 400, { error: 'Set the AP management IP first' });
       const body = await readJson(req).catch(() => ({}));
+      const support = apRouterOsSupport(ap);
+      // Known consumer APs (TP-Link/Deco/Halo/Mercusys...) cannot answer the
+      // RouterOS API. Fail immediately with the real reason instead of waiting
+      // for a 30s connect timeout. `force_routeros` is an explicit API escape.
+      if (!support.reboot_supported && !body.force_routeros) {
+        return send(res, 400, {
+          error: `${ap.name}: ${support.reboot_reason}`,
+          reboot_supported: false
+        });
+      }
       const cfg = {
         host: String(body.mgmt_host || ap.ip).trim(),
         api_port: Number(body.mgmt_port ?? ap.mgmt_port) || 8728,

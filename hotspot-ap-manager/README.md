@@ -326,11 +326,14 @@ to restrict who may connect). Then use the power button in the AP table or **Reb
 in the edit dialog. **Test connection** logs in and reports identity/RouterOS version
 before you reboot.
 
-This only works when the AP itself runs MikroTik RouterOS. TP-Link/Deco/Mercusys/Halo
-APs have their own vendor APIs and must be power-cycled another way (smart plug, PoE
-switch port, or vendor controller). The parent router cannot cut power because the
-CCR1009 and RB450G have no PoE-out ports; disabling a shared bridge/port would drop
-every AP behind it.
+This only works when the AP itself runs MikroTik RouterOS. The panel detects known
+consumer brands (TP-Link/Deco/Archer, Mercusys/Halo, Ubiquiti/UniFi, Huawei, ZTE, …)
+and disables the power button with the reason in its tooltip, so a wrong click no
+longer waits for a 30-second timeout. TP-Link/Deco/Mercusys/Halo APs have their own
+vendor APIs and must be power-cycled another way (smart plug, PoE switch port, or
+vendor controller). The parent router cannot cut power because the CCR1009 and
+RB450G have no PoE-out ports; disabling a shared bridge/port would drop every AP
+behind it.
 
 Reboot requests are written to the event log as `ap-reboot`, and the last reboot time is
 kept on the AP row (`last_reboot`). The management password stays in the local SQLite

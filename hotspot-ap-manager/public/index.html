@@ -521,15 +521,16 @@
           <div class="field"><label>Management password</label><input id="af_mgmt_password" type="password" placeholder="leave blank to keep saved" autocomplete="new-password" /><label class="flex items-center gap-2 small" id="af_mgmt_clear_wrap" style="display:none;margin-top:6px"><input type="checkbox" id="af_mgmt_clear" style="width:auto" /> Clear saved password</label></div>
           <div class="field"><label>API port</label><input id="af_mgmt_port" type="number" min="1" max="65535" value="8728" /></div>
           <div class="field"><label>Management API</label><label class="flex items-center gap-2 small" style="margin-top:8px"><input type="checkbox" id="af_mgmt_ssl" style="width:auto" /> Use API-SSL (port 8729)</label><div class="small dim" style="margin-top:5px">Enable the API on the AP first: <span class="mono">/ip service enable api</span>.</div></div>
-          <div class="field full small muted">Reboot works only when the AP itself runs MikroTik RouterOS, its API is enabled and this PC can reach its management IP. Non-MikroTik APs cannot be rebooted this way.</div>
+          <div class="field full small muted">Reboot works only when the AP itself runs MikroTik RouterOS, its API is enabled and this PC can reach its management IP. TP-Link/Deco/Halo/Mercusys and other consumer APs cannot be rebooted this way — the buttons below stay disabled for them.</div>
           <div class="field"><label>SSID</label><input id="af_ssid" placeholder="SmartLink-WiFi" /></div>
           <div class="field"><label>Monthly fee (৳)</label><input id="af_monthly_fee" type="number" min="0" step="1" value="0" placeholder="0" /><div class="small dim" style="margin-top:5px">Optional manual amount, used for the AP table's billing alert.</div></div>
         </div>
       </div>
       <div class="modal-foot">
-        <span id="apModalTools" style="margin-right:auto;display:none">
-          <button type="button" class="btn btn-sm" onclick="App.testEditingAp()">Test connection</button>
-          <button type="button" class="btn btn-sm btn-danger" onclick="App.rebootEditingAp()">Reboot now</button>
+        <span id="apModalTools" style="margin-right:auto;display:none;align-items:center;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-sm" id="apTestBtn" onclick="App.testEditingAp()">Test connection</button>
+          <button type="button" class="btn btn-sm btn-danger" id="apRebootBtn" onclick="App.rebootEditingAp()">Reboot now</button>
+          <span id="apMgmtHint" class="small" style="color:var(--amber);max-width:460px"></span>
         </span>
         <button type="button" class="btn" data-close="apModal">Cancel</button>
         <button type="submit" class="btn btn-primary">Save access point</button>

@@ -4,6 +4,30 @@
  * Used to answer "which phone / which OS is this user on?".
  */
 
+// RouterOS AP names/models (hAP, cAP, RB750, CCR, CRS, SXT, LHG, ...).
+const ROUTEROS_AP = /\bmikrotik\b|\brouteros\b|\b(?:hap|cap|wap|rb\d|ccr|crs|sxt|lhg|metal|groove|powerbox|netmetal|audience|chateau|knot|disc|omnitik|basebox|ftc|ftk)\b/i;
+// Consumer AP brands that definitely do not run RouterOS.
+const NON_ROUTEROS_AP = /\btp-?link\b|\bdeco\b|\barcher\b|\bmercusys\b|\bhalo\b|\bubiquiti\b|\bunifi\b|\btenda\b|\bd-?link\b|\bnetgear\b|\bhuawei\b|\bzte\b|\bcisco\b|\baruba\b|\bruckus\b|\bengenius\b|\btotolink\b|\bxiaomi\b|\bredmi\b|\basus\b|\blinksys\b|\bopenwrt\b|\bdd-wrt\b|\bgl\.?inet\b|\bmeraki\b|\bjuniper\b|\bfortinet\b|\bpfsense\b|\bandroid\b|\biphone\b|\bipad\b|\bipod\b|\bwindows\b|\bmsft\b|\bdslforum\b|\bmacbook\b|\bgalaxy\b|\bpixel\b/i;
+
+/**
+ * Can this AP be rebooted through the RouterOS API?
+ * Positive MikroTik evidence wins. Known consumer brands are rejected so the
+ * UI can hide/disable the reboot action instead of waiting for a timeout.
+ * Unrecognised devices stay allowed: the API test still returns the real error.
+ */
+function apRouterOsSupport(ap = {}) {
+  const text = [ap.name, ap.model, ap.vendor, ap.hostname].filter(Boolean).join(' ');
+  if (ROUTEROS_AP.test(text)) return { reboot_supported: true, reboot_reason: '' };
+  if (NON_ROUTEROS_AP.test(text)) {
+    const label = [ap.vendor, ap.model].filter(Boolean).join(' ') || ap.name || 'this device';
+    return {
+      reboot_supported: false,
+      reboot_reason: `Identified as ${label}. The reboot button works only on MikroTik RouterOS APs with /ip service api enabled; use the vendor app/controller or a smart plug for this AP.`
+    };
+  }
+  return { reboot_supported: true, reboot_reason: '' };
+}
+
 // A small but practical OUI table (first three octets).
 const OUI = {
   'EC:75:0C': 'TP-Link',
@@ -601,4 +625,4 @@ function classify(hostname, mac, version) {
   return { device_type, os, vendor: vendor || brand || 'Unknown vendor' };
 }
 
-module.exports = { classify, vendorOf, ouiOf, OUI };
+module.exports = { classify, vendorOf, ouiOf, OUI, apRouterOsSupport };

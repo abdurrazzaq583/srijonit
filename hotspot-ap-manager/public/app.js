@@ -457,6 +457,12 @@ const App = (() => {
             const alertCell = alerts.length
               ? alerts.map((label) => `<span class="badge ${label === 'Offline' || label === 'Disabled' ? 'offline' : 'offered'}">${esc(label)}</span>`).join(' ')
               : '<span class="dim">—</span>';
+            const canReboot = a.reboot_supported !== false;
+            const rebootTitle = !canReboot
+              ? a.reboot_reason || 'Reboot works only on MikroTik RouterOS APs.'
+              : a.ip
+                ? `Reboot ${a.name} via MikroTik API (${a.ip})`
+                : 'Set the management IP to enable reboot';
             return `<tr>
         <td><div style="font-weight:600">${esc(a.name)}</div></td>
         <td><div class="cell-name">${esc(a.router_name)}</div></td>
@@ -475,7 +481,7 @@ const App = (() => {
         <td class="right mono small">${Number(a.monthly_fee) > 0 ? `৳${fmtNum(a.monthly_fee)}` : '—'}</td>
         <td class="right nowrap">
           <button class="btn btn-sm" onclick="App.viewApClients(${a.id})">Details</button>
-          <button class="btn btn-sm" title="${esc(a.ip ? `Reboot ${a.name} via MikroTik API (${a.ip})` : 'Set the management IP to enable reboot')}" ${a.ip ? '' : 'disabled'} onclick="App.rebootAp(${a.id})"><svg><use href="#i-power"/></svg></button>
+          <button class="btn btn-sm" title="${esc(rebootTitle)}" ${canReboot && a.ip ? '' : 'disabled'} onclick="App.rebootAp(${a.id})"><svg><use href="#i-power"/></svg></button>
           <button class="btn btn-sm" onclick="App.openApForm(${a.id})"><svg><use href="#i-edit"/></svg></button>
           <button class="btn btn-sm btn-danger" onclick="App.deleteAp(${a.id})"><svg><use href="#i-trash"/></svg></button>
         </td>
@@ -1260,11 +1266,12 @@ const App = (() => {
     $('af_pon_port').value = '';
     $('af_onu_serial').value = '';
     $('af_onu_index').value = '';
-    $('apModalTools').style.display = id ? '' : 'none';
+    $('apModalTools').style.display = id ? 'flex' : 'none';
     if (id) {
       const all = await api('/api/aps');
       const ap = all.find((a) => a.id === id);
       if (ap) {
+        applyApRebootSupport(ap);
         $('af_router').value = ap.router_id;
         $('af_name').value = ap.name;
         state.editingApInterface = ap.interface || '';
@@ -1295,6 +1302,7 @@ const App = (() => {
     $('af_mgmt_password').placeholder = 'AP admin password';
     const firstRouter = routers[0] ? routers[0].id : null;
     if (firstRouter) $('af_router').value = firstRouter;
+    applyApRebootSupport(null);
     openModal('apModal');
     if (firstRouter) await loadApInterfaces(firstRouter, '');
   }
@@ -1362,6 +1370,27 @@ const App = (() => {
 
   // -------------------------------------------------- AP reboot (MikroTik API)
 
+  function applyApRebootSupport(ap) {
+    const supported = !ap || ap.reboot_supported !== false;
+    const testBtn = $('apTestBtn');
+    const rebootBtn = $('apRebootBtn');
+    const hint = $('apMgmtHint');
+    if (testBtn) testBtn.disabled = !supported;
+    if (rebootBtn) rebootBtn.disabled = !supported;
+    if (hint) {
+      hint.textContent = supported ? '' : ap.reboot_reason || 'Reboot works only on MikroTik RouterOS APs.';
+      hint.style.display = supported ? 'none' : '';
+    }
+  }
+
+  function apRebootBlocked(ap) {
+    if (ap && ap.reboot_supported === false) {
+      toast(ap.reboot_reason || 'Reboot works only on MikroTik RouterOS APs.', 'err');
+      return true;
+    }
+    return false;
+  }
+
   function apMgmtOverrides() {
     return {
       mgmt_host: $('af_ip').value.trim(),
@@ -1376,6 +1405,7 @@ const App = (() => {
     let ap = (state.aps || []).find((a) => a.id === id);
     if (!ap) ap = (await api('/api/aps')).find((a) => a.id === id);
     if (!ap) return toast('Access point not found', 'err');
+    if (apRebootBlocked(ap)) return;
     const host = (overrides && overrides.mgmt_host) || ap.ip;
     if (!host) return toast('Set the AP management IP first', 'err');
     confirmDialog(
@@ -1400,6 +1430,8 @@ const App = (() => {
 
   async function testEditingAp() {
     if (!state.editingAp) return toast('Save the AP first', 'err');
+    const ap = (state.aps || []).find((a) => a.id === state.editingAp);
+    if (apRebootBlocked(ap)) return;
     if (!$('af_ip').value.trim()) return toast('Set the management IP first', 'err');
     toast('Testing MikroTik API…');
     try {
