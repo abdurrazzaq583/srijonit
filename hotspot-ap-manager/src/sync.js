@@ -536,6 +536,9 @@ async function syncRouter(router) {
 }
 
 function dueRouters(now = Date.now()) {
+  // Global "manual only" switch: auto-sync paused from Settings (or the reset
+  // script). Manual sync buttons/API keep working.
+  if ((db.getSetting('general', {}) || {}).syncPaused) return [];
   const rows = db.all('SELECT * FROM routers WHERE enabled = 1');
   return rows.filter((r) => {
     if (inFlight.has(r.id)) return false;

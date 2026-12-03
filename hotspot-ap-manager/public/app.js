@@ -869,6 +869,7 @@ const App = (() => {
     $('setPhone').value = s.general.supportPhone || '';
     $('setCurrency').value = s.general.currency || 'BDT';
     $('setInterval').value = s.general.defaultSyncInterval || 5;
+    $('setSyncPaused').checked = Boolean(s.general.syncPaused);
     $('setHeadline').value = s.portal.headline || '';
     $('setShowTrial').checked = Boolean(s.portal.showTrial);
     $('setPortalEnabled').checked = Boolean(s.portal.enabled);
@@ -1530,7 +1531,7 @@ const App = (() => {
     $('saveGeneral').addEventListener('click', async () => {
       await api('/api/settings', {
         method: 'PUT',
-        body: { general: { company: $('setCompany').value, supportPhone: $('setPhone').value, currency: $('setCurrency').value, defaultSyncInterval: Number($('setInterval').value) } }
+        body: { general: { company: $('setCompany').value, supportPhone: $('setPhone').value, currency: $('setCurrency').value, defaultSyncInterval: Number($('setInterval').value), syncPaused: $('setSyncPaused').checked } }
       });
       toast('General settings saved');
     });

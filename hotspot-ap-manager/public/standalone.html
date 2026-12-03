@@ -951,6 +951,7 @@ html[data-theme="light"] .toast { background: #0f172a; color: #fff; }
                 <div class="field"><label>Currency</label><input id="setCurrency" /></div>
                 <div class="field"><label>Default sync interval (minutes)</label><input id="setInterval" type="number" min="1" /></div>
               </div>
+              <label class="flex items-center gap-2 small"><input type="checkbox" id="setSyncPaused" style="width:auto" /> Pause automatic sync (manual sync only)</label>
               <button class="btn btn-primary" id="saveGeneral" style="justify-content:center">Save general</button>
             </div>
           </div>
@@ -1116,7 +1117,7 @@ html[data-theme="light"] .toast { background: #0f172a; color: #fff; }
 
 <div class="toast-wrap" id="toasts"></div>
 
-<script>window.HS_API_FALLBACKS = ["http://10.20.20.216:3000"];</script>
+<script>window.HS_API_FALLBACKS = ["http://192.168.0.141:3000"];</script>
 <script>
 'use strict';
 /* Hotspot Command Center — single page app (vanilla JS, no build step) */
@@ -1989,6 +1990,7 @@ const App = (() => {
     $('setPhone').value = s.general.supportPhone || '';
     $('setCurrency').value = s.general.currency || 'BDT';
     $('setInterval').value = s.general.defaultSyncInterval || 5;
+    $('setSyncPaused').checked = Boolean(s.general.syncPaused);
     $('setHeadline').value = s.portal.headline || '';
     $('setShowTrial').checked = Boolean(s.portal.showTrial);
     $('setPortalEnabled').checked = Boolean(s.portal.enabled);
@@ -2650,7 +2652,7 @@ const App = (() => {
     $('saveGeneral').addEventListener('click', async () => {
       await api('/api/settings', {
         method: 'PUT',
-        body: { general: { company: $('setCompany').value, supportPhone: $('setPhone').value, currency: $('setCurrency').value, defaultSyncInterval: Number($('setInterval').value) } }
+        body: { general: { company: $('setCompany').value, supportPhone: $('setPhone').value, currency: $('setCurrency').value, defaultSyncInterval: Number($('setInterval').value), syncPaused: $('setSyncPaused').checked } }
       });
       toast('General settings saved');
     });

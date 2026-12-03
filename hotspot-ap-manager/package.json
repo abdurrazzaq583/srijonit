@@ -12,6 +12,7 @@
     "dev": "node --watch src/server.js",
     "test": "node --test",
     "build:standalone": "node scripts/build-standalone.js",
+    "reset:data": "node scripts/reset-synced-data.js",
     "seed": "node src/seed.js"
   },
   "keywords": [

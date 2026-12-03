@@ -60,6 +60,18 @@ If `https://acc.srijonit.com` shows **502**, run this on the PC (no admin needed
 powershell -ExecutionPolicy Bypass -File "C:\Users\HJ\Documents\MEGA\HT Docs\hotspot-ap-manager\ensure-services.ps1"
 ```
 
+### Reset synced data (keep routers)
+
+```powershell
+node scripts/reset-synced-data.js          # add --keep-orders to keep billing orders
+```
+
+Backs up the database to `data/backups/` first, then wipes APs, devices, sessions,
+ARP, active Hotspot users, events and orders. **Routers, packages, settings and the
+admin login stay.** Automatic sync is paused afterwards so the tables stay empty;
+press **Sync** on a router for a fresh manual import, then uncheck
+Settings → *Pause automatic sync* when you want the scheduler back.
+
 Optional environment variables:
 
 | Variable | Default | Meaning |
@@ -168,7 +180,7 @@ src/seed.js       demo routers, packages, admin account
 ensure-services.ps1  watchdog script (5-minute scheduled task)
 start-services.bat   logon starter for the scheduled task
 public/           SPA (index.html, app.js, styles.css) + generated standalone.html
-scripts/          build-standalone.js — inline CSS/JS into one .html file
+scripts/          build-standalone.js, reset-synced-data.js
 ```
 
 ## API (used by the UI, usable by your own portal)
