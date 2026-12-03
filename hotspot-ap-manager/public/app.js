@@ -461,6 +461,7 @@ const App = (() => {
         <td class="right mono small">${Number(a.monthly_fee) > 0 ? `৳${fmtNum(a.monthly_fee)}` : '—'}</td>
         <td class="right nowrap">
           <button class="btn btn-sm" onclick="App.viewApClients(${a.id})">Details</button>
+          <button class="btn btn-sm" title="${esc(a.ip ? `Reboot ${a.name} via MikroTik API (${a.ip})` : 'Set the management IP to enable reboot')}" ${a.ip ? '' : 'disabled'} onclick="App.rebootAp(${a.id})"><svg><use href="#i-power"/></svg></button>
           <button class="btn btn-sm" onclick="App.openApForm(${a.id})"><svg><use href="#i-edit"/></svg></button>
           <button class="btn btn-sm btn-danger" onclick="App.deleteAp(${a.id})"><svg><use href="#i-trash"/></svg></button>
         </td>
@@ -969,6 +970,13 @@ const App = (() => {
     state.routers = routers;
     $('af_router').innerHTML = routers.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
     $('apModalTitle').textContent = id ? 'Edit Access Point' : 'Add Access Point';
+    $('af_mgmt_user').value = 'admin';
+    $('af_mgmt_password').value = '';
+    $('af_mgmt_port').value = 8728;
+    $('af_mgmt_ssl').checked = false;
+    $('af_mgmt_clear').checked = false;
+    $('af_mgmt_clear_wrap').style.display = 'none';
+    $('apModalTools').style.display = id ? '' : 'none';
     if (id) {
       const all = await api('/api/aps');
       const ap = all.find((a) => a.id === id);
@@ -984,6 +992,11 @@ const App = (() => {
         $('af_ip').value = ap.ip;
         $('af_ssid').value = ap.ssid;
         $('af_monthly_fee').value = Number(ap.monthly_fee) || 0;
+        $('af_mgmt_user').value = ap.mgmt_user || 'admin';
+        $('af_mgmt_password').placeholder = ap.mgmt_password_set ? '•••••• saved — leave blank to keep' : 'AP admin password';
+        $('af_mgmt_port').value = Number(ap.mgmt_port) || 8728;
+        $('af_mgmt_ssl').checked = Boolean(ap.mgmt_ssl);
+        $('af_mgmt_clear_wrap').style.display = ap.mgmt_password_set ? '' : 'none';
         openModal('apModal');
         await loadApInterfaces(ap.router_id, ap.interface);
         return;
@@ -991,6 +1004,7 @@ const App = (() => {
     }
     ['af_name', 'af_location', 'af_model', 'af_mac', 'af_ip', 'af_ssid'].forEach((k) => ($(k).value = ''));
     $('af_monthly_fee').value = 0;
+    $('af_mgmt_password').placeholder = 'AP admin password';
     const firstRouter = routers[0] ? routers[0].id : null;
     if (firstRouter) $('af_router').value = firstRouter;
     openModal('apModal');
@@ -1476,7 +1490,12 @@ const App = (() => {
         mac: $('af_mac').value.trim(),
         ip: $('af_ip').value.trim(),
         ssid: $('af_ssid').value.trim(),
-        monthly_fee: Number($('af_monthly_fee').value) || 0
+        monthly_fee: Number($('af_monthly_fee').value) || 0,
+        mgmt_user: $('af_mgmt_user').value.trim() || 'admin',
+        mgmt_password: $('af_mgmt_password').value,
+        clear_mgmt_password: $('af_mgmt_clear').checked,
+        mgmt_port: Number($('af_mgmt_port').value) || 8728,
+        mgmt_ssl: $('af_mgmt_ssl').checked
       };
       if (!body.name) return toast('AP name is required', 'err');
       try {

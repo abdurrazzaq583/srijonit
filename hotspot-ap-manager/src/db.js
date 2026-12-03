@@ -72,6 +72,11 @@ CREATE TABLE IF NOT EXISTS aps (
   connections INTEGER DEFAULT 0,
   monthly_fee REAL DEFAULT 0,
   hotspot_user TEXT DEFAULT '',
+  mgmt_user TEXT DEFAULT 'admin',
+  mgmt_password TEXT DEFAULT '',
+  mgmt_port INTEGER DEFAULT 8728,
+  mgmt_ssl INTEGER DEFAULT 0,
+  last_reboot TEXT DEFAULT '',
   notes     TEXT DEFAULT '',
   created_at TEXT DEFAULT (datetime('now'))
 );
@@ -278,6 +283,11 @@ ensureColumn('aps', 'bytes_out', "INTEGER DEFAULT 0");
 ensureColumn('aps', 'connections', "INTEGER DEFAULT 0");
 ensureColumn('aps', 'monthly_fee', 'REAL DEFAULT 0');
 ensureColumn('aps', 'hotspot_user', "TEXT DEFAULT ''");
+ensureColumn('aps', 'mgmt_user', "TEXT DEFAULT 'admin'");
+ensureColumn('aps', 'mgmt_password', "TEXT DEFAULT ''");
+ensureColumn('aps', 'mgmt_port', 'INTEGER DEFAULT 8728');
+ensureColumn('aps', 'mgmt_ssl', 'INTEGER DEFAULT 0');
+ensureColumn('aps', 'last_reboot', "TEXT DEFAULT ''");
 ensureColumn('routers', 'interfaces_json', "TEXT DEFAULT ''");
 
 function clean(value) {

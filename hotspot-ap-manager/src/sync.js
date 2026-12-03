@@ -575,4 +575,4 @@ async function syncAll() {
   return Promise.all(routers.map((r) => syncRouter(r)));
 }
 
-module.exports = { syncRouter, syncAll, applySnapshot, startScheduler, stopScheduler, onSync, testConnection, ts };
+module.exports = { syncRouter, syncAll, applySnapshot, startScheduler, stopScheduler, onSync, testConnection, addEvent, ts };

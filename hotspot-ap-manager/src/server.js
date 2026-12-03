@@ -12,8 +12,8 @@ const { URL } = require('node:url');
 
 const { db, DB_PATH } = require('./db');
 const { seed, hashPassword } = require('./seed');
-const { syncRouter, syncAll, startScheduler, onSync, testConnection } = require('./sync');
-const { RouterOSConnection, snapshot } = require('./routeros');
+const { syncRouter, syncAll, startScheduler, onSync, addEvent } = require('./sync');
+const { RouterOSConnection, snapshot, testConnection, rebootDevice } = require('./routeros');
 const { demoSnapshot } = require('./demo');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -178,6 +178,17 @@ function maskRouter(row) {
     ...rest,
     has_password: Boolean(password),
     has_radius_secret: Boolean(radius_secret)
+  };
+}
+
+/** Never send an AP's management password to the browser. */
+function maskAp(row) {
+  if (!row) return row;
+  const { mgmt_password, ...rest } = row;
+  return {
+    ...rest,
+    mgmt_password_set: Boolean(mgmt_password),
+    mgmt_password: ''
   };
 }
 
@@ -374,7 +385,7 @@ async function handleRequest(req, res) {
           hotspot_users: activeUsers
         },
         routers: routerStats,
-        topAps,
+        topAps: topAps.map(maskAp),
         events,
         serverTime: new Date().toISOString()
       });
@@ -559,7 +570,7 @@ async function handleRequest(req, res) {
       );
       if (routerId) rows = rows.filter((r) => String(r.router_id) === String(routerId));
       if (q) rows = rows.filter((r) => `${r.name} ${r.location} ${r.ip} ${r.mac} ${r.router_name}`.toLowerCase().includes(q));
-      return send(res, 200, rows);
+      return send(res, 200, rows.map(maskAp));
     }
 
     if (pathname === '/api/aps' && method === 'POST') {
@@ -567,8 +578,9 @@ async function handleRequest(req, res) {
       if (!body.router_id || !body.name) return send(res, 400, { error: 'Router and AP name are required' });
       try {
         const r = db.run(
-          `INSERT INTO aps (router_id, name, interface, location, model, mac, ip, ssid, monthly_fee, auto, enabled, status)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, 'unknown')`,
+          `INSERT INTO aps (router_id, name, interface, location, model, mac, ip, ssid, monthly_fee,
+                            mgmt_user, mgmt_password, mgmt_port, mgmt_ssl, auto, enabled, status, notes)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, 'unknown', ?)`,
           Number(body.router_id),
           body.name,
           body.interface || '',
@@ -577,9 +589,14 @@ async function handleRequest(req, res) {
           body.mac || '',
           body.ip || '',
           body.ssid || '',
-          Math.max(0, Number(body.monthly_fee) || 0)
+          Math.max(0, Number(body.monthly_fee) || 0),
+          body.mgmt_user || 'admin',
+          body.mgmt_password || '',
+          Number(body.mgmt_port) || 8728,
+          body.mgmt_ssl ? 1 : 0,
+          body.notes || ''
         );
-        return send(res, 201, db.get('SELECT * FROM aps WHERE id = ?', Number(r.lastInsertRowid)));
+        return send(res, 201, maskAp(db.get('SELECT * FROM aps WHERE id = ?', Number(r.lastInsertRowid))));
       } catch (err) {
         return send(res, 400, { error: err.message });
       }
@@ -591,8 +608,15 @@ async function handleRequest(req, res) {
       const row = db.get('SELECT * FROM aps WHERE id = ?', id);
       if (!row) return send(res, 404, { error: 'AP not found' });
       const body = await readJson(req);
+      const nextPassword = body.clear_mgmt_password
+        ? ''
+        : body.mgmt_password
+          ? body.mgmt_password
+          : row.mgmt_password;
       db.run(
-        'UPDATE aps SET name = ?, interface = ?, location = ?, model = ?, mac = ?, ip = ?, ssid = ?, notes = ?, enabled = ?, monthly_fee = ? WHERE id = ?',
+        `UPDATE aps SET name = ?, interface = ?, location = ?, model = ?, mac = ?, ip = ?, ssid = ?,
+           notes = ?, enabled = ?, monthly_fee = ?, mgmt_user = ?, mgmt_password = ?, mgmt_port = ?, mgmt_ssl = ?
+         WHERE id = ?`,
         body.name ?? row.name,
         body.interface ?? row.interface,
         body.location ?? row.location,
@@ -603,9 +627,43 @@ async function handleRequest(req, res) {
         body.notes ?? row.notes,
         body.enabled === undefined ? row.enabled : body.enabled ? 1 : 0,
         body.monthly_fee === undefined ? row.monthly_fee : Math.max(0, Number(body.monthly_fee) || 0),
+        body.mgmt_user ?? row.mgmt_user,
+        nextPassword,
+        body.mgmt_port === undefined ? row.mgmt_port : Number(body.mgmt_port) || 8728,
+        body.mgmt_ssl === undefined ? row.mgmt_ssl : body.mgmt_ssl ? 1 : 0,
         id
       );
-      return send(res, 200, db.get('SELECT * FROM aps WHERE id = ?', id));
+      return send(res, 200, maskAp(db.get('SELECT * FROM aps WHERE id = ?', id)));
+    }
+
+    // Reboot / connection-test an AP that itself runs MikroTik RouterOS.
+    const apActionMatch = pathname.match(/^\/api\/aps\/(\d+)\/(reboot|test)$/);
+    if (apActionMatch && method === 'POST') {
+      const id = Number(apActionMatch[1]);
+      const action = apActionMatch[2];
+      const ap = db.get('SELECT * FROM aps WHERE id = ?', id);
+      if (!ap) return send(res, 404, { error: 'AP not found' });
+      if (!ap.ip) return send(res, 400, { error: 'Set the AP management IP first' });
+      const body = await readJson(req).catch(() => ({}));
+      const cfg = {
+        host: String(body.mgmt_host || ap.ip).trim(),
+        api_port: Number(body.mgmt_port ?? ap.mgmt_port) || 8728,
+        username: body.mgmt_user ?? (ap.mgmt_user || 'admin'),
+        password: body.mgmt_password ? body.mgmt_password : ap.mgmt_password || '',
+        api_ssl: body.mgmt_ssl ?? ap.mgmt_ssl
+      };
+      try {
+        if (action === 'test') {
+          const info = await testConnection(cfg);
+          return send(res, 200, { ...info, host: cfg.host, port: cfg.api_port });
+        }
+        const result = await rebootDevice(cfg);
+        db.run('UPDATE aps SET last_reboot = ? WHERE id = ?', db.now(), id);
+        addEvent(ap.router_id, id, 'ap-reboot', '', `${ap.name} rebooted via MikroTik API (${cfg.host})`);
+        return send(res, 200, { ...result, host: cfg.host, port: cfg.api_port });
+      } catch (err) {
+        return send(res, 502, { error: err.message });
+      }
     }
 
     if (apMatch && method === 'DELETE') {

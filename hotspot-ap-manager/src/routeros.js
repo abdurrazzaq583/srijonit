@@ -436,4 +436,38 @@ async function testConnection(cfg) {
   }
 }
 
-module.exports = { RouterOSConnection, snapshot, testConnection, READ_PATHS };
+/**
+ * Reboot a MikroTik device (an AP that itself runs RouterOS) through its own
+ * API. The device usually drops the API connection while rebooting, so a
+ * closed connection or timeout right after `/system/reboot` counts as success;
+ * login/authentication and `!trap` errors are still reported.
+ */
+async function rebootDevice(cfg) {
+  const started = Date.now();
+  const conn = await RouterOSConnection.connect({
+    host: cfg.host,
+    port: cfg.api_port || cfg.port || 8728,
+    username: cfg.username || 'admin',
+    password: cfg.password || '',
+    ssl: cfg.api_ssl === 1 || cfg.api_ssl === true || Number(cfg.api_port) === 8729,
+    timeout: 8000
+  });
+  try {
+    const ident = await readOptional(conn, '/system/identity');
+    const identity = (ident[0] && ident[0].name) || '';
+    let note = '';
+    try {
+      await conn.talk(['/system/reboot']);
+    } catch (err) {
+      const msg = String((err && err.message) || err);
+      // Expected: the AP reboots and closes the socket before replying.
+      if (!/closed|timeout|reset|socket hang up/i.test(msg)) throw err;
+      note = 'connection closed by the device while rebooting';
+    }
+    return { ok: true, identity, note, latency: Date.now() - started };
+  } finally {
+    conn.close();
+  }
+}
+
+module.exports = { RouterOSConnection, snapshot, testConnection, rebootDevice, READ_PATHS };
