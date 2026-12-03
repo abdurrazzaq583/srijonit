@@ -77,6 +77,7 @@
       <div class="nav-group">Monitoring</div>
       <div class="nav-item active" data-page="dashboard"><svg><use href="#i-dash"/></svg> Dashboard</div>
       <div class="nav-item" data-page="aps"><svg><use href="#i-ap"/></svg> Access Points <span class="count" id="navAps">0</span></div>
+      <div class="nav-item" data-page="olts"><svg><use href="#i-radar"/></svg> OLTs <span class="count" id="navOlts">0</span></div>
       <div class="nav-item" data-page="clients"><svg><use href="#i-device"/></svg> DHCP Clients <span class="count" id="navClients">0</span></div>
       <div class="nav-item" data-page="arp"><svg><use href="#i-device"/></svg> IP / ARP List <span class="count" id="navArp">0</span></div>
       <div class="nav-item" data-page="active"><svg><use href="#i-users"/></svg> Active Users <span class="count" id="navActive">0</span></div>
@@ -169,7 +170,7 @@
             <table>
               <thead><tr>
                 <th>Device</th><th>Parent MikroTik</th><th>Type / Discovery</th><th>IP / MAC</th>
-                <th>Model / SSID</th><th>Status</th><th>DHCP / Last seen</th><th>Uptime</th>
+                <th>Model / SSID</th><th>OLT / PON</th><th>Status</th><th>DHCP / Last seen</th><th>Uptime</th>
                 <th class="right">Out</th><th class="right">Conns</th><th class="right">Clients</th>
                 <th>Location</th><th>Alert</th><th class="right">Monthly fee</th><th class="right">Action</th>
               </tr></thead>
@@ -178,6 +179,44 @@
           </div>
           <div class="flex items-center gap-2" style="padding:10px 14px;border-top:1px solid var(--line-soft)">
             <span class="small muted">Private IP links open the AP web page in a new tab when your PC can reach that network. “Clients” is MikroTik-detected plus manually linked online devices; external APs on a shared bridge need their controller/API for automatic per-AP client lists.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- --------------------------------------------------------------- OLTs -->
+      <section id="page-olts" class="hidden">
+        <div class="page-sticky-tools">
+          <div class="grid grid-4 mb-3" id="oltStats"></div>
+          <div class="flex items-center gap-2 mb-3" style="flex-wrap:wrap">
+            <div class="search"><svg><use href="#i-search"/></svg><input id="oltSearch" placeholder="OLT, IP, brand, parent MikroTik…" /></div>
+            <div class="spacer" style="flex:1"></div>
+            <button class="btn" onclick="App.syncAllOlts()"><svg><use href="#i-refresh"/></svg> Sync all OLTs</button>
+            <button class="btn btn-primary" onclick="App.openOltForm()"><svg><use href="#i-plus"/></svg> Add OLT</button>
+          </div>
+        </div>
+
+        <div class="grid grid-2" id="oltCards"></div>
+
+        <div class="card mt-3" style="margin-top:18px;padding:0">
+          <div class="flex items-center gap-2" style="padding:14px 16px;border-bottom:1px solid var(--line-soft);flex-wrap:wrap">
+            <h2 style="font-size:13.5px;margin:0">ONU / AP mapping</h2>
+            <span class="chip" id="onuCount">—</span>
+            <div class="spacer" style="flex:1"></div>
+            <select id="onuOltFilter" style="width:auto;min-width:170px"><option value="">All OLTs</option></select>
+            <div class="search"><svg><use href="#i-search"/></svg><input id="onuSearch" placeholder="PON, serial, MAC, AP…" /></div>
+            <button class="btn btn-sm" onclick="App.openOnuForm()"><svg><use href="#i-plus"/></svg> Add ONU</button>
+          </div>
+          <div class="table-wrap" style="border:none">
+            <table>
+              <thead><tr>
+                <th>OLT</th><th>PON port</th><th>ONU idx</th><th>Serial</th><th>MAC</th><th>Name</th>
+                <th>State</th><th>RX</th><th>Distance</th><th>VLAN</th><th>Linked AP</th><th class="right">Action</th>
+              </tr></thead>
+              <tbody id="onuTable"></tbody>
+            </table>
+          </div>
+          <div class="flex items-center gap-2" style="padding:10px 14px;border-top:1px solid var(--line-soft)">
+            <span class="small muted">Telnet/CLI supplies the ONU list; SNMP supplies sysDescr and the bridge MAC table. Assign an ONU to an AP so clients behind a shared OLT VLAN are counted under the right AP.</span>
           </div>
         </div>
       </section>
@@ -471,6 +510,10 @@
             <input id="af_interface_custom" class="mono" placeholder="type interface name manually" style="display:none;margin-top:6px" />
           </div>
           <div class="field full small muted">Select the MikroTik wireless interface that reports the AP's stations, or a dedicated router interface carrying only this AP's clients. A shared bridge/uplink cannot distinguish clients across separate Wi‑Fi APs — if every AP is behind one OLT VLAN (e.g. <span class="mono">vlan602_HS</span>), give each AP its own VLAN interface (or use the OLT MAC table) to get per-AP counts. Editing this field turns an auto-discovered AP into a manual AP so sync keeps your choice.</div>
+          <div class="field"><label>OLT</label><select id="af_olt"><option value="">— none —</option></select><div class="small dim" style="margin-top:5px">Optional. Link this AP to a PON/ONU for per-AP attribution.</div></div>
+          <div class="field"><label>PON port</label><input id="af_pon_port" class="mono" placeholder="0/1/1" /></div>
+          <div class="field"><label>ONU serial</label><input id="af_onu_serial" class="mono" placeholder="48575443A1B2C3D4" /></div>
+          <div class="field"><label>ONU index</label><input id="af_onu_index" class="mono" placeholder="1" /></div>
           <div class="field"><label>Location</label><input id="af_location" placeholder="2 No Bar, 3rd floor" /></div>
           <div class="field"><label>Model</label><input id="af_model" placeholder="deco-M4R / TL-WR840N" /></div>
           <div class="field"><label>MAC address</label><input id="af_mac" class="mono" placeholder="EC:75:0C:DE:26:3C" /></div>
@@ -491,6 +534,95 @@
         </span>
         <button type="button" class="btn" data-close="apModal">Cancel</button>
         <button type="submit" class="btn btn-primary">Save access point</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="oltModal">
+  <div class="modal" style="max-width:780px">
+    <div class="modal-head"><h3 id="oltModalTitle">Add OLT</h3><button class="x" data-close="oltModal">&times;</button></div>
+    <form id="oltForm">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label>OLT name <span class="req">*</span></label><input id="of_name" placeholder="Torongo OLT 1" /></div>
+          <div class="field"><label>Brand / model</label>
+            <select id="of_brand">
+              <option value="Huawei">Huawei</option>
+              <option value="ZTE">ZTE</option>
+              <option value="VSOL">VSOL</option>
+              <option value="BDCOM">BDCOM</option>
+              <option value="Other">Other / unknown</option>
+            </select>
+          </div>
+          <div class="field"><label>Model</label><input id="of_model" placeholder="MA5608T / C320 / V1600D" /></div>
+          <div class="field"><label>Parent MikroTik</label><select id="of_router"><option value="">— none —</option></select><div class="small dim" style="margin-top:5px">Which MikroTik this OLT uplinks to (e.g. Torongo CCR1009).</div></div>
+          <div class="field"><label>Location</label><input id="of_location" placeholder="Main Bar, rooftop" /></div>
+          <div class="field"><label>Management IP <span class="req">*</span></label><input id="of_host" class="mono" placeholder="10.21.0.2" /></div>
+          <div class="field"><label>Management protocol</label>
+            <select id="of_protocol">
+              <option value="telnet">Telnet / CLI</option>
+              <option value="snmp">SNMP v2c</option>
+              <option value="ssh">SSH (inventory only)</option>
+              <option value="http">HTTP (inventory only)</option>
+            </select>
+          </div>
+          <div class="field"><label>CLI port</label><input id="of_port" class="mono" type="number" min="1" max="65535" value="23" /></div>
+          <div class="field"><label>CLI username</label><input id="of_username" placeholder="admin" autocomplete="off" /></div>
+          <div class="field"><label>CLI password</label><input id="of_password" type="password" placeholder="leave blank to keep saved" autocomplete="new-password" /><label class="flex items-center gap-2 small" id="of_password_clear_wrap" style="display:none;margin-top:6px"><input type="checkbox" id="of_password_clear" style="width:auto" /> Clear saved password</label></div>
+          <div class="field"><label>SNMP community</label><input id="of_community" class="mono" placeholder="public" /></div>
+          <div class="field"><label>SNMP port</label><input id="of_snmp_port" class="mono" type="number" min="1" max="65535" value="161" /></div>
+          <div class="field"><label>MikroTik uplink interface</label><input id="of_uplink_interface" class="mono" placeholder="sfp-sfpplus1" /></div>
+          <div class="field"><label>VLAN</label><input id="of_vlan" class="mono" placeholder="602" /></div>
+          <div class="field full"><label>ONU list command (Telnet)</label><input id="of_onu_command" class="mono" placeholder="Huawei: display ont info summary 0/1 · ZTE: show gpon onu state · VSOL: show onu all" /><div class="small dim" style="margin-top:5px">Leave blank to use the built-in command for the selected brand. Paste a custom command if your firmware differs.</div></div>
+          <div class="field full"><label>MAC table command (Telnet)</label><input id="of_mac_command" class="mono" placeholder="Huawei: display mac-address all · ZTE: show mac · VSOL: show mac all" /><div class="small dim" style="margin-top:5px">Used to learn which MAC sits behind each PON/ONU. SNMP mode reads the standard bridge MIB instead.</div></div>
+          <div class="field"><label>Sync interval</label>
+            <select id="of_sync_interval">
+              <option value="5">5 minutes</option>
+              <option value="15">15 minutes</option>
+              <option value="30" selected>30 minutes</option>
+              <option value="60">1 hour</option>
+            </select>
+          </div>
+          <div class="field"><label>Status</label><label class="flex items-center gap-2 small" style="margin-top:8px"><input type="checkbox" id="of_enabled" style="width:auto" checked /> Enabled / auto-sync</label></div>
+          <div class="field full"><label>Notes</label><input id="of_notes" placeholder="PON 1..8, ODF, splitter ratio…" /></div>
+        </div>
+        <div id="oltTestResult" class="small mt-3"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" id="oltTestBtn"><svg><use href="#i-bolt"/></svg> Test connection</button>
+        <button type="button" class="btn" id="oltSyncBtn" style="display:none"><svg><use href="#i-refresh"/></svg> Sync now</button>
+        <div style="flex:1"></div>
+        <button type="button" class="btn" data-close="oltModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save OLT</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="onuModal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-head"><h3 id="onuModalTitle">Add ONU</h3><button class="x" data-close="onuModal">&times;</button></div>
+    <form id="onuForm">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label>OLT <span class="req">*</span></label><select id="nf_olt"></select></div>
+          <div class="field"><label>Linked AP</label><select id="nf_ap"><option value="">— unlinked —</option></select></div>
+          <div class="field"><label>PON port</label><input id="nf_pon_port" class="mono" placeholder="0/1/1" /></div>
+          <div class="field"><label>ONU index</label><input id="nf_onu_index" class="mono" placeholder="1" /></div>
+          <div class="field"><label>Serial</label><input id="nf_serial" class="mono" placeholder="48575443A1B2C3D4" /></div>
+          <div class="field"><label>MAC address</label><input id="nf_mac" class="mono" placeholder="EC:75:0C:DE:26:3C" /></div>
+          <div class="field"><label>ONU name</label><input id="nf_name" placeholder="AP-2NoBar" /></div>
+          <div class="field"><label>State</label><select id="nf_status"><option value="">— unknown —</option><option value="online">online</option><option value="offline">offline</option></select></div>
+          <div class="field"><label>RX power (dBm)</label><input id="nf_rx_power" class="mono" placeholder="-19.4" /></div>
+          <div class="field"><label>Distance (m)</label><input id="nf_distance" class="mono" placeholder="850" /></div>
+          <div class="field"><label>VLAN</label><input id="nf_vlan" class="mono" placeholder="602" /></div>
+          <div class="field"><label>ONU IP (optional)</label><input id="nf_ip" class="mono" placeholder="10.21.5.20" /></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" data-close="onuModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save ONU</button>
       </div>
     </form>
   </div>

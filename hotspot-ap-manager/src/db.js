@@ -81,6 +81,63 @@ CREATE TABLE IF NOT EXISTS aps (
   created_at TEXT DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS olts (
+  id               INTEGER PRIMARY KEY AUTOINCREMENT,
+  name             TEXT NOT NULL,
+  brand            TEXT DEFAULT '',
+  model            TEXT DEFAULT '',
+  router_id        INTEGER,
+  location         TEXT DEFAULT '',
+  host             TEXT DEFAULT '',
+  protocol         TEXT DEFAULT 'telnet',
+  port             INTEGER DEFAULT 23,
+  username         TEXT DEFAULT '',
+  password         TEXT DEFAULT '',
+  community        TEXT DEFAULT 'public',
+  snmp_port        INTEGER DEFAULT 161,
+  uplink_interface TEXT DEFAULT '',
+  vlan             TEXT DEFAULT '',
+  onu_command      TEXT DEFAULT '',
+  mac_command      TEXT DEFAULT '',
+  sync_interval    INTEGER DEFAULT 30,
+  enabled          INTEGER DEFAULT 1,
+  status           TEXT DEFAULT 'unknown',
+  last_sync        TEXT,
+  last_error       TEXT,
+  sys_descr        TEXT DEFAULT '',
+  notes            TEXT DEFAULT '',
+  created_at       TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS olt_onus (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  olt_id     INTEGER NOT NULL,
+  pon_port   TEXT DEFAULT '',
+  onu_index  TEXT DEFAULT '',
+  serial     TEXT DEFAULT '',
+  mac        TEXT DEFAULT '',
+  name       TEXT DEFAULT '',
+  model      TEXT DEFAULT '',
+  status     TEXT DEFAULT '',
+  rx_power   TEXT DEFAULT '',
+  distance   TEXT DEFAULT '',
+  vlan       TEXT DEFAULT '',
+  ap_id      INTEGER,
+  ip         TEXT DEFAULT '',
+  last_seen  TEXT,
+  raw        TEXT DEFAULT '',
+  created_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS olt_macs (
+  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  olt_id    INTEGER NOT NULL,
+  mac       TEXT DEFAULT '',
+  interface TEXT DEFAULT '',
+  vlan      TEXT DEFAULT '',
+  last_seen TEXT
+);
+
 CREATE TABLE IF NOT EXISTS devices (
   mac         TEXT PRIMARY KEY,
   hostname    TEXT DEFAULT '',
@@ -210,6 +267,10 @@ CREATE INDEX IF NOT EXISTS idx_arp_router ON arp_entries(router_id);
 CREATE INDEX IF NOT EXISTS idx_events_ts ON events(ts DESC);
 CREATE INDEX IF NOT EXISTS idx_hotspot_router ON hotspot_users(router_id);
 CREATE INDEX IF NOT EXISTS idx_aps_router ON aps(router_id);
+CREATE INDEX IF NOT EXISTS idx_olts_router ON olts(router_id);
+CREATE INDEX IF NOT EXISTS idx_onus_olt ON olt_onus(olt_id);
+CREATE INDEX IF NOT EXISTS idx_onus_serial ON olt_onus(serial);
+CREATE INDEX IF NOT EXISTS idx_macs_olt ON olt_macs(olt_id);
 `;
 
 db.exec(SCHEMA);
@@ -288,6 +349,10 @@ ensureColumn('aps', 'mgmt_password', "TEXT DEFAULT ''");
 ensureColumn('aps', 'mgmt_port', 'INTEGER DEFAULT 8728');
 ensureColumn('aps', 'mgmt_ssl', 'INTEGER DEFAULT 0');
 ensureColumn('aps', 'last_reboot', "TEXT DEFAULT ''");
+ensureColumn('aps', 'olt_id', 'INTEGER');
+ensureColumn('aps', 'pon_port', "TEXT DEFAULT ''");
+ensureColumn('aps', 'onu_serial', "TEXT DEFAULT ''");
+ensureColumn('aps', 'onu_index', "TEXT DEFAULT ''");
 ensureColumn('routers', 'interfaces_json', "TEXT DEFAULT ''");
 
 function clean(value) {

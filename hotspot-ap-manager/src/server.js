@@ -14,6 +14,7 @@ const { db, DB_PATH } = require('./db');
 const { seed, hashPassword } = require('./seed');
 const { syncRouter, syncAll, startScheduler, onSync, addEvent } = require('./sync');
 const { RouterOSConnection, snapshot, testConnection, rebootDevice } = require('./routeros');
+const { testOlt, syncOlt, startOltScheduler } = require('./olt');
 const { demoSnapshot } = require('./demo');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -192,6 +193,17 @@ function maskAp(row) {
   };
 }
 
+/** Never send an OLT management password to the browser. */
+function maskOlt(row) {
+  if (!row) return row;
+  const { password, ...rest } = row;
+  return {
+    ...rest,
+    password_set: Boolean(password),
+    password: ''
+  };
+}
+
 /**
  * One interface/VLAN can only identify one manual AP. Auto-discovered rows are
  * ignored: their old `dhcp2`-style values are not client interfaces.
@@ -361,6 +373,7 @@ async function handleRequest(req, res) {
         db: DB_PATH,
         uptime: process.uptime(),
         routers: db.get('SELECT COUNT(*) AS c FROM routers').c,
+        olts: db.get('SELECT COUNT(*) AS c FROM olts').c,
         demoRouters: db.get('SELECT COUNT(*) AS c FROM routers WHERE demo = 1').c,
         memory: process.memoryUsage().rss
       });
@@ -372,6 +385,7 @@ async function handleRequest(req, res) {
       const aps = db.all('SELECT * FROM aps');
       const deviceCounts = db.get('SELECT COUNT(*) AS total, SUM(online) AS online FROM devices');
       const activeUsers = db.get('SELECT COUNT(*) AS c FROM hotspot_users').c;
+      const olts = db.all('SELECT * FROM olts');
       const events = db.all('SELECT e.*, r.name AS router_name, a.name AS ap_name FROM events e LEFT JOIN routers r ON r.id = e.router_id LEFT JOIN aps a ON a.id = e.ap_id ORDER BY e.id DESC LIMIT 12');
       const topAps = db.all(
         `SELECT a.*, r.name AS router_name FROM aps a JOIN routers r ON r.id = a.router_id
@@ -396,7 +410,9 @@ async function handleRequest(req, res) {
           aps_offline: aps.filter((a) => a.status === 'offline').length,
           devices: deviceCounts.total || 0,
           devices_online: deviceCounts.online || 0,
-          hotspot_users: activeUsers
+          hotspot_users: activeUsers,
+          olts: olts.length,
+          olts_online: olts.filter((o) => o.status === 'online').length
         },
         routers: routerStats,
         topAps: topAps.map(maskAp),
@@ -571,19 +587,269 @@ async function handleRequest(req, res) {
       return send(res, 200, result);
     }
 
+    // ---------- OLTs (GPON/EPON) ----------
+    if (pathname === '/api/olts' && method === 'GET') {
+      const rows = db.all('SELECT * FROM olts ORDER BY name');
+      return send(res, 200, rows.map((o) => ({
+        ...maskOlt(o),
+        router_name: (db.get('SELECT name FROM routers WHERE id = ?', o.router_id) || {}).name || '',
+        onus: db.get('SELECT COUNT(*) AS c FROM olt_onus WHERE olt_id = ?', o.id).c,
+        onus_online: db.get("SELECT COUNT(*) AS c FROM olt_onus WHERE olt_id = ? AND status = 'online'", o.id).c,
+        aps_linked: db.get('SELECT COUNT(DISTINCT ap_id) AS c FROM olt_onus WHERE olt_id = ? AND ap_id IS NOT NULL', o.id).c,
+        macs: db.get('SELECT COUNT(*) AS c FROM olt_macs WHERE olt_id = ?', o.id).c
+      })));
+    }
+
+    if (pathname === '/api/olts' && method === 'POST') {
+      const body = await readJson(req);
+      if (!body.name || !body.host) return send(res, 400, { error: 'OLT name and management IP are required' });
+      const protocol = String(body.protocol || 'telnet').toLowerCase();
+      try {
+        const r = db.run(
+          `INSERT INTO olts (name, brand, model, router_id, location, host, protocol, port, username, password,
+             community, snmp_port, uplink_interface, vlan, onu_command, mac_command, sync_interval, enabled, notes)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          body.name,
+          body.brand || '',
+          body.model || '',
+          body.router_id ? Number(body.router_id) : null,
+          body.location || '',
+          String(body.host).trim(),
+          protocol,
+          Number(body.port) || (protocol === 'snmp' ? 161 : protocol === 'ssh' ? 22 : protocol === 'http' ? 80 : 23),
+          body.username || '',
+          body.password || '',
+          body.community || 'public',
+          Number(body.snmp_port) || 161,
+          body.uplink_interface || '',
+          body.vlan || '',
+          body.onu_command || '',
+          body.mac_command || '',
+          Number(body.sync_interval) || 30,
+          body.enabled === false ? 0 : 1,
+          body.notes || ''
+        );
+        return send(res, 201, maskOlt(db.get('SELECT * FROM olts WHERE id = ?', Number(r.lastInsertRowid))));
+      } catch (err) {
+        return send(res, 400, { error: err.message });
+      }
+    }
+
+    // Test an unsaved OLT configuration (no side effects).
+    if (pathname === '/api/olts/test' && method === 'POST') {
+      const body = await readJson(req).catch(() => ({}));
+      if (!body.host) return send(res, 400, { ok: false, error: 'OLT management IP is required' });
+      try {
+        return send(res, 200, await testOlt(body));
+      } catch (err) {
+        const protocol = String(body.protocol || 'telnet').toLowerCase();
+        const port = Number(body.port) || (protocol === 'snmp' ? Number(body.snmp_port) || 161 : 23);
+        return send(res, 400, {
+          ok: false,
+          error: `OLT test failed at ${body.host}:${port}: ${err.message}`
+        });
+      }
+    }
+
+    const oltMatch = pathname.match(/^\/api\/olts\/(\d+)$/);
+    if (oltMatch && method === 'PUT') {
+      const id = Number(oltMatch[1]);
+      const row = db.get('SELECT * FROM olts WHERE id = ?', id);
+      if (!row) return send(res, 404, { error: 'OLT not found' });
+      const body = await readJson(req);
+      const protocol = String(body.protocol ?? row.protocol ?? 'telnet').toLowerCase();
+      const password = body.clear_password ? '' : body.password ? body.password : row.password;
+      db.run(
+        `UPDATE olts SET name = ?, brand = ?, model = ?, router_id = ?, location = ?, host = ?, protocol = ?,
+           port = ?, username = ?, password = ?, community = ?, snmp_port = ?, uplink_interface = ?, vlan = ?,
+           onu_command = ?, mac_command = ?, sync_interval = ?, enabled = ?, notes = ?
+         WHERE id = ?`,
+        body.name ?? row.name,
+        body.brand ?? row.brand,
+        body.model ?? row.model,
+        body.router_id === undefined ? row.router_id : body.router_id ? Number(body.router_id) : null,
+        body.location ?? row.location,
+        body.host ?? row.host,
+        protocol,
+        body.port === undefined ? row.port : Number(body.port) || row.port,
+        body.username ?? row.username,
+        password,
+        body.community ?? row.community,
+        body.snmp_port === undefined ? row.snmp_port : Number(body.snmp_port) || 161,
+        body.uplink_interface ?? row.uplink_interface,
+        body.vlan ?? row.vlan,
+        body.onu_command ?? row.onu_command,
+        body.mac_command ?? row.mac_command,
+        body.sync_interval === undefined ? row.sync_interval : Number(body.sync_interval) || 30,
+        body.enabled === undefined ? row.enabled : body.enabled ? 1 : 0,
+        body.notes ?? row.notes,
+        id
+      );
+      return send(res, 200, maskOlt(db.get('SELECT * FROM olts WHERE id = ?', id)));
+    }
+
+    if (oltMatch && method === 'DELETE') {
+      const id = Number(oltMatch[1]);
+      db.run('DELETE FROM olt_onus WHERE olt_id = ?', id);
+      db.run('DELETE FROM olt_macs WHERE olt_id = ?', id);
+      db.run("UPDATE aps SET olt_id = NULL, pon_port = '', onu_serial = '', onu_index = '' WHERE olt_id = ?", id);
+      db.run('DELETE FROM olts WHERE id = ?', id);
+      return send(res, 200, { ok: true });
+    }
+
+    const oltAction = pathname.match(/^\/api\/olts\/(\d+)\/(test|sync)$/);
+    if (oltAction && method === 'POST') {
+      const id = Number(oltAction[1]);
+      const row = db.get('SELECT * FROM olts WHERE id = ?', id);
+      if (!row) return send(res, 404, { error: 'OLT not found' });
+      if (oltAction[2] === 'test') {
+        const body = await readJson(req).catch(() => ({}));
+        const cfg = {
+          ...row,
+          ...body,
+          password: body.password ? body.password : row.password,
+          host: String(body.host || row.host).trim(),
+          protocol: String(body.protocol || row.protocol || 'telnet').toLowerCase()
+        };
+        try {
+          return send(res, 200, await testOlt(cfg));
+        } catch (err) {
+          const port = Number(cfg.port) || (cfg.protocol === 'snmp' ? Number(cfg.snmp_port) || 161 : 23);
+          return send(res, 400, { ok: false, error: `OLT test failed at ${cfg.host}:${port}: ${err.message}` });
+        }
+      }
+      const result = await syncOlt(id);
+      return send(res, 200, result);
+    }
+
+    const onuListMatch = pathname.match(/^\/api\/olts\/(\d+)\/onus$/);
+    if (onuListMatch && method === 'GET') {
+      const oltId = Number(onuListMatch[1]);
+      const olt = db.get('SELECT * FROM olts WHERE id = ?', oltId);
+      if (!olt) return send(res, 404, { error: 'OLT not found' });
+      const q = (url.searchParams.get('q') || '').toLowerCase();
+      let rows = db.all(
+        `SELECT o.*, a.name AS ap_name, a.ip AS ap_ip, a.clients AS ap_clients
+         FROM olt_onus o LEFT JOIN aps a ON a.id = o.ap_id WHERE o.olt_id = ?
+         ORDER BY o.pon_port, CAST(o.onu_index AS INTEGER), o.serial`,
+        oltId
+      );
+      if (q) rows = rows.filter((r) => `${r.pon_port} ${r.onu_index} ${r.serial} ${r.mac} ${r.name} ${r.status} ${r.ap_name}`.toLowerCase().includes(q));
+      return send(res, 200, { olt: maskOlt(olt), rows });
+    }
+
+    if (onuListMatch && method === 'POST') {
+      const oltId = Number(onuListMatch[1]);
+      const olt = db.get('SELECT * FROM olts WHERE id = ?', oltId);
+      if (!olt) return send(res, 404, { error: 'OLT not found' });
+      const body = await readJson(req);
+      if (!body.pon_port && !body.serial) return send(res, 400, { error: 'PON port or ONU serial is required' });
+      const apId = body.ap_id ? Number(body.ap_id) : null;
+      const r = db.run(
+        `INSERT INTO olt_onus (olt_id, pon_port, onu_index, serial, mac, name, model, status, rx_power, distance, vlan, ap_id, ip, last_seen)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        oltId,
+        body.pon_port || '',
+        body.onu_index || '',
+        body.serial || '',
+        body.mac || '',
+        body.name || '',
+        body.model || '',
+        body.status || '',
+        body.rx_power || '',
+        body.distance || '',
+        body.vlan || '',
+        apId,
+        body.ip || '',
+        db.now()
+      );
+      const onu = db.get('SELECT * FROM olt_onus WHERE id = ?', Number(r.lastInsertRowid));
+      if (apId) {
+        db.run(
+          'UPDATE aps SET olt_id = ?, pon_port = ?, onu_serial = ?, onu_index = ? WHERE id = ?',
+          oltId, onu.pon_port || '', onu.serial || '', onu.onu_index || '', apId
+        );
+      }
+      return send(res, 201, onu);
+    }
+
+    const onuMatch = pathname.match(/^\/api\/olts\/(\d+)\/onus\/(\d+)$/);
+    if (onuMatch && method === 'PUT') {
+      const oltId = Number(onuMatch[1]);
+      const onuId = Number(onuMatch[2]);
+      const onu = db.get('SELECT * FROM olt_onus WHERE id = ? AND olt_id = ?', onuId, oltId);
+      if (!onu) return send(res, 404, { error: 'ONU not found' });
+      const body = await readJson(req);
+      const apId = body.ap_id === undefined ? onu.ap_id : body.ap_id ? Number(body.ap_id) : null;
+      const nextApId = body.ap_id === undefined ? onu.ap_id : apId;
+      db.run(
+        `UPDATE olt_onus SET pon_port = ?, onu_index = ?, serial = ?, mac = ?, name = ?, model = ?, status = ?,
+           rx_power = ?, distance = ?, vlan = ?, ap_id = ?, ip = ?
+         WHERE id = ?`,
+        body.pon_port ?? onu.pon_port,
+        body.onu_index ?? onu.onu_index,
+        body.serial ?? onu.serial,
+        body.mac ?? onu.mac,
+        body.name ?? onu.name,
+        body.model ?? onu.model,
+        body.status ?? onu.status,
+        body.rx_power ?? onu.rx_power,
+        body.distance ?? onu.distance,
+        body.vlan ?? onu.vlan,
+        nextApId,
+        body.ip ?? onu.ip,
+        onuId
+      );
+      if (body.ap_id !== undefined) {
+        if (onu.ap_id && onu.ap_id !== nextApId) {
+          db.run("UPDATE aps SET olt_id = NULL, pon_port = '', onu_serial = '', onu_index = '' WHERE id = ?", onu.ap_id);
+        }
+        if (nextApId) {
+          db.run(
+            'UPDATE aps SET olt_id = ?, pon_port = ?, onu_serial = ?, onu_index = ? WHERE id = ?',
+            oltId, body.pon_port ?? onu.pon_port, body.serial ?? onu.serial, body.onu_index ?? onu.onu_index, nextApId
+          );
+        }
+      }
+      return send(res, 200, db.get('SELECT * FROM olt_onus WHERE id = ?', onuId));
+    }
+
+    if (onuMatch && method === 'DELETE') {
+      const oltId = Number(onuMatch[1]);
+      const onuId = Number(onuMatch[2]);
+      const onu = db.get('SELECT * FROM olt_onus WHERE id = ? AND olt_id = ?', onuId, oltId);
+      if (onu && onu.ap_id) {
+        db.run("UPDATE aps SET olt_id = NULL, pon_port = '', onu_serial = '', onu_index = '' WHERE id = ?", onu.ap_id);
+      }
+      db.run('DELETE FROM olt_onus WHERE id = ? AND olt_id = ?', onuId, oltId);
+      return send(res, 200, { ok: true });
+    }
+
+    const oltMacMatch = pathname.match(/^\/api\/olts\/(\d+)\/macs$/);
+    if (oltMacMatch && method === 'GET') {
+      const oltId = Number(oltMacMatch[1]);
+      let rows = db.all('SELECT * FROM olt_macs WHERE olt_id = ? ORDER BY mac', oltId);
+      const q = (url.searchParams.get('q') || '').toLowerCase();
+      if (q) rows = rows.filter((r) => `${r.mac} ${r.interface} ${r.vlan}`.toLowerCase().includes(q));
+      return send(res, 200, { rows });
+    }
+
     // ---------- access points ----------
     if (pathname === '/api/aps' && method === 'GET') {
       const routerId = url.searchParams.get('router_id');
       const q = (url.searchParams.get('q') || '').toLowerCase();
       let rows = db.all(
         `SELECT a.*, r.name AS router_name, r.location AS router_location, r.status AS router_status,
+                o.name AS olt_name, o.brand AS olt_brand,
                 (SELECT COUNT(*) FROM devices d WHERE d.linked_ap_id = a.id) AS linked_clients,
                 (SELECT COUNT(*) FROM devices d WHERE d.linked_ap_id = a.id AND d.online = 1
                  AND (d.ap_id IS NULL OR d.ap_id != a.id)) AS linked_online_clients
-         FROM aps a JOIN routers r ON r.id = a.router_id ORDER BY a.status = 'online' DESC, a.name`
+         FROM aps a JOIN routers r ON r.id = a.router_id
+         LEFT JOIN olts o ON o.id = a.olt_id
+         ORDER BY a.status = 'online' DESC, a.name`
       );
       if (routerId) rows = rows.filter((r) => String(r.router_id) === String(routerId));
-      if (q) rows = rows.filter((r) => `${r.name} ${r.location} ${r.ip} ${r.mac} ${r.router_name}`.toLowerCase().includes(q));
+      if (q) rows = rows.filter((r) => `${r.name} ${r.location} ${r.ip} ${r.mac} ${r.router_name} ${r.olt_name} ${r.pon_port} ${r.onu_serial}`.toLowerCase().includes(q));
       return send(res, 200, rows.map(maskAp));
     }
 
@@ -600,8 +866,9 @@ async function handleRequest(req, res) {
         }
         const r = db.run(
           `INSERT INTO aps (router_id, name, interface, location, model, mac, ip, ssid, monthly_fee,
-                            mgmt_user, mgmt_password, mgmt_port, mgmt_ssl, auto, enabled, status, notes)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, 'unknown', ?)`,
+                            mgmt_user, mgmt_password, mgmt_port, mgmt_ssl, auto, enabled, status, notes,
+                            olt_id, pon_port, onu_serial, onu_index)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, 'unknown', ?, ?, ?, ?, ?)`,
           Number(body.router_id),
           body.name,
           iface,
@@ -615,7 +882,11 @@ async function handleRequest(req, res) {
           body.mgmt_password || '',
           Number(body.mgmt_port) || 8728,
           body.mgmt_ssl ? 1 : 0,
-          body.notes || ''
+          body.notes || '',
+          body.olt_id ? Number(body.olt_id) : null,
+          body.pon_port || '',
+          body.onu_serial || '',
+          body.onu_index || ''
         );
         return send(res, 201, maskAp(db.get('SELECT * FROM aps WHERE id = ?', Number(r.lastInsertRowid))));
       } catch (err) {
@@ -650,7 +921,7 @@ async function handleRequest(req, res) {
       db.run(
         `UPDATE aps SET name = ?, interface = ?, location = ?, model = ?, mac = ?, ip = ?, ssid = ?,
            notes = ?, enabled = ?, monthly_fee = ?, mgmt_user = ?, mgmt_password = ?, mgmt_port = ?, mgmt_ssl = ?,
-           auto = ?
+           auto = ?, olt_id = ?, pon_port = ?, onu_serial = ?, onu_index = ?
          WHERE id = ?`,
         body.name ?? row.name,
         nextInterface,
@@ -667,6 +938,10 @@ async function handleRequest(req, res) {
         body.mgmt_port === undefined ? row.mgmt_port : Number(body.mgmt_port) || 8728,
         body.mgmt_ssl === undefined ? row.mgmt_ssl : body.mgmt_ssl ? 1 : 0,
         nextAuto,
+        body.olt_id === undefined ? row.olt_id : body.olt_id ? Number(body.olt_id) : null,
+        body.pon_port === undefined ? row.pon_port : body.pon_port,
+        body.onu_serial === undefined ? row.onu_serial : body.onu_serial,
+        body.onu_index === undefined ? row.onu_index : body.onu_index,
         id
       );
       return send(res, 200, maskAp(db.get('SELECT * FROM aps WHERE id = ?', id)));
@@ -1026,6 +1301,7 @@ server.listen(PORT, HOST, () => {
   if (EXTRA_PORT && EXTRA_PORT !== PORT) console.log(`  → also http://localhost:${EXTRA_PORT}`);
   console.log('');
   startScheduler();
+  startOltScheduler();
 });
 
 // Optional second listener (e.g. EXTRA_PORT=8080) so a tunnel or reverse proxy
