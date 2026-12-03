@@ -698,7 +698,17 @@ async function handleRequest(req, res) {
         addEvent(ap.router_id, id, 'ap-reboot', '', `${ap.name} rebooted via MikroTik API (${cfg.host})`);
         return send(res, 200, { ...result, host: cfg.host, port: cfg.api_port });
       } catch (err) {
-        return send(res, 502, { error: err.message });
+        // 502 is an HTTP gateway error and Cloudflare replaces its body with
+        // its own "error code: 502" page, hiding the useful reason. This is an
+        // application-level failure (wrong IP / credentials / not RouterOS),
+        // so answer with 400 and keep the JSON message intact.
+        const message = (err && err.message) || String(err);
+        const actionLabel = action === 'test' ? 'AP management API test' : 'AP reboot';
+        return send(res, 400, {
+          error:
+            `${actionLabel} failed at ${cfg.host}:${cfg.api_port}: ${message}. ` +
+            'This works only on a MikroTik RouterOS device with /ip service api enabled and the correct login.'
+        });
       }
     }
 

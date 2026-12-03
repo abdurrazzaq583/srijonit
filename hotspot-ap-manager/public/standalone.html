@@ -2225,7 +2225,7 @@ const App = (() => {
     const host = (overrides && overrides.mgmt_host) || ap.ip;
     if (!host) return toast('Set the AP management IP first', 'err');
     confirmDialog(
-      `Reboot "${ap.name}" (${host})? The AP restarts and its clients disconnect for about a minute.`,
+      `Reboot "${ap.name}" (${host})? Only MikroTik/RouterOS APs support this. The AP restarts and its clients disconnect for about a minute.`,
       async () => {
         toast(`Rebooting ${ap.name}…`);
         try {
