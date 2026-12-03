@@ -908,7 +908,10 @@ function serveStatic(res, file) {
   fs.createReadStream(full).pipe(res);
 }
 
-const EXTRA_PORT = Number(process.env.EXTRA_PORT) || 0;
+// Optional second listener (default 8080) so the Cloudflare Tunnel origin can
+// stay fixed even when the app is started via start.bat instead of the task.
+// Set EXTRA_PORT=0 to disable it.
+const EXTRA_PORT = process.env.EXTRA_PORT === undefined ? 8080 : Number(process.env.EXTRA_PORT) || 0;
 
 server.listen(PORT, HOST, () => {
   console.log('');

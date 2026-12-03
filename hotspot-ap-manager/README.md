@@ -42,13 +42,31 @@ or simply double-click **`start.bat`** (it finds Node.js, starts the server and 
 
 Open <http://localhost:3000> — default login **admin / admin123** (change it in Settings).
 
+### Auto-restart / public 502
+
+Two scheduled tasks keep the public URL alive:
+
+- `HotspotAPManager` — at logon, runs `start-services.bat`.
+- `HotspotAPManagerWatch` — every 5 minutes, runs `ensure-services.ps1`.
+
+The watchdog checks both ports (3000 for the UI, 8080 for the Cloudflare Tunnel
+origin) and restarts the app with `LOCAL_NO_AUTH=1` if either is gone; it also starts
+the `cloudflared` service if it stopped. It never touches unrelated processes.
+Logs: `%TEMP%\hs-watchdog.log`, `hs-out.log`, `hs-err.log`.
+
+If `https://acc.srijonit.com` shows **502**, run this on the PC (no admin needed):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "C:\Users\HJ\Documents\MEGA\HT Docs\hotspot-ap-manager\ensure-services.ps1"
+```
+
 Optional environment variables:
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `PORT` | `3000` | HTTP port |
 | `HOST` | `0.0.0.0` | Bind address |
-| `EXTRA_PORT` | unset | optional second listener (e.g. `8080`) on the same app |
+| `EXTRA_PORT` | `8080` | second listener on the same app (the tunnel origin); `0` disables it |
 | `DATA_DIR` | `./data` | SQLite location |
 | `ADMIN_USER` | `admin` | Seeded admin username |
 | `ADMIN_PASSWORD` | `admin123` | Seeded admin password |
@@ -147,6 +165,8 @@ src/demo.js       realistic demo data source
 src/classify.js   MAC OUI + hostname → device type / vendor
 src/db.js         SQLite schema + helpers
 src/seed.js       demo routers, packages, admin account
+ensure-services.ps1  watchdog script (5-minute scheduled task)
+start-services.bat   logon starter for the scheduled task
 public/           SPA (index.html, app.js, styles.css) + generated standalone.html
 scripts/          build-standalone.js — inline CSS/JS into one .html file
 ```
