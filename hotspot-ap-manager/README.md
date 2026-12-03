@@ -220,6 +220,35 @@ its station list. OLT/ONU tracking is not required for Wi-Fi association; it onl
 with fiber/ONU inventory and subscriber-path details. AP auto-discovery uses device
 hostnames, since a vendor MAC prefix alone is not enough to tell an AP from a phone.
 
+### Why only one AP shows clients (shared OLT VLAN)
+
+If every AP is behind a single VLAN (Torongo: `vlan602_HS` on `sfp-sfpplus1`,
+coming from the OLT), the router sees one flat L2 segment. All ARP, DHCP and
+Hotspot entries land on that same interface, so MikroTik cannot know which AP a
+client joined. That is why a manually added AP with its own port (Black AP on
+`ether3`) shows clients while the OLT APs show 0.
+
+Options, best first:
+
+1. **One VLAN per AP (recommended).** In the OLT, put each AP/ONU service port
+   in its own VLAN (602, 603, 604, …). On the CCR1009 add a VLAN interface on
+   `sfp-sfpplus1`, plus an IP address, DHCP server and hotspot for each VLAN.
+   Then set that interface in **Edit Access Point**. Changing the interface
+   marks the auto-discovered AP as manual, so sync keeps it, and its clients
+   are counted automatically.
+2. **OLT MAC-table integration.** If the OLT can list the MACs learned per
+   ONU/PON port (SNMP/CLI/HTTP), the panel can map MAC → ONU → AP. Needed: OLT
+   vendor + model, management IP, SNMP community or SSH/HTTP credentials, and
+   the ONU serial/ID (or PON/ONU index) for every AP. This is new integration
+   work, not a field that exists yet.
+3. **AP vendor controller/API.** Deco/Omada/Halo controllers know their own
+   client lists, but every vendor needs a separate adapter and credentials.
+4. **Manual linking (works today).** Open a device and choose **Linked AP**;
+   the AP's client count then includes it. Fine for a few devices, not 300+.
+
+One interface/VLAN can only belong to one AP — the API rejects duplicates, and
+auto-discovered APs are stored without a client interface until you assign one.
+
 **One AP per router port (single AP on a link).** When a third-party AP (Deco, Archer,
 Tenda, Halo…) is the only AP behind a physical router port, attribution works without
 VLANs: create the AP manually with **Interface / port** set to that port (for example

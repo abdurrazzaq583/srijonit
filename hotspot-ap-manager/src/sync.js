@@ -207,7 +207,10 @@ function applySnapshot(router, snap) {
       bytes_in: host ? (host.bytesIn || 0) : 0,
       bytes_out: host ? (host.bytesOut || 0) : 0,
       connections: 0,
-      interface: lease.server || ''
+      // A DHCP lease only knows the DHCP server name (e.g. "dhcp2"), not the
+      // client-facing interface the AP sits on. Leave it empty; the operator
+      // can set a real interface/VLAN in Edit Access Point.
+      interface: ''
     };
     let existingId = apByMac.get(mac);
     if (!existingId) {
@@ -217,9 +220,9 @@ function applySnapshot(router, snap) {
     if (existingId) {
       const existing = db.get('SELECT * FROM aps WHERE id = ?', existingId);
       // Keep the interface the operator selected for a manually configured AP.
-      // The DHCP `server` field is a DHCP server name, not the AP's client-facing
-      // interface, and overwriting it made per-interface client attribution fail.
-      const apInterface = existing && !existing.auto ? existing.interface : info.interface;
+      // Auto-discovered APs have no client-facing interface (the DHCP server
+      // name is not an interface), so never store `lease.server` here.
+      const apInterface = existing && !existing.auto ? existing.interface : '';
       db.run(
         `UPDATE aps SET interface = ?, status = ?, mac = ?, ip = ?, model = ?, vendor = ?, dhcp_status = ?,
            last_seen = ?, uptime = ?, bytes_in = ?, bytes_out = ?, connections = ?, enabled = 1
@@ -228,7 +231,6 @@ function applySnapshot(router, snap) {
         ts(), info.uptime, info.bytes_in, info.bytes_out, info.connections, existingId
       );
       apByMac.set(mac, existingId);
-      apMap.set(mac, existingId);
     } else {
       const res = db.run(
         `INSERT INTO aps (router_id, name, interface, location, model, vendor, mac, ip, auto, enabled, status, dhcp_status, last_seen, uptime, bytes_in, bytes_out, connections)
@@ -251,7 +253,6 @@ function applySnapshot(router, snap) {
       );
       const newId = Number(res.lastInsertRowid);
       apByMac.set(mac, newId);
-      apMap.set(mac, newId);
     }
   }
 
@@ -259,7 +260,9 @@ function applySnapshot(router, snap) {
   const seenMacSet = new Set((snap.leases || []).map((l) => (l.mac || '').toUpperCase()).filter(Boolean));
   for (const ap of db.all('SELECT * FROM aps WHERE router_id = ? AND auto = 1', router.id)) {
     if (ap.mac && !seenMacSet.has(ap.mac.toUpperCase())) {
-      db.run("UPDATE aps SET status = 'offline', dhcp_status = 'not-seen', last_seen = ? WHERE id = ?", ts(), ap.id);
+      // Auto APs never have a real client interface; clear any stale DHCP
+      // server name left by older versions.
+      db.run("UPDATE aps SET status = 'offline', dhcp_status = 'not-seen', interface = '', last_seen = ? WHERE id = ?", ts(), ap.id);
     }
   }
 
@@ -489,7 +492,9 @@ function applySnapshot(router, snap) {
     leases: (snap.leases || []).length,
     online: onlineCount,
     hotspotUsers: (snap.activeUsers || []).length,
-    aps: apMap.size
+    // apMap only tracks interface → AP assignments; auto-discovered APs are not
+    // in it, so report the real row count for this router.
+    aps: db.get('SELECT COUNT(*) AS n FROM aps WHERE router_id = ?', router.id).n
   };
 }
 
@@ -509,7 +514,10 @@ async function syncRouter(router) {
         username: router.username,
         password: router.password,
         ssl: Boolean(router.api_ssl),
-        timeout: 12000
+        // A VPN link to a busy CCR can take >12s to return the full lease
+        // table. A short timeout used to look like "zero leases" and marked
+        // every client offline, so allow real headroom.
+        timeout: 30000
       });
       try {
         snap = await snapshot(conn);

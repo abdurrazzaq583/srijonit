@@ -45,6 +45,7 @@ test('sync persists routers, APs, devices, sessions and events', async () => {
   assert.ok(aps.length >= 1, 'auto-discovered access points from AP-like leases');
   assert.ok(aps.every((a) => a.auto === 1));
   assert.ok(aps.some((a) => a.status === 'online'));
+  assert.ok(aps.every((a) => a.interface === ''), 'auto APs must not store a DHCP server name as interface');
 
   const devices = db.all('SELECT * FROM devices WHERE router_id = ?', router.id);
   assert.ok(devices.length > 0);
@@ -77,6 +78,18 @@ test('a second sync does not duplicate devices, sessions or events', async () =>
     db.get("SELECT COUNT(*) AS c FROM events WHERE router_id = ? AND type = 'device-new'", router.id).c,
     before.events
   );
+});
+
+test('a manual AP interface survives a sync', async () => {
+  const router = db.get('SELECT * FROM routers ORDER BY id LIMIT 1');
+  const ap = db.get('SELECT * FROM aps WHERE router_id = ? ORDER BY id LIMIT 1', router.id);
+  db.run("UPDATE aps SET auto = 0, interface = 'vlan-test' WHERE id = ?", ap.id);
+
+  await syncRouter(router);
+
+  const after = db.get('SELECT * FROM aps WHERE id = ?', ap.id);
+  assert.equal(after.auto, 0);
+  assert.equal(after.interface, 'vlan-test', 'sync must keep the operator-selected interface');
 });
 
 test('an unreachable router is marked offline and its APs go offline', async () => {

@@ -289,6 +289,20 @@ async function readOptional(conn, path) {
   }
 }
 
+/**
+ * Read a table whose content the sync cannot safely guess. A timeout or trap
+ * here must abort the sync: treating it as "empty" used to mark every client
+ * offline and wipe per-AP counts on a slow VPN link.
+ */
+async function readRequired(conn, path) {
+  try {
+    return await conn.print(path);
+  } catch (err) {
+    const message = (err && err.message) || String(err);
+    throw new Error(`Could not read ${path}: ${message}`);
+  }
+}
+
 function routerBool(value) {
   return value === true || ['true', 'yes', '1'].includes(String(value || '').toLowerCase());
 }
@@ -300,8 +314,8 @@ async function snapshot(conn) {
   const [resource, identity, interfaces, leases, arp, active, hosts, hotspotServers, bridgeHosts, bridgePorts] = await Promise.all([
     readOptional(conn, READ_PATHS.resource),
     readOptional(conn, READ_PATHS.identity),
-    readOptional(conn, READ_PATHS.interfaces),
-    readOptional(conn, READ_PATHS.leases),
+    readRequired(conn, READ_PATHS.interfaces),
+    readRequired(conn, READ_PATHS.leases),
     readOptional(conn, READ_PATHS.arp),
     readOptional(conn, READ_PATHS.hotspotActive),
     readOptional(conn, READ_PATHS.hotspotHosts),

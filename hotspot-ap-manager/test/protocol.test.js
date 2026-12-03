@@ -80,14 +80,22 @@ function decodeBuffer(buffer) {
 
 // -------------------------------------------------------------- fake router
 
-function startFakeRouter({ legacy = false } = {}) {
+function startFakeRouter({ legacy = false, failLease = false } = {}) {
   const state = { commands: [], legacyStep: 0, rebooted: false };
   const password = 'secret123';
   const challenge = Buffer.from('0123456789abcdef0123456789abcdef', 'hex');
 
   const server = net.createServer((socket) => {
     let buffer = Buffer.alloc(0);
-    const reply = (words) => socket.write(encode(words));
+    const reply = (words) => {
+      if (socket.destroyed) return;
+      try {
+        socket.write(encode(words));
+      } catch {
+        /* client already closed the socket */
+      }
+    };
+    socket.on('error', () => {});
 
     socket.on('data', (chunk) => {
       buffer = Buffer.concat([buffer, chunk]);
@@ -127,6 +135,7 @@ function startFakeRouter({ legacy = false } = {}) {
           return;
         }
         if (cmd === '/ip/dhcp-server/lease/print') {
+          if (failLease) return reply(['!trap', '=message=timeout']);
           reply(['!re', '=address=162.10.10.132', '=mac-address=90:B1:44:7A:F4:A5', '=host-name=S-M-Faruk-s-M3I', '=server=dhcp1', '=status=bound', '=dynamic=true', '=last-seen=1m20s']);
           reply(['!re', '=address=162.10.10.4', '=mac-address=EC:75:0C:DE:26:3C', '=host-name=TL-WR840N', '=server=dhcp1', '=status=bound', '=dynamic=false', '=comment=Shapla 301']);
           return reply(['!done']);
@@ -247,6 +256,14 @@ test('missing optional tables do not break the snapshot', async () => {
   conn.close();
   await fake.close();
   assert.deepEqual(snap.wifi, []);
+});
+
+test('a failed lease read aborts the snapshot instead of wiping devices', async () => {
+  const fake = await startFakeRouter({ failLease: true });
+  const conn = await RouterOSConnection.connect({ host: '127.0.0.1', port: fake.port, username: 'admin', password: 'secret123' });
+  await assert.rejects(snapshot(conn), /Could not read \/ip\/dhcp-server\/lease/);
+  conn.close();
+  await fake.close();
 });
 
 test('rebootDevice reboots a MikroTik AP even when the socket drops', async () => {

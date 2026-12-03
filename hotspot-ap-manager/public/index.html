@@ -470,7 +470,7 @@
             <select id="af_interface"></select>
             <input id="af_interface_custom" class="mono" placeholder="type interface name manually" style="display:none;margin-top:6px" />
           </div>
-          <div class="field full small muted">Select the MikroTik wireless interface that reports the AP's stations, or a dedicated router interface carrying only this AP's clients. A shared bridge/uplink cannot distinguish clients across separate Wi‑Fi APs. External APs need their own controller/API for automatic client lists.</div>
+          <div class="field full small muted">Select the MikroTik wireless interface that reports the AP's stations, or a dedicated router interface carrying only this AP's clients. A shared bridge/uplink cannot distinguish clients across separate Wi‑Fi APs — if every AP is behind one OLT VLAN (e.g. <span class="mono">vlan602_HS</span>), give each AP its own VLAN interface (or use the OLT MAC table) to get per-AP counts. Editing this field turns an auto-discovered AP into a manual AP so sync keeps your choice.</div>
           <div class="field"><label>Location</label><input id="af_location" placeholder="2 No Bar, 3rd floor" /></div>
           <div class="field"><label>Model</label><input id="af_model" placeholder="deco-M4R / TL-WR840N" /></div>
           <div class="field"><label>MAC address</label><input id="af_mac" class="mono" placeholder="EC:75:0C:DE:26:3C" /></div>

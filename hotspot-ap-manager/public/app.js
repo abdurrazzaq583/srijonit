@@ -86,6 +86,7 @@ const App = (() => {
     const dhcp = String(ap.dhcp_status || '').toLowerCase();
     if (status === 'offline' || status === 'disabled') alerts.push(status === 'offline' ? 'Offline' : 'Disabled');
     if (dhcp && dhcp !== 'bound') alerts.push('DHCP issue');
+    if (!ap.interface) alerts.push('No client interface');
     if ((Number(ap.bytes_in) || 0) + (Number(ap.bytes_out) || 0) === 0) alerts.push('No traffic data');
     if (!(Number(ap.monthly_fee) > 0)) alerts.push('Billing missing');
     return alerts;
@@ -435,7 +436,9 @@ const App = (() => {
           .map((a) => {
             const linkedOnline = Number(a.linked_online_clients || 0);
             const connected = Number(a.clients || 0) + linkedOnline;
-            const countHelp = `${Number(a.clients || 0)} detected by MikroTik; ${linkedOnline} online device${linkedOnline === 1 ? '' : 's'} manually linked`;
+            const countHelp = !a.interface
+              ? 'No client-facing interface/VLAN set. APs that share one OLT VLAN (for example vlan602_HS) cannot be told apart by MikroTik — give this AP its own VLAN interface in Edit Access Point.'
+              : `${Number(a.clients || 0)} detected by MikroTik; ${linkedOnline} online device${linkedOnline === 1 ? '' : 's'} manually linked`;
             const adminUrl = apAdminUrl(a.ip);
             const ipCell = a.ip
               ? `${adminUrl ? `<a href="${esc(adminUrl)}" target="_blank" rel="noopener noreferrer" title="Open AP admin page (reachable only on the same network or VPN)">${esc(a.ip)} ↗</a>` : `<span class="mono small">${esc(a.ip)}</span>`}<div class="small dim mono">${esc(a.mac || '—')}</div>`

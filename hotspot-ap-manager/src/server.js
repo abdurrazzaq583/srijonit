@@ -192,6 +192,20 @@ function maskAp(row) {
   };
 }
 
+/**
+ * One interface/VLAN can only identify one manual AP. Auto-discovered rows are
+ * ignored: their old `dhcp2`-style values are not client interfaces.
+ */
+function apInterfaceClash(routerId, iface, excludeId = 0) {
+  if (!iface) return null;
+  return db.get(
+    'SELECT id, name FROM aps WHERE router_id = ? AND auto = 0 AND interface = ? AND id <> ?',
+    routerId,
+    iface,
+    excludeId
+  );
+}
+
 function parseDurationToMs(text) {
   const m = String(text || '').match(/(\d+)\s*(hour|day|week|month|minute)/i);
   if (!m) return 24 * 60 * 60 * 1000;
@@ -577,13 +591,20 @@ async function handleRequest(req, res) {
       const body = await readJson(req);
       if (!body.router_id || !body.name) return send(res, 400, { error: 'Router and AP name are required' });
       try {
+        const iface = String(body.interface || '').trim();
+        const clash = apInterfaceClash(Number(body.router_id), iface);
+        if (clash) {
+          return send(res, 400, {
+            error: `Interface "${iface}" is already used by ${clash.name}. One interface/VLAN can only belong to one AP; give this AP its own VLAN.`
+          });
+        }
         const r = db.run(
           `INSERT INTO aps (router_id, name, interface, location, model, mac, ip, ssid, monthly_fee,
                             mgmt_user, mgmt_password, mgmt_port, mgmt_ssl, auto, enabled, status, notes)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, 'unknown', ?)`,
           Number(body.router_id),
           body.name,
-          body.interface || '',
+          iface,
           body.location || '',
           body.model || '',
           body.mac || '',
@@ -613,12 +634,26 @@ async function handleRequest(req, res) {
         : body.mgmt_password
           ? body.mgmt_password
           : row.mgmt_password;
+      const nextInterface = body.interface === undefined ? row.interface : String(body.interface).trim();
+      if (nextInterface !== String(row.interface || '')) {
+        const clash = apInterfaceClash(row.router_id, nextInterface, id);
+        if (clash) {
+          return send(res, 400, {
+            error: `Interface "${nextInterface}" is already used by ${clash.name}. One interface/VLAN can only belong to one AP; give this AP its own VLAN.`
+          });
+        }
+      }
+      // Assigning an interface/VLAN means the operator wants a stable client
+      // mapping, so stop auto-sync from clearing it: mark the AP as manual.
+      const nextAuto =
+        body.interface !== undefined && nextInterface !== String(row.interface || '') ? 0 : row.auto;
       db.run(
         `UPDATE aps SET name = ?, interface = ?, location = ?, model = ?, mac = ?, ip = ?, ssid = ?,
-           notes = ?, enabled = ?, monthly_fee = ?, mgmt_user = ?, mgmt_password = ?, mgmt_port = ?, mgmt_ssl = ?
+           notes = ?, enabled = ?, monthly_fee = ?, mgmt_user = ?, mgmt_password = ?, mgmt_port = ?, mgmt_ssl = ?,
+           auto = ?
          WHERE id = ?`,
         body.name ?? row.name,
-        body.interface ?? row.interface,
+        nextInterface,
         body.location ?? row.location,
         body.model ?? row.model,
         body.mac ?? row.mac,
@@ -631,6 +666,7 @@ async function handleRequest(req, res) {
         nextPassword,
         body.mgmt_port === undefined ? row.mgmt_port : Number(body.mgmt_port) || 8728,
         body.mgmt_ssl === undefined ? row.mgmt_ssl : body.mgmt_ssl ? 1 : 0,
+        nextAuto,
         id
       );
       return send(res, 200, maskAp(db.get('SELECT * FROM aps WHERE id = ?', id)));

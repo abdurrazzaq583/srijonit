@@ -1052,7 +1052,7 @@ html[data-theme="light"] .toast { background: #0f172a; color: #fff; }
             <select id="af_interface"></select>
             <input id="af_interface_custom" class="mono" placeholder="type interface name manually" style="display:none;margin-top:6px" />
           </div>
-          <div class="field full small muted">Select the MikroTik wireless interface that reports the AP's stations, or a dedicated router interface carrying only this AP's clients. A shared bridge/uplink cannot distinguish clients across separate Wi‑Fi APs. External APs need their own controller/API for automatic client lists.</div>
+          <div class="field full small muted">Select the MikroTik wireless interface that reports the AP's stations, or a dedicated router interface carrying only this AP's clients. A shared bridge/uplink cannot distinguish clients across separate Wi‑Fi APs — if every AP is behind one OLT VLAN (e.g. <span class="mono">vlan602_HS</span>), give each AP its own VLAN interface (or use the OLT MAC table) to get per-AP counts. Editing this field turns an auto-discovered AP into a manual AP so sync keeps your choice.</div>
           <div class="field"><label>Location</label><input id="af_location" placeholder="2 No Bar, 3rd floor" /></div>
           <div class="field"><label>Model</label><input id="af_model" placeholder="deco-M4R / TL-WR840N" /></div>
           <div class="field"><label>MAC address</label><input id="af_mac" class="mono" placeholder="EC:75:0C:DE:26:3C" /></div>
@@ -1217,6 +1217,7 @@ const App = (() => {
     const dhcp = String(ap.dhcp_status || '').toLowerCase();
     if (status === 'offline' || status === 'disabled') alerts.push(status === 'offline' ? 'Offline' : 'Disabled');
     if (dhcp && dhcp !== 'bound') alerts.push('DHCP issue');
+    if (!ap.interface) alerts.push('No client interface');
     if ((Number(ap.bytes_in) || 0) + (Number(ap.bytes_out) || 0) === 0) alerts.push('No traffic data');
     if (!(Number(ap.monthly_fee) > 0)) alerts.push('Billing missing');
     return alerts;
@@ -1566,7 +1567,9 @@ const App = (() => {
           .map((a) => {
             const linkedOnline = Number(a.linked_online_clients || 0);
             const connected = Number(a.clients || 0) + linkedOnline;
-            const countHelp = `${Number(a.clients || 0)} detected by MikroTik; ${linkedOnline} online device${linkedOnline === 1 ? '' : 's'} manually linked`;
+            const countHelp = !a.interface
+              ? 'No client-facing interface/VLAN set. APs that share one OLT VLAN (for example vlan602_HS) cannot be told apart by MikroTik — give this AP its own VLAN interface in Edit Access Point.'
+              : `${Number(a.clients || 0)} detected by MikroTik; ${linkedOnline} online device${linkedOnline === 1 ? '' : 's'} manually linked`;
             const adminUrl = apAdminUrl(a.ip);
             const ipCell = a.ip
               ? `${adminUrl ? `<a href="${esc(adminUrl)}" target="_blank" rel="noopener noreferrer" title="Open AP admin page (reachable only on the same network or VPN)">${esc(a.ip)} ↗</a>` : `<span class="mono small">${esc(a.ip)}</span>`}<div class="small dim mono">${esc(a.mac || '—')}</div>`
