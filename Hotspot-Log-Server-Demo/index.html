@@ -18,15 +18,15 @@
       </div>
 
       <nav class="nav">
-        <div class="nav-item active"><span class="nav-dot"></span>Dashboard</div>
-        <div class="nav-item"><span class="nav-dot"></span>User Session Log</div>
-        <div class="nav-item"><span class="nav-dot"></span>Device / MAC Log</div>
-        <div class="nav-item"><span class="nav-dot"></span>Browsing / NAT Log</div>
-        <div class="nav-item"><span class="nav-dot"></span>Export Report</div>
+        <button class="nav-item active" data-view="dashboard"><span class="nav-dot"></span>Dashboard</button>
+        <button class="nav-item" data-view="sessions"><span class="nav-dot"></span>User Session Log</button>
+        <button class="nav-item" data-view="devices"><span class="nav-dot"></span>Device / MAC Log</button>
+        <button class="nav-item" data-view="browsing"><span class="nav-dot"></span>Browsing / NAT Log</button>
+        <button class="nav-item" data-view="export"><span class="nav-dot"></span>Export Report</button>
       </nav>
 
       <div class="sidebar-note">
-        <div class="note-title">দেখা যাবে</div>
+        <div class="note-title">এই লগে যা দেখা যাবে</div>
         <ul>
           <li>কোন Hotspot user</li>
           <li>কোন device/MAC</li>
@@ -41,8 +41,8 @@
       <header class="topbar">
         <div>
           <p class="eyebrow">ISP / Hotspot Monitoring</p>
-          <h1>Hotspot User &amp; Device Browsing Log</h1>
-          <p class="topbar-sub">Dummy data demo — filter করে user, device, time, site/IP দেখা যাবে।</p>
+          <h1 id="pageTitle">Dashboard</h1>
+          <p class="topbar-sub" id="pageSubtitle">Dummy data demo — filter করে user, device, time, site/IP দেখা যাবে।</p>
         </div>
         <div class="topbar-right">
           <div class="clock-pill" id="clockPill">Asia/Dhaka (+06:00)</div>
@@ -55,7 +55,7 @@
         <div class="stat-card">
           <div class="stat-label">Total Log Rows</div>
           <div class="stat-value" id="statTotal">0</div>
-          <div class="stat-meta">Filtered result</div>
+          <div class="stat-meta" id="statTotalMeta">Filtered result</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Unique Users</div>
@@ -78,7 +78,7 @@
         <div class="panel-head">
           <div>
             <h2>Filter / Search</h2>
-            <p>যেকোনো field দিয়ে filter করুন (BTRC report-এর জন্য দরকারি তথ্য দ্রুত বের করতে)।</p>
+            <p id="filterHelp">যেকোনো field দিয়ে filter করুন (BTRC report-এর জন্য দরকারি তথ্য দ্রুত বের করতে)।</p>
           </div>
           <div class="result-badge" id="resultBadge">0 rows</div>
         </div>
@@ -94,7 +94,7 @@
           </label>
           <label class="field">
             <span>Hotspot User / Mobile</span>
-            <input type="text" id="userFilter" placeholder="e.g. 01711... or rakib">
+            <input type="text" id="userFilter" placeholder="e.g. 01711... or name">
           </label>
           <label class="field">
             <span>Device MAC</span>
@@ -149,8 +149,8 @@
       <section class="panel table-panel">
         <div class="panel-head table-head">
           <div>
-            <h2>Log Details</h2>
-            <p>প্রতিটি row-তে দেখা যাচ্ছে: user, device, সময়, NAT IP, visited site/IP।</p>
+            <h2 id="tableTitle">Log Details</h2>
+            <p id="tableSubtitle">প্রতিটি row-তে দেখা যাচ্ছে: user, device, সময়, NAT IP, visited site/IP।</p>
           </div>
           <div class="table-actions">
             <label class="page-size">
@@ -167,19 +167,7 @@
         <div class="table-wrap">
           <table class="log-table">
             <thead>
-              <tr>
-                <th>Activity Time</th>
-                <th>Hotspot User</th>
-                <th>Mobile / Name</th>
-                <th>Device (MAC / Type)</th>
-                <th>Private IP</th>
-                <th>Public NAT IP:Port</th>
-                <th>Visited Site / Domain</th>
-                <th>Destination IP:Port</th>
-                <th>Router / AP</th>
-                <th>Login / Logout</th>
-                <th>Protocol</th>
-              </tr>
+              <tr id="tableHeadRow"></tr>
             </thead>
             <tbody id="logTableBody">
               <!-- rows rendered by JS -->
@@ -193,6 +181,36 @@
             <button class="btn btn-secondary btn-sm" id="prevPage">Prev</button>
             <span id="pageIndicator" class="page-indicator">Page 1 / 1</span>
             <button class="btn btn-secondary btn-sm" id="nextPage">Next</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel export-panel" id="exportPanel" style="display:none;">
+        <div class="panel-head">
+          <div>
+            <h2>Export Report (BTRC Ready)</h2>
+            <p>বর্তমান filter অনুযায়ী রিপোর্ট export করুন।</p>
+          </div>
+        </div>
+        <div class="export-grid">
+          <div class="export-card">
+            <div class="export-title">Filtered CSV Export</div>
+            <p>আপনি যেই filter দিয়েছেন সেই data CSV হিসেবে নামবে।</p>
+            <button class="btn btn-primary" id="exportBtn2">Download Filtered CSV</button>
+          </div>
+          <div class="export-card">
+            <div class="export-title">Report Summary</div>
+            <div class="summary-list" id="exportSummary"></div>
+          </div>
+          <div class="export-card">
+            <div class="export-title">BTRC Submission Checklist</div>
+            <ul class="checklist">
+              <li>সময়সীমা ঠিক আছে (From/To)</li>
+              <li>User + MAC + Private IP আছে</li>
+              <li>Public NAT IP:Port আছে</li>
+              <li>Visited destination/domain আছে</li>
+              <li>Timezone: Asia/Dhaka (+06:00)</li>
+            </ul>
           </div>
         </div>
       </section>
