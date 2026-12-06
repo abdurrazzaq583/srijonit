@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hotspot Log Server - BTRC Report Demo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">HL</div>
+        <div>
+          <div class="brand-title">Hotspot Log Server</div>
+          <div class="brand-sub">BTRC Report Demo</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <div class="nav-item active"><span class="nav-dot"></span>Dashboard</div>
+        <div class="nav-item"><span class="nav-dot"></span>User Session Log</div>
+        <div class="nav-item"><span class="nav-dot"></span>Device / MAC Log</div>
+        <div class="nav-item"><span class="nav-dot"></span>Browsing / NAT Log</div>
+        <div class="nav-item"><span class="nav-dot"></span>Export Report</div>
+      </nav>
+
+      <div class="sidebar-note">
+        <div class="note-title">দেখা যাবে</div>
+        <ul>
+          <li>কোন Hotspot user</li>
+          <li>কোন device/MAC</li>
+          <li>কোন সময় login/browse</li>
+          <li>কোন site/IP visit করেছে</li>
+          <li>কোন NAT IP/Port ব্যবহার করেছে</li>
+        </ul>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">ISP / Hotspot Monitoring</p>
+          <h1>Hotspot User &amp; Device Browsing Log</h1>
+          <p class="topbar-sub">Dummy data demo — filter করে user, device, time, site/IP দেখা যাবে।</p>
+        </div>
+        <div class="topbar-right">
+          <div class="clock-pill" id="clockPill">Asia/Dhaka (+06:00)</div>
+          <button class="btn btn-secondary" id="resetBtn">Reset Filter</button>
+          <button class="btn btn-primary" id="exportBtn">Export CSV</button>
+        </div>
+      </header>
+
+      <section class="stats">
+        <div class="stat-card">
+          <div class="stat-label">Total Log Rows</div>
+          <div class="stat-value" id="statTotal">0</div>
+          <div class="stat-meta">Filtered result</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Unique Users</div>
+          <div class="stat-value" id="statUsers">0</div>
+          <div class="stat-meta">Hotspot username/mobile</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Unique Devices</div>
+          <div class="stat-value" id="statDevices">0</div>
+          <div class="stat-meta">MAC address</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Unique Sites/IPs</div>
+          <div class="stat-value" id="statSites">0</div>
+          <div class="stat-meta">Visited destination</div>
+        </div>
+      </section>
+
+      <section class="panel filters-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Filter / Search</h2>
+            <p>যেকোনো field দিয়ে filter করুন (BTRC report-এর জন্য দরকারি তথ্য দ্রুত বের করতে)।</p>
+          </div>
+          <div class="result-badge" id="resultBadge">0 rows</div>
+        </div>
+
+        <div class="filters-grid">
+          <label class="field">
+            <span>From (Date/Time)</span>
+            <input type="datetime-local" id="fromDate">
+          </label>
+          <label class="field">
+            <span>To (Date/Time)</span>
+            <input type="datetime-local" id="toDate">
+          </label>
+          <label class="field">
+            <span>Hotspot User / Mobile</span>
+            <input type="text" id="userFilter" placeholder="e.g. 01711... or rakib">
+          </label>
+          <label class="field">
+            <span>Device MAC</span>
+            <input type="text" id="macFilter" placeholder="e.g. 2C:6F:C9">
+          </label>
+          <label class="field">
+            <span>Assigned Private IP</span>
+            <input type="text" id="privateIpFilter" placeholder="e.g. 10.10.20.55">
+          </label>
+          <label class="field">
+            <span>Public NAT IP</span>
+            <input type="text" id="natIpFilter" placeholder="e.g. 182.16.7.60">
+          </label>
+          <label class="field">
+            <span>Visited Site / Domain</span>
+            <input type="text" id="domainFilter" placeholder="e.g. google.com">
+          </label>
+          <label class="field">
+            <span>Destination IP</span>
+            <input type="text" id="destIpFilter" placeholder="e.g. 142.250...">
+          </label>
+          <label class="field">
+            <span>Router / NAS</span>
+            <select id="routerFilter">
+              <option value="">All Routers</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>AP / Location</span>
+            <select id="apFilter">
+              <option value="">All AP/Locations</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Protocol</span>
+            <select id="protocolFilter">
+              <option value="">All</option>
+              <option value="TCP">TCP</option>
+              <option value="UDP">UDP</option>
+              <option value="HTTPS">HTTPS</option>
+              <option value="HTTP">HTTP</option>
+              <option value="DNS">DNS</option>
+            </select>
+          </label>
+          <label class="field field-wide">
+            <span>Quick Search (সব কলামে)</span>
+            <input type="text" id="quickSearch" placeholder="username, MAC, IP, domain, site, router...">
+          </label>
+        </div>
+      </section>
+
+      <section class="panel table-panel">
+        <div class="panel-head table-head">
+          <div>
+            <h2>Log Details</h2>
+            <p>প্রতিটি row-তে দেখা যাচ্ছে: user, device, সময়, NAT IP, visited site/IP।</p>
+          </div>
+          <div class="table-actions">
+            <label class="page-size">
+              Show
+              <select id="pageSize">
+                <option value="10">10</option>
+                <option value="20" selected>20</option>
+                <option value="50">50</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="log-table">
+            <thead>
+              <tr>
+                <th>Activity Time</th>
+                <th>Hotspot User</th>
+                <th>Mobile / Name</th>
+                <th>Device (MAC / Type)</th>
+                <th>Private IP</th>
+                <th>Public NAT IP:Port</th>
+                <th>Visited Site / Domain</th>
+                <th>Destination IP:Port</th>
+                <th>Router / AP</th>
+                <th>Login / Logout</th>
+                <th>Protocol</th>
+              </tr>
+            </thead>
+            <tbody id="logTableBody">
+              <!-- rows rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-footer">
+          <div id="tableInfo">Showing 0 entries</div>
+          <div class="pagination">
+            <button class="btn btn-secondary btn-sm" id="prevPage">Prev</button>
+            <span id="pageIndicator" class="page-indicator">Page 1 / 1</span>
+            <button class="btn btn-secondary btn-sm" id="nextPage">Next</button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span>Demo only — dummy data for BTRC/Hotspot log reporting format.</span>
+        <span>Time zone: Asia/Dhaka (+06:00)</span>
+      </footer>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
