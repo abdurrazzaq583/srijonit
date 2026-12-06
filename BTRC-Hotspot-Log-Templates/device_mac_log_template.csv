@@ -1,0 +1,2 @@
+﻿log_timestamp,device_id,mac_address,assigned_ip,username,subscriber_name,device_type,hostname,first_seen,last_seen,nas_router_ip,interface_ap,status,remarks
+2026-05-01 10:32:15 +06:00,DEV-0001,2C:6F:C9:11:22:33,10.10.20.55,01711XXXXXX,Example User,Mobile,android-device,2026-05-01 10:32:10 +06:00,2026-05-01 11:05:40 +06:00,103.xx.xx.2,AP-Cafe-01,ACTIVE,Sample row - replace with real export

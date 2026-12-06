@@ -30,3 +30,7 @@ local.properties
 *.avi
 *.mkv
 *.mov
+
+# Allow BTRC report templates
+!BTRC-Hotspot-Log-Templates/*.csv
+
