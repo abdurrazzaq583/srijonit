@@ -154,3 +154,41 @@ Router-এ সংরক্ষিত:
 
 - `dhcp1` (ether3), `dhcp2` (ether5), `dhcp4` (ether6) এখনো `invalid=true` — কারণ ওই পোর্টগুলোতে **link/cable down**। কেবল `dhcp3` (ether4) চালু। কেবল লাগালে বাকিগুলো আপনাআপনি valid হবে (address/pool/network সব প্রস্তুত)।
 - IP range বদলানোর কারণে সব client-কে **Wi-Fi reconnect** করতে হবে নতুন IP পেতে।
+
+---
+
+## ৯. HotSpot `address-pool` → `none` (পরিবর্তন)
+
+WinBox-এ `Hotspot → Servers`-এ `Address Pool` কলামে `hs-pool-3..6` দেখাচ্ছিল। যেহেতু IP বিলি করে আলাদা DHCP server (`dhcp1–4`), HotSpot-এর নিজের pool রিডান্ড্যান্ট — তাই চারটি server-এ সেটি `none` করা হয়েছে।
+
+| Server | আগে | এখন |
+|---|---|---|
+| hotspot3 | `hs-pool-3` | **`none`** |
+| hotspot4 | `hs-pool-4` | **`none`** |
+| hotspot5 | `hs-pool-5` | **`none`** |
+| hotspot6 | `hs-pool-6` | **`none`** |
+
+### অক্ষত (কিছুই মুছেনি)
+
+- `hs-pool-3..6` — চারটি pool আগের মতোই আছে (`10.50.0.0/19` … `10.50.96.0/19`)
+- `dhcp1–4` — DHCP server-গুলো আগের মতোই ওই pool ব্যবহার করছে
+- HotSpot profile-এর `hotspot-address`, DHCP network, NAT masquerade — সব অপরিবর্তিত
+- `HS-TTL` Tether Guard rule (ttl63/127 allow সহ) — অপরিবর্তিত
+
+### Verification
+
+```
+/ip hotspot print
+hotspot3  ether3  pool=none  invalid=false
+hotspot4  ether4  pool=none  invalid=false
+hotspot5  ether5  pool=none  invalid=false
+hotspot6  ether6  pool=none  invalid=false
+
+/ip dhcp-server lease print   (ether4)
+10.50.63.237 … 10.50.63.254  → নতুন lease এখনো আসছে (DHCP ঠিক আছে)
+hotspot active → 2 session, traffic চলছে
+```
+
+> **নিয়ম:** `address-pool=none` কাজ করে **কেবল** যখন ওই interface-এ DHCP server চালু থাকে। DHCP server disable করলে বা pool ডিলিট করলে client IP পাবে না — login page-ই আসবে না।
+
+**Backup (router-এ):** `before-hs-pool-none.backup`
