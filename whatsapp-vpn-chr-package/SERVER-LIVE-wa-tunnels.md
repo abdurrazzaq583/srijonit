@@ -13,8 +13,12 @@
 | IP Pool | `wa-tun-pool` | `10.20.0.10 - 10.20.0.250` |
 | PPP Profile | `wa-tun-5m` | `rate-limit=5M/5M`, local `10.20.0.1`, DNS `1.1.1.1,8.8.8.8`, `only-one=yes` |
 | PPP Profile | `wa-tun-10m` | `rate-limit=10M/10M`, বাকি সব একই |
+| PPP Profile | `wa-tun-20m` | `rate-limit=20M/20M`, বাকি সব একই |
+| PPP Profile | `wa-tun-30m` | `rate-limit=30M/30M`, বাকি সব একই |
 | PPP Secret | `wa-5m` | `service=sstp`, `profile=wa-tun-5m` |
 | PPP Secret | `wa-10m` | `service=sstp`, `profile=wa-tun-10m` |
+| PPP Secret | `wa-20m` | `service=sstp`, `profile=wa-tun-20m` |
+| PPP Secret | `wa-30m` | `service=sstp`, `profile=wa-tun-30m` |
 | Address list | `WA_DST` | 34টি Meta/WhatsApp (AS32934) IPv4 prefix |
 | Firewall (forward) | `WA-TUN 1 established` … `WA-TUN 6 drop everything else` | আইডি `*18`–`*1D`, বিদ্যমান accept-all রুল `*E` এর **উপরে** |
 | NAT (srcnat) | `WA-TUN NAT` | masquerade `src=10.20.0.0/24` → `out-interface=ether2` |
@@ -44,6 +48,8 @@
 |---|---|---|---|---|---|
 | 5 Mbps | `wa-5m` | `vpn.torongo.app` | 443 | `wa-tun-5m` | 5M/5M |
 | 10 Mbps | `wa-10m` | `vpn.torongo.app` | 443 | `wa-tun-10m` | 10M/10M |
+| 20 Mbps | `wa-20m` | `vpn.torongo.app` | 443 | `wa-tun-20m` | 20M/20M |
+| 30 Mbps | `wa-30m` | `vpn.torongo.app` | 443 | `wa-tun-30m` | 30M/30M |
 
 > পাসওয়ার্ড ইচ্ছাকৃতভাবে এই ফাইলে নেই (MEGA/GitHub-এ সিক্রেট রাখা নিষেধ)।
 > পাসওয়ার্ড আছে এখানে: `C:\Users\HJ\AppData\Local\opencode-runtime\torongo-wa-tunnels\credentials.txt`
@@ -64,6 +70,15 @@
 # ১০ Mbps টানেল
 /interface/sstp-client/add name=wa10m connect-to=vpn.torongo.app:443 \
     user=wa-10m password=YOUR_PASSWORD \
+    verify-server-certificate=no profile=default-encryption disabled=no
+
+# ২০ / ৩০ Mbps টানেল — একইভাবে wa-20m / wa-30m ইউজার দিয়ে
+/interface/sstp-client/add name=wa20m connect-to=vpn.torongo.app:443 \
+    user=wa-20m password=YOUR_PASSWORD \
+    verify-server-certificate=no profile=default-encryption disabled=no
+
+/interface/sstp-client/add name=wa30m connect-to=vpn.torongo.app:443 \
+    user=wa-30m password=YOUR_PASSWORD \
     verify-server-certificate=no profile=default-encryption disabled=no
 ```
 
@@ -94,7 +109,7 @@
 1. **WhatsApp, Facebook, Instagram একই IP (Meta AS32934) শেয়ার করে।** তাই IP-ভিত্তিক রুলে FB/IG-ও চলবে। শুধু WhatsApp আলাদা করা IP দিয়ে সম্ভব নয় — এর জন্য L7/ডোমেইন ফিল্টার দরকার, যা স্কেলে নির্ভরযোগ্য নয়।
 2. **WhatsApp Web** পুরোটা নাও লোড হতে পারে, কারণ `web.whatsapp.com`-এর কিছু asset অন্য CDN থেকে আসে। মোবাইল অ্যাপ ঠিকঠাক চলবে।
 3. Meta নতুন IP যোগ করলে `WA_DST` আপডেট করতে হবে। ডুপ্লিকেট-সেফ আপডেটার: `00-meta-whatsapp-ips.rsc`।
-4. সার্ভারের license **P1** — মোট throughput ১ Gbps পর্যন্ত, তাই ৫+১০ Mbps প্যাকেজে সমস্যা নেই।
+4. সার্ভারের license **P1** — মোট throughput ১ Gbps পর্যন্ত, তাই ৫/১০/২০/৩০ Mbps প্যাকেজগুলো একসাথে চললেও সমস্যা নেই।
 
 ---
 
@@ -106,8 +121,12 @@
 /ip/firewall/address-list/remove [find where list="WA_DST"]
 /ppp/secret/remove  [find where name="wa-5m"]
 /ppp/secret/remove  [find where name="wa-10m"]
+/ppp/secret/remove  [find where name="wa-20m"]
+/ppp/secret/remove  [find where name="wa-30m"]
 /ppp/profile/remove [find where name="wa-tun-5m"]
 /ppp/profile/remove [find where name="wa-tun-10m"]
+/ppp/profile/remove [find where name="wa-tun-20m"]
+/ppp/profile/remove [find where name="wa-tun-30m"]
 /ip/pool/remove     [find where name="wa-tun-pool"]
 ```
 
