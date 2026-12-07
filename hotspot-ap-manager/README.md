@@ -48,7 +48,8 @@ Open <http://localhost:3000> — default login **admin / admin123** (change it i
 Two scheduled tasks keep the public URL alive:
 
 - `HotspotAPManager` — at logon, runs `start-services.bat`.
-- `HotspotAPManagerWatch` — every 5 minutes, runs `ensure-services.ps1`.
+- `HotspotAPManagerWatch` — every 5 minutes, runs `ensure-services.ps1` hidden via
+  `wscript.exe run-hidden.vbs` (no console window flashes).
 
 The watchdog checks both ports (3000 for the UI, 8080 for the Cloudflare Tunnel
 origin) and restarts the app with `LOCAL_NO_AUTH=1` if either is gone; it also starts
@@ -223,6 +224,7 @@ src/classify.js   MAC OUI + hostname → device type / vendor
 src/db.js         SQLite schema + helpers
 src/seed.js       demo routers, packages, admin account
 ensure-services.ps1  watchdog script (5-minute scheduled task)
+run-hidden.vbs       hidden launcher for the watchdog (no window flash)
 start-services.bat   logon starter for the scheduled task
 public/           SPA (index.html, app.js, styles.css) + generated standalone.html
 scripts/          build-standalone.js, reset-synced-data.js
