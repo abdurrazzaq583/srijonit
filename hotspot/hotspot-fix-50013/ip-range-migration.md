@@ -81,14 +81,14 @@ hotspot6  ether6  hs-pool-6  hsprof6  invalid=false
 
 ---
 
-## ৬. যা এখনো বাকি — TTL issue (গুরুত্বপূর্ণ)
+## ৬. TTL issue — কারণ ও সমাধান (সম্পন্ন)
 
-Measurement counter (apply-এর আগে ও পরে):
+Measurement counter (IP migration-এর আগে):
 
 | Counter | Packets |
 |---|---|
-| `TMP-ALL` | 177,603 |
-| `TMP-EQ63` | **177,518** |
+| `TMP-ALL` | 218,929 |
+| `TMP-EQ63` | **218,844** |
 | `TMP-EQ64` | **0** |
 | `TMP-EQ127` | 53 |
 | `TMP-EQ128` | 0 |
@@ -99,17 +99,42 @@ Measurement counter (apply-এর আগে ও পরে):
 - `dhcp3`-এ ArcherAX12 নিজেই DHCP client হিসেবে `10.50.63.254` নিয়েছে।
 - hotspot host-এ `192.168.0.239` (AP-র নিজের LAN subnet) দেখা গেছে।
 
-এ কারণে:
+এ কারণে `ttl64` / `ttl128` allow rule কখনো match করত না → `tethering block` সব drop করত।
 
-- `ttl64` / `ttl128` allow rule কখনো match করে না → `tethering block` সব drop করে।
-- এখন **`TMP-ALLOW restore internet`** নামে একটি temporary accept rule চালু আছে, তাই internet চলছে — কিন্তু **tethering block সাময়িকভাবে নিষ্ক্রিয়**।
+### প্রয়োগ করা সমাধান (Option B)
 
-### স্থায়ী সমাধানের দুটি পথ
+`HS-TTL` chain-এ দুটি নতুন allow rule যোগ করা হয়েছে, temporary measurement/allow rule (৭টি `TMP-*`) সরানো হয়েছে:
 
-| পথ | কী করতে হবে | ফল |
+```
+forward chain order:
+  ttl64 allow → ttl128 allow → ttl1 allow → ttl255 allow
+  → ttl63 allow  (নতুন, *56)
+  → ttl127 allow (নতুন, *57)
+  → tethering block (drop)
+```
+
+**Live verification (৬০ সেকেন্ড):**
+
+| Counter | আগে | ৬০s পরে |
 |---|---|---|
-| **A. সেরা** | ArcherAX12-কে **AP/Bridge mode**-এ দিতে হবে (নিজের DHCP+NAT বন্ধ) | client TTL = 64 → কঠোর Tether Guard, এক ডিভাইস শেয়ার করা যাবে না |
-| **B. এখনই** | Tether Guard-এ `63` ও `127` allow, `62`/`126` ও বাকি drop | internet ফিরবে, AP-র পেছনের ডিভাইস শেয়ার করলে TTL 62 → block হবে |
+| `ttl63 allow` | — | **4,429** ↑ |
+| `tethering block` (drop) | 3,177 | **3,177** (স্থির — নতুন drop নেই) |
+| hotspot active | 1 | 2 |
+| total bytes-in | 18.5 MB | 23.8 MB ↑ |
+
+Router ping `8.8.8.8` → 3/3 reply। Internet স্বাভাবিক, Tether Guard সক্রিয়।
+
+### পরিণতি
+
+| পরিস্থিতি | TTL | ফল |
+|---|---|---|
+| AP-র পেছনের normal client | 63 | ✅ allow |
+| সরাসরি লাগানো client | 64 | ✅ allow |
+| Windows-এর পেছনের client | 127 | ✅ allow |
+| সরাসরি Windows | 128 | ✅ allow |
+| **client-এর পেছনে আরও একটি ডিভাইস (tethering)** | 62 / 126 | ❌ **drop** |
+
+> ভবিষ্যতে ArcherAX12-কে **AP/Bridge mode**-এ আনা হলে client TTL = 64 হবে; তখন `ttl63`/`ttl127` allow rule সরিয়ে আরও কঠোর (64-only) Tether Guard দেওয়া যাবে।
 
 ---
 
