@@ -92,15 +92,45 @@
 **Android:** ওয়াইফাই সেটিংস → VPN → SSTP/IKEv2 ক্লায়েন্ট অ্যাপ (certificate trust বন্ধ রাখুন)।
 
 ### ৩.১ Al Bashir (100M) — এক পেস্ট স্ক্রিপ্ট
+
+> **অবস্থা: ইতিমধ্যে বসানো ও যাচাই করা হয়েছে (2026-12-07)।**
+> Al Bashir-এর রাউটার: `STC1-f977d25d…`, RouterOS **7.20.7** (ARM64)।
+> নতুন ইন্টারফেস `wa-albashir` → `running=true`, `status=connected`,
+> ক্লায়েন্ট IP `10.20.0.250` → সার্ভার `10.20.0.1`, ৩৪টা রুট active,
+> সার্ভারে `/ppp/active/print`-এ `albashirvpn` দেখা যাচ্ছে।
+> তার আগের `Torongo-VPN` (TorongoVPN-10156) টানেল **স্পর্শ করা হয়নি**।
+
 `40-client-albashir-100m.rsc` ফাইলটা পুরোটা Al Bashir-এর MikroTik-এ
-`Winbox → New Terminal`-এ পেস্ট করলেই কাজ শেষ। স্ক্রিপ্টটা নিজে:
+`Winbox → New Terminal`-এ পেস্ট করলেই কাজ শেষ (আবার পেস্ট করলেও ডুপ্লিকেট হবে না)। স্ক্রিপ্টটা নিজে:
 - SSTP client `wa-albashir` বানায় (`albashirvpn` ইউজার, 100M profile)
 - WhatsApp/Meta IP (`wa_dst_ab` লিস্ট) → টানেল রুট বসায়
 - টানেলের জন্য NAT masquerade + MSS clamp দেয়
+- firewall-এ `Drop other forward` রুলের **আগে** allow-রুল বসায়
 - শুধু WhatsApp ট্রাফিক টানেল দিয়ে যাবে, বাকি সব লোকাল ISP দিয়ে চলবে
+
+**RouterOS 7.20-এ দুটি জিনিস আলাদা (এই ফাইলে ঠিক করা আছে):**
+1. `connect-to=vpn.torongo.app` আর `port=443` **আলাদা ফিল্ড** — `connect-to="host:443"` দিলে `bad address or dns name` এরর হয়।
+2. API দিয়ে `remove ?comment=...` চলে না; টার্মিনালে `remove [find where comment="..."]` ঠিকই চলে।
 
 রেডি ফাইল (রিয়েল পাসওয়ার্ড সহ, MEGA-র বাইরে):
 `C:\Users\HJ\AppData\Local\opencode-runtime\torongo-wa-tunnels\albashir-client-100m-READY.rsc`
+
+**যাচাইয়ের প্রমাণ (2026-12-07):**
+```
+/interface sstp-client monitor wa-albashir once
+  status=connected  uptime=1m9s  local-address=10.20.0.250  remote-address=10.20.0.1
+
+/ip route print where comment="wa-albashir"     → 34টা route, সব active=true
+/ip firewall filter print where comment="wa-albashir allow"
+  → packets বাড়ছে (allow-রুল "Drop other forward" এর আগে)
+/ip firewall nat print where comment="wa-albashir"  → packets/bytes বাড়ছে
+/ping 10.20.0.1 count=3                          → 0% loss (টানেলের ভেতর দিয়ে পিং OK)
+
+(সার্ভারে) /ppp/active/print
+  albashirvpn  address=10.20.0.250  caller-id=155.138.127.112  uptime বাড়ছে
+```
+> Meta-র IP-তে ICMP সাধারণত reply করে না, তাই `ping 157.240.x.x` timeout দেখাবে — এটা স্বাভাবিক, টানেলের সমস্যা নয়।
+> ওই রাউটারে `tool fetch` device-mode দিয়ে বন্ধ, তাই fetch দিয়ে টেস্ট করা যায়নি।
 
 ---
 
