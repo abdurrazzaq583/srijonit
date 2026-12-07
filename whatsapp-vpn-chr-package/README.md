@@ -18,6 +18,11 @@ Keno VPN: GCC/Bahrain er onek ISP **WhatsApp VoIP call block/throttle** kore. SS
 (TCP 443, TLS er vitore) diye gele ISP bujhte pare na, tai call chole. Ar CHR theke
 apni package onujayi speed control korte paren.
 
+> **Live server already done (2026-12-07):** `vpn.torongo.app` / `38.60.235.19` CHR e
+> duita ready WhatsApp tunnel (`wa-5m`, `wa-10m`) add kora hoyeche — existing config
+> e kono change chara. Ki ki bosano holo, client steps, test ar rollback:
+> **`SERVER-LIVE-wa-tunnels.md`** dekun.
+
 ---
 
 ## 1. Kon VPN type use korben?
