@@ -1,0 +1,3053 @@
+{
+ "at": "2026-12-07T12:25:26.068Z",
+ "target": "vpn.torongo.app:50001",
+ "identity": [
+  {
+   "name": "Blac_Radius1_Branch-2a0201d0-4241-4bc6-ad79-997c49351e6b"
+  }
+ ],
+ "resource": [
+  {
+   "version": "7.24 (stable)",
+   "board-name": "RB450G",
+   "uptime": "2h7m30s",
+   "cpu-load": "1",
+   "free-memory": "216010752",
+   "total-memory": "268435456"
+  }
+ ],
+ "clock": [
+  {
+   "time": "13:46:29",
+   "date": "2026-11-18",
+   "time-zone-autodetect": "true",
+   "time-zone-name": "Asia/Dhaka",
+   "gmt-offset": "+06:00",
+   "dst-active": "false"
+  }
+ ],
+ "deviceMode": [
+  {
+   "mode": "advanced",
+   "allowed-versions": "7.13+,6.49.8+",
+   "flagged": "false",
+   "flagging-enabled": "true",
+   "scheduler": "true",
+   "socks": "true",
+   "fetch": "true",
+   "pptp": "true",
+   "l2tp": "true",
+   "bandwidth-test": "true",
+   "traffic-gen": "false",
+   "sniffer": "true",
+   "ipsec": "true",
+   "romon": "true",
+   "proxy": "true",
+   "hotspot": "true",
+   "smb": "true",
+   "email": "true",
+   "zerotier": "true",
+   "container": "false",
+   "install-any-version": "false",
+   "partitions": "false",
+   "routerboard": "false",
+   "attempt-count": "0"
+  }
+ ],
+ "interfaces": [
+  {
+   ".id": "*2",
+   "name": "ether1",
+   "default-name": "ether1",
+   "type": "ether",
+   "mtu": "1500",
+   "actual-mtu": "1500",
+   "l2mtu": "1520",
+   "max-l2mtu": "1520",
+   "vrf": "main",
+   "mac-address": "E4:8D:8C:11:8F:15",
+   "last-link-up-time": "2026-11-18 11:39:30",
+   "link-downs": "0",
+   "rx-byte": "28465852",
+   "tx-byte": "10097938",
+   "rx-packet": "65909",
+   "tx-packet": "41328",
+   "rx-drop": "0",
+   "tx-drop": "0",
+   "tx-queue-drop": "0",
+   "rx-error": "0",
+   "tx-error": "0",
+   "fp-rx-byte": "0",
+   "fp-tx-byte": "0",
+   "fp-rx-packet": "0",
+   "fp-tx-packet": "0",
+   "fp-rps-drop": "0",
+   "running": "true",
+   "disabled": "false"
+  },
+  {
+   ".id": "*3",
+   "name": "ether2",
+   "default-name": "ether2",
+   "type": "ether",
+   "mtu": "1500",
+   "actual-mtu": "1500",
+   "l2mtu": "1520",
+   "max-l2mtu": "1520",
+   "vrf": "main",
+   "mac-address": "E4:8D:8C:11:8F:16",
+   "link-downs": "0",
+   "rx-byte": "0",
+   "tx-byte": "0",
+   "rx-packet": "0",
+   "tx-packet": "0",
+   "rx-drop": "0",
+   "tx-drop": "0",
+   "tx-queue-drop": "0",
+   "rx-error": "0",
+   "tx-error": "0",
+   "fp-rx-byte": "0",
+   "fp-tx-byte": "0",
+   "fp-rx-packet": "0",
+   "fp-tx-packet": "0",
+   "fp-rps-drop": "0",
+   "running": "false",
+   "disabled": "false"
+  },
+  {
+   ".id": "*4",
+   "name": "ether3",
+   "default-name": "ether3",
+   "type": "ether",
+   "mtu": "1500",
+   "actual-mtu": "1500",
+   "l2mtu": "1520",
+   "max-l2mtu": "1520",
+   "vrf": "main",
+   "mac-address": "E4:8D:8C:11:8F:17",
+   "last-link-down-time": "2026-11-18 13:38:00",
+   "last-link-up-time": "2026-11-18 13:38:02",
+   "link-downs": "22",
+   "rx-byte": "6167996",
+   "tx-byte": "24460438",
+   "rx-packet": "24504",
+   "tx-packet": "37535",
+   "rx-drop": "0",
+   "tx-drop": "0",
+   "tx-queue-drop": "0",
+   "rx-error": "0",
+   "tx-error": "0",
+   "fp-rx-byte": "0",
+   "fp-tx-byte": "0",
+   "fp-rx-packet": "0",
+   "fp-tx-packet": "0",
+   "fp-rps-drop": "0",
+   "running": "true",
+   "slave": "true",
+   "disabled": "false"
+  },
+  {
+   ".id": "*6",
+   "name": "ether5",
+   "default-name": "ether5",
+   "type": "ether",
+   "mtu": "1500",
+   "actual-mtu": "1500",
+   "l2mtu": "1520",
+   "max-l2mtu": "1520",
+   "vrf": "main",
+   "mac-address": "E4:8D:8C:11:8F:19",
+   "link-downs": "0",
+   "rx-byte": "0",
+   "tx-byte": "0",
+   "rx-packet": "0",
+   "tx-packet": "0",
+   "rx-drop": "0",
+   "tx-drop": "0",
+   "tx-queue-drop": "0",
+   "rx-error": "0",
+   "tx-error": "0",
+   "fp-rx-byte": "0",
+   "fp-tx-byte": "0",
+   "fp-rx-packet": "0",
+   "fp-tx-packet": "0",
+   "fp-rps-drop": "0",
+   "running": "false",
+   "disabled": "false"
+  },
+  {
+   ".id": "*F00000",
+   "name": "<pppoe-123>",
+   "type": "pppoe-in",
+   "mtu": "1492",
+   "actual-mtu": "1492",
+   "vrf": "main",
+   "last-link-up-time": "2026-11-18 11:40:47",
+   "link-downs": "0",
+   "rx-byte": "877095",
+   "tx-byte": "1683374",
+   "rx-packet": "5909",
+   "tx-packet": "6101",
+   "rx-drop": "0",
+   "tx-drop": "0",
+   "tx-queue-drop": "0",
+   "rx-error": "0",
+   "tx-error": "0",
+   "fp-rx-byte": "0",
+   "fp-tx-byte": "0",
+   "fp-rx-packet": "0",
+   "fp-tx-packet": "0",
+   "fp-rps-drop": "0",
+   "dynamic": "true",
+   "running": "true",
+   "disabled": "false"
+  },
+  {
+   ".id": "*12",
+   "name": "VLAN - Hotspot Radius",
+   "type": "vlan",
+   "mtu": "1500",
+   "actual-mtu": "1500",
+   "l2mtu": "1516",
+   "vrf": "main",
+   "mac-address": "E4:8D:8C:11:8F:17",
+   "last-link-down-time": "2026-11-18 13:38:00",
+   "last-link-up-time": "2026-11-18 13:38:02",
+   "link-downs": "22",
+   "rx-byte": "0",
+   "tx-byte": "174105",
+   "rx-packet": "0",
+   "tx-packet": "801",
+   "rx-drop": "0",
+   "tx-drop": "0",
+   "tx-queue-drop": "0",
+   "rx-error": "0",
+   "tx-error": "0",
+   "fp-rx-byte": "0",
+   "fp-tx-byte": "0",
+   "fp-rx-packet": "0",
+   "fp-tx-packet": "0",
+   "fp-rps-drop": "0",
+   "running": "true",
+   "disabled": "false"
+  },
+  {
+   ".id": "*11",
+   "name": "VLAN-Hotspot API",
+   "type": "vlan",
+   "mtu": "1500",
+   "actual-mtu": "1500",
+   "l2mtu": "1516",
+   "vrf": "main",
+   "mac-address": "E4:8D:8C:11:8F:17",
+   "last-link-down-time": "2026-11-18 13:38:00",
+   "last-link-up-time": "2026-11-18 13:38:02",
+   "link-downs": "22",
+   "rx-byte": "0",
+   "tx-byte": "168718",
+   "rx-packet": "0",
+   "tx-packet": "801",
+   "rx-drop": "0",
+   "tx-drop": "0",
+   "tx-queue-drop": "0",
+   "rx-error": "0",
+   "tx-error": "0",
+   "fp-rx-byte": "0",
+   "fp-tx-byte": "0",
+   "fp-rx-packet": "0",
+   "fp-tx-packet": "0",
+   "fp-rps-drop": "0",
+   "running": "true",
+   "disabled": "false"
+  },
+  {
+   ".id": "*13",
+   "name": "bridge-hotspot",
+   "type": "bridge",
+   "mtu": "auto",
+   "actual-mtu": "1500",
+   "l2mtu": "1520",
+   "vrf": "main",
+   "mac-address": "E4:8D:8C:11:8F:17",
+   "last-link-up-time": "2026-11-18 11:39:25",
+   "link-downs": "0",
+   "rx-byte": "5726785",
+   "tx-byte": "23747164",
+   "rx-packet": "24502",
+   "tx-packet": "35190",
+   "rx-drop": "0",
+   "tx-drop": "0",
+   "tx-queue-drop": "0",
+   "rx-error": "0",
+   "tx-error": "0",
+   "fp-rx-byte": "0",
+   "fp-tx-byte": "0",
+   "fp-rx-packet": "0",
+   "fp-tx-packet": "0",
+   "fp-rps-drop": "0",
+   "dynamic": "false",
+   "running": "true",
+   "disabled": "false",
+   "comment": "AP + ether3 hotspot L2"
+  },
+  {
+   ".id": "*1",
+   "name": "lo",
+   "type": "loopback",
+   "mtu": "65536",
+   "actual-mtu": "65536",
+   "vrf": "main",
+   "mac-address": "00:00:00:00:00:00",
+   "last-link-up-time": "2026-11-18 11:39:24",
+   "link-downs": "0",
+   "rx-byte": "84",
+   "tx-byte": "84",
+   "rx-packet": "1",
+   "tx-packet": "1",
+   "rx-drop": "0",
+   "tx-drop": "0",
+   "tx-queue-drop": "0",
+   "rx-error": "0",
+   "tx-error": "0",
+   "fp-rx-byte": "0",
+   "fp-tx-byte": "0",
+   "fp-rx-packet": "0",
+   "fp-tx-packet": "0",
+   "fp-rps-drop": "0",
+   "running": "true",
+   "disabled": "false"
+  }
+ ],
+ "bridgeList": [
+  {
+   ".id": "*13",
+   "name": "bridge-hotspot",
+   "mtu": "auto",
+   "actual-mtu": "1500",
+   "l2mtu": "1520",
+   "arp": "enabled",
+   "arp-timeout": "auto",
+   "mac-address": "E4:8D:8C:11:8F:17",
+   "protocol-mode": "none",
+   "fast-forward": "true",
+   "igmp-snooping": "false",
+   "auto-mac": "true",
+   "ageing-time": "5m",
+   "vlan-filtering": "false",
+   "dhcp-snooping": "false",
+   "dhcpv6-snooping": "false",
+   "ra-guard": "false",
+   "port-cost-mode": "long",
+   "forward-reserved-addresses": "false",
+   "max-learned-entries": "auto",
+   "mlag-peer-port": "none",
+   "mlag-priority": "128",
+   "mlag-heartbeat": "5s",
+   "managed": "false",
+   "dynamic": "false",
+   "running": "true",
+   "disabled": "false",
+   "comment": "AP + ether3 hotspot L2"
+  }
+ ],
+ "bridgePorts": [],
+ "ifaceLists": [
+  {
+   ".id": "*2000000",
+   "name": "all",
+   "dynamic": "false",
+   "include": "",
+   "exclude": "",
+   "builtin": "true",
+   "comment": "contains all interfaces"
+  },
+  {
+   ".id": "*2000001",
+   "name": "none",
+   "dynamic": "false",
+   "include": "",
+   "exclude": "",
+   "builtin": "true",
+   "comment": "contains no interfaces"
+  },
+  {
+   ".id": "*2000002",
+   "name": "dynamic",
+   "dynamic": "false",
+   "include": "",
+   "exclude": "",
+   "builtin": "true",
+   "comment": "contains dynamic interfaces"
+  },
+  {
+   ".id": "*2000003",
+   "name": "static",
+   "dynamic": "false",
+   "include": "",
+   "exclude": "",
+   "builtin": "true",
+   "comment": "contains static interfaces"
+  }
+ ],
+ "ifaceMembers": [],
+ "addresses": [
+  {
+   ".id": "*39",
+   "address": "10.10.50.1/24",
+   "network": "10.10.50.0",
+   "interface": "VLAN-Hotspot API",
+   "actual-interface": "VLAN-Hotspot API",
+   "vrf": "main",
+   "invalid": "false",
+   "dynamic": "false",
+   "slave": "false",
+   "disabled": "false"
+  },
+  {
+   ".id": "*3A",
+   "address": "10.10.51.1/24",
+   "network": "10.10.51.0",
+   "interface": "VLAN - Hotspot Radius",
+   "actual-interface": "VLAN - Hotspot Radius",
+   "vrf": "main",
+   "invalid": "false",
+   "dynamic": "false",
+   "slave": "false",
+   "disabled": "false"
+  },
+  {
+   ".id": "*40",
+   "address": "10.20.20.1/24",
+   "network": "10.20.20.0",
+   "interface": "bridge-hotspot",
+   "actual-interface": "bridge-hotspot",
+   "vrf": "main",
+   "invalid": "false",
+   "dynamic": "false",
+   "slave": "false",
+   "disabled": "false",
+   "comment": "hotspot gw"
+  },
+  {
+   ".id": "*43",
+   "address": "10.50.50.1/24",
+   "network": "10.50.50.0",
+   "interface": "ether2",
+   "actual-interface": "ether2",
+   "vrf": "main",
+   "invalid": "false",
+   "dynamic": "false",
+   "slave": "false",
+   "disabled": "false"
+  },
+  {
+   ".id": "*44",
+   "address": "192.168.0.114/24",
+   "network": "192.168.0.0",
+   "interface": "ether1",
+   "actual-interface": "ether1",
+   "vrf": "main",
+   "invalid": "false",
+   "dynamic": "true",
+   "slave": "false",
+   "disabled": "false"
+  },
+  {
+   ".id": "*45",
+   "address": "10.10.0.2/32",
+   "network": "10.10.0.1",
+   "interface": "Torongo-VPN",
+   "actual-interface": "Torongo-VPN",
+   "vrf": "main",
+   "invalid": "false",
+   "dynamic": "true",
+   "slave": "false",
+   "disabled": "false"
+  },
+  {
+   ".id": "*46",
+   "address": "10.50.50.1/32",
+   "network": "10.50.50.254",
+   "interface": "<pppoe-123>",
+   "actual-interface": "<pppoe-123>",
+   "vrf": "main",
+   "invalid": "false",
+   "dynamic": "true",
+   "slave": "false",
+   "disabled": "false"
+  }
+ ],
+ "pools": [
+  {
+   ".id": "*2",
+   "name": "e3-pool",
+   "ranges": "10.20.20.10-10.20.20.254",
+   "total": "245",
+   "used": "6",
+   "available": "239"
+  },
+  {
+   ".id": "*9",
+   "name": "API Pool Hotspot ",
+   "ranges": "10.10.50.10-10.10.50.254",
+   "total": "245",
+   "used": "0",
+   "available": "245"
+  },
+  {
+   ".id": "*A",
+   "name": "Radis Hotspot Pool",
+   "ranges": "10.10.51.10-10.10.51.254",
+   "total": "245",
+   "used": "0",
+   "available": "245"
+  },
+  {
+   ".id": "*B",
+   "name": "pppoe-pool",
+   "ranges": "10.50.50.10-10.50.50.254",
+   "total": "245",
+   "used": "1",
+   "available": "244"
+  },
+  {
+   ".id": "*D",
+   "name": "upstream-pppoe-pool",
+   "ranges": "10.60.60.10-10.60.60.250",
+   "total": "241",
+   "used": "0",
+   "available": "241"
+  },
+  {
+   ".id": "*E",
+   "name": "pppoe-ether4-pool",
+   "ranges": "10.70.70.10-10.70.70.254",
+   "total": "245",
+   "used": "0",
+   "available": "245"
+  }
+ ],
+ "dhcpServers": [
+  {
+   ".id": "*2",
+   "name": "dhcp-e3",
+   "interface": "bridge-hotspot",
+   "lease-time": "3d",
+   "address-pool": "e3-pool",
+   "dynamic-lease-identifiers": "client-mac,client-id",
+   "add-dns-entries-suffix": "lan",
+   "use-radius": "no",
+   "use-reconfigure": "false",
+   "lease-script": "",
+   "address-lists": "",
+   "support-broadband-tr101": "false",
+   "dynamic": "false",
+   "invalid": "false",
+   "disabled": "false"
+  },
+  {
+   ".id": "*7",
+   "name": "dhcp3",
+   "interface": "VLAN - Hotspot Radius",
+   "lease-time": "3d",
+   "address-pool": "Radis Hotspot Pool",
+   "dynamic-lease-identifiers": "client-mac,client-id",
+   "add-dns-entries-suffix": "lan",
+   "use-radius": "no",
+   "use-reconfigure": "false",
+   "lease-script": "",
+   "address-lists": "",
+   "support-broadband-tr101": "false",
+   "dynamic": "false",
+   "invalid": "false",
+   "disabled": "false"
+  }
+ ],
+ "dhcpNetworks": [
+  {
+   ".id": "*3",
+   "address": "10.5.50.0/24",
+   "gateway": "10.5.50.1",
+   "dns-server": "",
+   "wins-server": "",
+   "ntp-server": "",
+   "caps-manager": "",
+   "dhcp-option": "",
+   "dynamic": "false",
+   "comment": "hotspot network"
+  },
+  {
+   ".id": "*1",
+   "address": "10.10.10.0/24",
+   "gateway": "10.10.10.1",
+   "dns-server": "10.10.10.1",
+   "wins-server": "",
+   "ntp-server": "",
+   "caps-manager": "",
+   "dhcp-option": "",
+   "dynamic": "false"
+  },
+  {
+   ".id": "*6",
+   "address": "10.10.50.0/24",
+   "gateway": "10.10.50.1",
+   "dns-none": "true",
+   "wins-server": "",
+   "ntp-server": "",
+   "caps-manager": "",
+   "dhcp-option": "",
+   "dynamic": "false"
+  },
+  {
+   ".id": "*7",
+   "address": "10.10.51.0/24",
+   "gateway": "10.10.51.1",
+   "dns-none": "true",
+   "wins-server": "",
+   "ntp-server": "",
+   "caps-manager": "",
+   "dhcp-option": "",
+   "dynamic": "false"
+  },
+  {
+   ".id": "*2",
+   "address": "10.20.20.0/24",
+   "gateway": "10.20.20.1",
+   "dns-server": "10.20.20.1",
+   "wins-server": "",
+   "ntp-server": "",
+   "caps-manager": "",
+   "dhcp-option": "",
+   "dynamic": "false"
+  }
+ ],
+ "leases": [
+  {
+   ".id": "*9D",
+   "address": "10.20.20.209",
+   "mac-address": "80:3F:5D:8F:FB:07",
+   "client-id": "1:80:3f:5d:8f:fb:7",
+   "address-lists": "",
+   "server": "dhcp-e3",
+   "dhcp-option": "",
+   "agent-circuit-id": "",
+   "agent-remote-id": "",
+   "status": "bound",
+   "expires-after": "2d22h56m34s",
+   "last-seen": "1h3m26s",
+   "age": "2h2m5s",
+   "active-address": "10.20.20.209",
+   "active-mac-address": "80:3F:5D:8F:FB:07",
+   "active-client-id": "1:80:3f:5d:8f:fb:7",
+   "active-server": "dhcp-e3",
+   "active-agent-circuit-id": "",
+   "active-agent-remote-id": "",
+   "class-id": "udhcp 1.22.1",
+   "radius": "false",
+   "dynamic": "true",
+   "blocked": "false",
+   "disabled": "false"
+  },
+  {
+   ".id": "*9E",
+   "address": "10.20.20.208",
+   "mac-address": "9C:53:22:E8:E4:F2",
+   "client-id": "1:9c:53:22:e8:e4:f2",
+   "address-lists": "",
+   "server": "dhcp-e3",
+   "dhcp-option": "",
+   "agent-circuit-id": "",
+   "agent-remote-id": "",
+   "status": "bound",
+   "expires-after": "2d22h59m56s",
+   "last-seen": "1h4s",
+   "age": "1h9s",
+   "active-address": "10.20.20.208",
+   "active-mac-address": "9C:53:22:E8:E4:F2",
+   "active-client-id": "1:9c:53:22:e8:e4:f2",
+   "active-server": "dhcp-e3",
+   "active-agent-circuit-id": "",
+   "active-agent-remote-id": "",
+   "host-name": "TL-WR840N",
+   "class-id": "MSFT 5.0",
+   "radius": "false",
+   "dynamic": "true",
+   "blocked": "false",
+   "disabled": "false"
+  },
+  {
+   ".id": "*A1",
+   "address": "10.20.20.206",
+   "mac-address": "9C:53:22:E8:E4:F3",
+   "client-id": "1:9c:53:22:e8:e4:f3",
+   "address-lists": "",
+   "server": "dhcp-e3",
+   "dhcp-option": "",
+   "agent-circuit-id": "",
+   "agent-remote-id": "",
+   "status": "bound",
+   "expires-after": "2d23h33m14s",
+   "last-seen": "26m46s",
+   "age": "55m3s",
+   "active-address": "10.20.20.206",
+   "active-mac-address": "9C:53:22:E8:E4:F3",
+   "active-client-id": "1:9c:53:22:e8:e4:f3",
+   "active-server": "dhcp-e3",
+   "active-agent-circuit-id": "",
+   "active-agent-remote-id": "",
+   "host-name": "TL-WR840N",
+   "class-id": "MSFT 5.0",
+   "radius": "false",
+   "dynamic": "true",
+   "blocked": "false",
+   "disabled": "false"
+  },
+  {
+   ".id": "*A4",
+   "address": "10.20.20.205",
+   "mac-address": "32:5E:20:F5:57:4E",
+   "client-id": "1:32:5e:20:f5:57:4e",
+   "address-lists": "",
+   "server": "dhcp-e3",
+   "dhcp-option": "",
+   "agent-circuit-id": "",
+   "agent-remote-id": "",
+   "status": "bound",
+   "expires-after": "2d23h30m58s",
+   "last-seen": "29m2s",
+   "age": "29m3s",
+   "active-address": "10.20.20.205",
+   "active-mac-address": "32:5E:20:F5:57:4E",
+   "active-client-id": "1:32:5e:20:f5:57:4e",
+   "active-server": "dhcp-e3",
+   "active-agent-circuit-id": "",
+   "active-agent-remote-id": "",
+   "class-id": "android-dhcp-12",
+   "radius": "false",
+   "dynamic": "true",
+   "blocked": "false",
+   "disabled": "false"
+  }
+ ],
+ "arp": [
+  {
+   ".id": "*3",
+   "address": "192.168.0.1",
+   "mac-address": "AC:A7:F1:03:54:B8",
+   "interface": "ether1",
+   "published": "false",
+   "status": "reachable",
+   "vrf": "main",
+   "invalid": "false",
+   "dhcp": "false",
+   "dynamic": "true",
+   "complete": "true",
+   "disabled": "false"
+  },
+  {
+   ".id": "*4",
+   "address": "10.20.20.209",
+   "mac-address": "80:3F:5D:8F:FB:07",
+   "interface": "bridge-hotspot",
+   "published": "false",
+   "status": "failed",
+   "vrf": "main",
+   "invalid": "false",
+   "dhcp": "false",
+   "dynamic": "true",
+   "complete": "false",
+   "disabled": "false"
+  },
+  {
+   ".id": "*5",
+   "address": "10.20.20.221",
+   "mac-address": "70:4D:E7:47:BE:57",
+   "interface": "bridge-hotspot",
+   "published": "false",
+   "status": "reachable",
+   "vrf": "main",
+   "invalid": "false",
+   "dhcp": "false",
+   "dynamic": "true",
+   "complete": "true",
+   "disabled": "false"
+  },
+  {
+   ".id": "*6",
+   "address": "10.20.20.205",
+   "mac-address": "32:5E:20:F5:57:4E",
+   "interface": "bridge-hotspot",
+   "published": "false",
+   "status": "failed",
+   "vrf": "main",
+   "invalid": "false",
+   "dhcp": "false",
+   "dynamic": "true",
+   "complete": "false",
+   "disabled": "false"
+  },
+  {
+   ".id": "*7",
+   "address": "10.20.20.206",
+   "mac-address": "9C:53:22:E8:E4:F3",
+   "interface": "bridge-hotspot",
+   "published": "false",
+   "status": "stale",
+   "vrf": "main",
+   "invalid": "false",
+   "dhcp": "false",
+   "dynamic": "true",
+   "complete": "true",
+   "disabled": "false"
+  },
+  {
+   ".id": "*8",
+   "address": "10.20.20.207",
+   "mac-address": "96:C6:56:11:A8:1E",
+   "interface": "bridge-hotspot",
+   "published": "false",
+   "status": "failed",
+   "vrf": "main",
+   "invalid": "false",
+   "dhcp": "false",
+   "dynamic": "true",
+   "complete": "false",
+   "disabled": "false"
+  },
+  {
+   ".id": "*A",
+   "address": "192.168.0.34",
+   "mac-address": "44:03:2C:83:01:A3",
+   "interface": "ether1",
+   "published": "false",
+   "status": "stale",
+   "vrf": "main",
+   "invalid": "false",
+   "dhcp": "false",
+   "dynamic": "true",
+   "complete": "true",
+   "disabled": "false"
+  },
+  {
+   ".id": "*B",
+   "address": "192.168.0.141",
+   "mac-address": "54:8C:A0:D8:52:01",
+   "interface": "ether1",
+   "published": "false",
+   "status": "stale",
+   "vrf": "main",
+   "invalid": "false",
+   "dhcp": "false",
+   "dynamic": "true",
+   "complete": "true",
+   "disabled": "false"
+  }
+ ],
+ "routes": [
+  {
+   ".id": "*80000001",
+   "dst-address": "0.0.0.0/0",
+   "routing-table": "main",
+   "gateway": "192.168.0.1",
+   "immediate-gw": "192.168.0.1%ether1",
+   "distance": "1",
+   "scope": "30",
+   "target-scope": "10",
+   "vrf-interface": "ether1",
+   "dynamic": "true",
+   "inactive": "false",
+   "active": "true",
+   "dhcp": "true"
+  },
+  {
+   ".id": "*201C5050",
+   "dst-address": "10.10.0.1/32",
+   "routing-table": "main",
+   "gateway": "Torongo-VPN",
+   "immediate-gw": "Torongo-VPN",
+   "distance": "0",
+   "scope": "10",
+   "target-scope": "5",
+   "local-address": "10.10.0.2%Torongo-VPN",
+   "dynamic": "true",
+   "inactive": "false",
+   "active": "true",
+   "connect": "true"
+  },
+  {
+   ".id": "*201C5020",
+   "dst-address": "10.10.50.0/24",
+   "routing-table": "main",
+   "gateway": "VLAN-Hotspot API",
+   "immediate-gw": "VLAN-Hotspot API",
+   "distance": "0",
+   "scope": "10",
+   "target-scope": "5",
+   "local-address": "10.10.50.1%VLAN-Hotspot API",
+   "dynamic": "true",
+   "inactive": "false",
+   "active": "true",
+   "connect": "true"
+  },
+  {
+   ".id": "*201C5030",
+   "dst-address": "10.10.51.0/24",
+   "routing-table": "main",
+   "gateway": "VLAN - Hotspot Radius",
+   "immediate-gw": "VLAN - Hotspot Radius",
+   "distance": "0",
+   "scope": "10",
+   "target-scope": "5",
+   "local-address": "10.10.51.1%VLAN - Hotspot Radius",
+   "dynamic": "true",
+   "inactive": "false",
+   "active": "true",
+   "connect": "true"
+  },
+  {
+   ".id": "*201C5000",
+   "dst-address": "10.20.20.0/24",
+   "routing-table": "main",
+   "gateway": "bridge-hotspot",
+   "immediate-gw": "bridge-hotspot",
+   "distance": "0",
+   "scope": "10",
+   "target-scope": "5",
+   "local-address": "10.20.20.1%bridge-hotspot",
+   "dynamic": "true",
+   "inactive": "false",
+   "active": "true",
+   "connect": "true"
+  },
+  {
+   ".id": "*201C5010",
+   "dst-address": "10.50.50.0/24",
+   "routing-table": "main",
+   "gateway": "ether2",
+   "distance": "0",
+   "scope": "10",
+   "target-scope": "5",
+   "local-address": "10.50.50.1%ether2",
+   "dynamic": "true",
+   "inactive": "true",
+   "connect": "true"
+  },
+  {
+   ".id": "*201C5060",
+   "dst-address": "10.50.50.254/32",
+   "routing-table": "main",
+   "gateway": "<pppoe-123>",
+   "immediate-gw": "<pppoe-123>",
+   "distance": "0",
+   "scope": "10",
+   "target-scope": "5",
+   "local-address": "10.50.50.1%<pppoe-123>",
+   "dynamic": "true",
+   "inactive": "false",
+   "active": "true",
+   "connect": "true"
+  },
+  {
+   ".id": "*201C5040",
+   "dst-address": "192.168.0.0/24",
+   "routing-table": "main",
+   "gateway": "ether1",
+   "immediate-gw": "ether1",
+   "distance": "0",
+   "scope": "10",
+   "target-scope": "5",
+   "local-address": "192.168.0.114%ether1",
+   "dynamic": "true",
+   "inactive": "false",
+   "active": "true",
+   "connect": "true"
+  }
+ ],
+ "hotspots": [
+  {
+   ".id": "*3",
+   "name": "server2",
+   "interface": "VLAN - Hotspot Radius",
+   "profile": "Hotspot1",
+   "idle-timeout": "none",
+   "keepalive-timeout": "none",
+   "login-timeout": "none",
+   "addresses-per-mac": "2",
+   "ip-of-dns-name": "10.10.51.1",
+   "proxy-status": "running",
+   "invalid": "false",
+   "HTTPS": "false",
+   "disabled": "false"
+  }
+ ],
+ "hotspotProfiles": [
+  {
+   ".id": "*0",
+   "name": "Hotspot1",
+   "hotspot-address": "0.0.0.0",
+   "dns-name": "wifi.login",
+   "html-directory": "radious1-offline-portal-2026-12-06(2)",
+   "html-directory-override": "",
+   "install-hotspot-queue": "false",
+   "http-proxy": "0.0.0.0:0",
+   "smtp-server": "0.0.0.0",
+   "login-by": "mac,cookie,http-pap,mac-cookie",
+   "mac-auth-mode": "mac-as-username-and-password",
+   "http-cookie-lifetime": "0s",
+   "split-user-domain": "false",
+   "use-radius": "true",
+   "radius-accounting": "true",
+   "radius-interim-update": "5m",
+   "nas-port-type": "wireless-802.11",
+   "radius-default-domain": "",
+   "radius-location-id": "",
+   "radius-location-name": "",
+   "radius-mac-format": "XX:XX:XX:XX:XX:XX",
+   "default": "true"
+  }
+ ],
+ "hotspotActive": [],
+ "hotspotUsers": [
+  {
+   ".id": "*0",
+   "server": "all",
+   "name": "default-trial",
+   "uptime": "0s",
+   "bytes-in": "0",
+   "bytes-out": "0",
+   "packets-in": "0",
+   "packets-out": "0",
+   "default": "true",
+   "dynamic": "false",
+   "disabled": "false",
+   "comment": "counters and limits for trial users"
+  }
+ ],
+ "hotspotHosts": [],
+ "filter": [
+  {
+   ".id": "*D4",
+   "chain": "input",
+   "action": "accept",
+   "protocol": "udp",
+   "dst-port": "4799",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "false",
+   "comment": "Allow Torongo RADIUS PoD"
+  },
+  {
+   ".id": "*E2",
+   "chain": "forward",
+   "action": "jump",
+   "jump-target": "hs-unauth",
+   "hotspot": "from-client,!auth",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "true"
+  },
+  {
+   ".id": "*E3",
+   "chain": "forward",
+   "action": "jump",
+   "jump-target": "hs-unauth-to",
+   "hotspot": "to-client,!auth",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "true"
+  },
+  {
+   ".id": "*E4",
+   "chain": "input",
+   "action": "jump",
+   "jump-target": "hs-input",
+   "hotspot": "from-client",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "true"
+  },
+  {
+   ".id": "*E5",
+   "chain": "input",
+   "action": "drop",
+   "protocol": "tcp",
+   "hotspot": "!from-client",
+   "dst-port": "64872-64875",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "true"
+  },
+  {
+   ".id": "*E6",
+   "chain": "hs-input",
+   "action": "jump",
+   "jump-target": "pre-hs-input",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "true"
+  },
+  {
+   ".id": "*E7",
+   "chain": "hs-input",
+   "action": "accept",
+   "protocol": "udp",
+   "dst-port": "64872",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "true"
+  },
+  {
+   ".id": "*E8",
+   "chain": "hs-input",
+   "action": "accept",
+   "protocol": "tcp",
+   "dst-port": "64872-64875",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "true"
+  },
+  {
+   ".id": "*ED",
+   "chain": "hs-unauth",
+   "action": "return",
+   "dst-address": "210.4.69.194",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "true",
+   "disabled": "false"
+  },
+  {
+   ".id": "*E9",
+   "chain": "hs-input",
+   "action": "jump",
+   "jump-target": "hs-unauth",
+   "hotspot": "!auth",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "true"
+  },
+  {
+   ".id": "*EE",
+   "chain": "hs-unauth-to",
+   "action": "return",
+   "src-address": "210.4.69.194",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "true",
+   "disabled": "false"
+  },
+  {
+   ".id": "*EB",
+   "chain": "hs-unauth",
+   "action": "reject",
+   "reject-with": "icmp-net-prohibited",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "true"
+  },
+  {
+   ".id": "*EC",
+   "chain": "hs-unauth-to",
+   "action": "reject",
+   "reject-with": "icmp-host-prohibited",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "true"
+  },
+  {
+   ".id": "*1",
+   "chain": "unused-hs-chain",
+   "action": "passthrough",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "false",
+   "disabled": "true",
+   "comment": "place hotspot rules here"
+  },
+  {
+   ".id": "*D",
+   "chain": "input",
+   "action": "accept",
+   "protocol": "tcp",
+   "dst-port": "8291",
+   "bytes": "1966",
+   "packets": "32",
+   "invalid": "false",
+   "dynamic": "false",
+   "comment": "Allow WinBox"
+  },
+  {
+   ".id": "*E",
+   "chain": "input",
+   "action": "accept",
+   "protocol": "tcp",
+   "dst-port": "55097",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "false",
+   "comment": "Allow API"
+  },
+  {
+   ".id": "*1A",
+   "chain": "forward",
+   "action": "drop",
+   "protocol": "tcp",
+   "src-address": "10.10.10.0/24",
+   "dst-port": "853",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "false",
+   "disabled": "true",
+   "comment": "Block-DoT-hotspot"
+  },
+  {
+   ".id": "*1B",
+   "chain": "forward",
+   "action": "drop",
+   "protocol": "udp",
+   "src-address": "10.10.10.0/24",
+   "dst-port": "853",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "false",
+   "disabled": "true",
+   "comment": "Block-DoT-hotspot-udp"
+  },
+  {
+   ".id": "*2E",
+   "chain": "input",
+   "action": "accept",
+   "protocol": "tcp",
+   "src-address": "192.168.10.195",
+   "dst-port": "8291",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "false",
+   "comment": "Allow WinBox from 192.168.10.195"
+  },
+  {
+   ".id": "*2F",
+   "chain": "input",
+   "action": "accept",
+   "protocol": "tcp",
+   "src-address": "192.168.10.195",
+   "dst-port": "55097",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "false",
+   "comment": "Allow API from 192.168.10.195"
+  },
+  {
+   ".id": "*52",
+   "chain": "forward",
+   "action": "accept",
+   "hotspot": "from-client,auth",
+   "in-interface": "bridge-hotspot",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "false",
+   "comment": "hs-only: authenticated hotspot clients on ether3"
+  },
+  {
+   ".id": "*53",
+   "chain": "forward",
+   "action": "drop",
+   "in-interface": "bridge-hotspot",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "false",
+   "disabled": "true",
+   "comment": "hs-only: block everything else on ether3"
+  },
+  {
+   ".id": "*5F",
+   "chain": "input",
+   "action": "accept",
+   "protocol": "udp",
+   "src-address": "3.104.78.238",
+   "dst-port": "4790",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "false",
+   "comment": "Torongo CoA"
+  },
+  {
+   ".id": "*76",
+   "chain": "input",
+   "action": "accept",
+   "connection-state": "established,related",
+   "bytes": "220463",
+   "packets": "2197",
+   "invalid": "false",
+   "dynamic": "false",
+   "comment": "Allow Established & Related"
+  },
+  {
+   ".id": "*77",
+   "chain": "input",
+   "action": "accept",
+   "protocol": "icmp",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "false",
+   "comment": "Allow Ping"
+  },
+  {
+   ".id": "*78",
+   "chain": "input",
+   "action": "drop",
+   "in-interface": "*14",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "true",
+   "dynamic": "false",
+   "comment": "Drop Unwanted WAN Input",
+   ".about": "no interface"
+  }
+ ],
+ "nat": [
+  {
+   ".id": "*1",
+   "chain": "srcnat",
+   "action": "masquerade",
+   "log": "false",
+   "log-prefix": "",
+   "bytes": "755217",
+   "packets": "3800",
+   "invalid": "false",
+   "dynamic": "false",
+   "disabled": "false"
+  },
+  {
+   ".id": "*78",
+   "chain": "dstnat",
+   "action": "jump",
+   "jump-target": "hotspot",
+   "hotspot": "from-client",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "true"
+  },
+  {
+   ".id": "*79",
+   "chain": "hotspot",
+   "action": "jump",
+   "jump-target": "pre-hotspot",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "true"
+  },
+  {
+   ".id": "*7A",
+   "chain": "hotspot",
+   "action": "redirect",
+   "to-ports": "64872",
+   "protocol": "udp",
+   "dst-port": "53",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "true"
+  },
+  {
+   ".id": "*7B",
+   "chain": "hotspot",
+   "action": "redirect",
+   "to-ports": "64872",
+   "protocol": "tcp",
+   "dst-port": "53",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "true"
+  },
+  {
+   ".id": "*7C",
+   "chain": "hotspot",
+   "action": "redirect",
+   "to-ports": "64873",
+   "protocol": "tcp",
+   "hotspot": "local-dst",
+   "dst-port": "80",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "true"
+  },
+  {
+   ".id": "*7D",
+   "chain": "hotspot",
+   "action": "redirect",
+   "to-ports": "64875",
+   "protocol": "tcp",
+   "hotspot": "local-dst",
+   "dst-port": "443",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "true"
+  },
+  {
+   ".id": "*7E",
+   "chain": "hotspot",
+   "action": "jump",
+   "jump-target": "hs-unauth",
+   "protocol": "tcp",
+   "hotspot": "!auth",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "true"
+  },
+  {
+   ".id": "*7F",
+   "chain": "hotspot",
+   "action": "jump",
+   "jump-target": "hs-auth",
+   "protocol": "tcp",
+   "hotspot": "auth",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "true"
+  },
+  {
+   ".id": "*87",
+   "chain": "hs-unauth",
+   "action": "return",
+   "dst-address": "210.4.69.194",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "true",
+   "disabled": "false"
+  },
+  {
+   ".id": "*81",
+   "chain": "hs-unauth",
+   "action": "redirect",
+   "to-ports": "64874",
+   "protocol": "tcp",
+   "dst-port": "3128",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "true"
+  },
+  {
+   ".id": "*82",
+   "chain": "hs-unauth",
+   "action": "redirect",
+   "to-ports": "64874",
+   "protocol": "tcp",
+   "dst-port": "8080",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "true"
+  },
+  {
+   ".id": "*83",
+   "chain": "hs-unauth",
+   "action": "redirect",
+   "to-ports": "64875",
+   "protocol": "tcp",
+   "dst-port": "443",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "true"
+  },
+  {
+   ".id": "*84",
+   "chain": "hs-unauth",
+   "action": "jump",
+   "jump-target": "hs-smtp",
+   "protocol": "tcp",
+   "dst-port": "25",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "true"
+  },
+  {
+   ".id": "*85",
+   "chain": "hs-auth",
+   "action": "redirect",
+   "to-ports": "64874",
+   "protocol": "tcp",
+   "hotspot": "http",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "true"
+  },
+  {
+   ".id": "*86",
+   "chain": "hs-auth",
+   "action": "jump",
+   "jump-target": "hs-smtp",
+   "protocol": "tcp",
+   "dst-port": "25",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "true"
+  },
+  {
+   ".id": "*2",
+   "chain": "unused-hs-chain",
+   "action": "passthrough",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "false",
+   "disabled": "true",
+   "comment": "place hotspot rules here"
+  },
+  {
+   ".id": "*12",
+   "chain": "srcnat",
+   "action": "masquerade",
+   "src-address": "10.5.50.0/24",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "false",
+   "comment": "masquerade hotspot network"
+  },
+  {
+   ".id": "*22",
+   "chain": "srcnat",
+   "action": "masquerade",
+   "out-interface": "ether5",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "false",
+   "comment": "Mikroitk Configure - PPPoE NAT"
+  },
+  {
+   ".id": "*33",
+   "chain": "srcnat",
+   "action": "masquerade",
+   "src-address": "10.5.50.0/24",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "false",
+   "comment": "masquerade hotspot network"
+  },
+  {
+   ".id": "*44",
+   "chain": "dstnat",
+   "action": "dst-nat",
+   "to-addresses": "10.20.20.5",
+   "to-ports": "8728",
+   "protocol": "tcp",
+   "src-address": "192.168.0.141",
+   "dst-address": "192.168.0.114",
+   "dst-port": "18728",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "false",
+   "comment": "AP-MGMT API"
+  },
+  {
+   ".id": "*45",
+   "chain": "dstnat",
+   "action": "dst-nat",
+   "to-addresses": "10.20.20.5",
+   "to-ports": "8291",
+   "protocol": "tcp",
+   "src-address": "192.168.0.141",
+   "dst-address": "192.168.0.114",
+   "dst-port": "18291",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "false",
+   "comment": "AP-MGMT winbox"
+  },
+  {
+   ".id": "*46",
+   "chain": "dstnat",
+   "action": "dst-nat",
+   "to-addresses": "10.20.20.5",
+   "to-ports": "80",
+   "protocol": "tcp",
+   "src-address": "192.168.0.141",
+   "dst-address": "192.168.0.114",
+   "dst-port": "18080",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "false",
+   "comment": "AP-MGMT web"
+  },
+  {
+   ".id": "*65",
+   "chain": "srcnat",
+   "action": "masquerade",
+   "src-address": "10.50.50.0/24",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "false"
+  },
+  {
+   ".id": "*66",
+   "chain": "srcnat",
+   "action": "masquerade",
+   "src-address": "10.50.50.0/24",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "false",
+   "dynamic": "false"
+  },
+  {
+   ".id": "*67",
+   "chain": "srcnat",
+   "action": "masquerade",
+   "out-interface": "*14",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "true",
+   "dynamic": "false",
+   "comment": "WAN Masquerade",
+   ".about": "no interface"
+  }
+ ],
+ "mangle": [
+  {
+   ".id": "*1",
+   "chain": "prerouting",
+   "action": "accept",
+   "protocol": "udp",
+   "in-interface": "ether3",
+   "dst-port": "67,68",
+   "log": "false",
+   "log-prefix": "",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "true",
+   "dynamic": "false",
+   "disabled": "false",
+   "comment": "DHCP allow → OK",
+   ".about": "in/out-interface matcher not possible when interface (ether3) is slave - use master instead (bridge-hotspot)"
+  },
+  {
+   ".id": "*3",
+   "chain": "prerouting",
+   "action": "accept",
+   "ttl": "equal:64",
+   "in-interface": "ether3",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "true",
+   "dynamic": "false",
+   "comment": "HS-TTL: ttl64 allow",
+   ".about": "in/out-interface matcher not possible when interface (ether3) is slave - use master instead (bridge-hotspot)"
+  },
+  {
+   ".id": "*4",
+   "chain": "prerouting",
+   "action": "accept",
+   "ttl": "equal:128",
+   "in-interface": "ether3",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "true",
+   "dynamic": "false",
+   "comment": "HS-TTL: ttl128 allow",
+   ".about": "in/out-interface matcher not possible when interface (ether3) is slave - use master instead (bridge-hotspot)"
+  },
+  {
+   ".id": "*5",
+   "chain": "prerouting",
+   "action": "drop",
+   "in-interface": "ether3",
+   "log": "false",
+   "log-prefix": "TTH",
+   "bytes": "0",
+   "packets": "0",
+   "invalid": "true",
+   "dynamic": "false",
+   "comment": "HS-TTL: block tethered",
+   ".about": "in/out-interface matcher not possible when interface (ether3) is slave - use master instead (bridge-hotspot)"
+  }
+ ],
+ "addressLists": [],
+ "files": [
+  {
+   "name": "radious1-offline-portal-2026-12-06(2)",
+   "type": "directory"
+  },
+  {
+   "name": "radious1-offline-portal-2026-12-06(2)/alogin.html",
+   "size": "1038",
+   "type": ".html file"
+  },
+  {
+   "name": "radious1-offline-portal-2026-12-06(2)/error.html",
+   "size": "886",
+   "type": ".html file"
+  },
+  {
+   "name": "radious1-offline-portal-2026-12-06(2)/img",
+   "type": "directory"
+  },
+  {
+   "name": "radious1-offline-portal-2026-12-06(2)/login.html",
+   "size": "44517",
+   "type": ".html file"
+  },
+  {
+   "name": "radious1-offline-portal-2026-12-06(2)/logout.html",
+   "size": "731",
+   "type": ".html file"
+  },
+  {
+   "name": "radious1-offline-portal-2026-12-06(2)/md5.js",
+   "size": "3388",
+   "type": ".js file"
+  },
+  {
+   "name": "radious1-offline-portal-2026-12-06(2)/redirect.html",
+   "size": "115",
+   "type": ".html file"
+  },
+  {
+   "name": "radious1-offline-portal-2026-12-06(2)/rlogin.html",
+   "size": "115",
+   "type": ".html file"
+  },
+  {
+   "name": "radious1-offline-portal-2026-12-06(2)/status.html",
+   "size": "2683",
+   "type": ".html file"
+  },
+  {
+   "name": "radious1-offline-portal-2026-12-06(2)/img/fastzone1.jpg",
+   "size": "116980",
+   "type": ".jpg file"
+  },
+  {
+   "name": "radious1-offline-portal-2026-12-06(2)/img/logo.jpg",
+   "size": "4615",
+   "type": ".jpg file"
+  },
+  {
+   "name": "radious1-offline-portal-2026-12-06(2)/img/promo1.jpg",
+   "size": "116980",
+   "type": ".jpg file"
+  },
+  {
+   "name": "radious1-offline-portal-2026-12-06(2)/img/promo2.jpg",
+   "size": "99675",
+   "type": ".jpg file"
+  }
+ ],
+ "logs": [
+  {
+   ".id": "*0",
+   "time": "2026-11-18 11:39:22",
+   "topics": "system,error,critical",
+   "message": "router was rebooted without proper shutdown",
+   "extra-info": ""
+  },
+  {
+   ".id": "*1",
+   "time": "2026-11-18 11:39:24",
+   "topics": "interface,info",
+   "message": "lo link up",
+   "extra-info": ""
+  },
+  {
+   ".id": "*2",
+   "time": "2026-11-18 11:39:26",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: initializing...",
+   "extra-info": ""
+  },
+  {
+   ".id": "*3",
+   "time": "2026-11-18 11:39:26",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: connecting...",
+   "extra-info": ""
+  },
+  {
+   ".id": "*4",
+   "time": "2026-11-18 11:39:26",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: terminating... - could not resolve name",
+   "extra-info": ""
+  },
+  {
+   ".id": "*5",
+   "time": "2026-11-18 11:39:26",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: disconnected",
+   "extra-info": ""
+  },
+  {
+   ".id": "*6",
+   "time": "2026-11-18 11:39:26",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: initializing...",
+   "extra-info": ""
+  },
+  {
+   ".id": "*7",
+   "time": "2026-11-18 11:39:26",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: connecting...",
+   "extra-info": ""
+  },
+  {
+   ".id": "*8",
+   "time": "2026-11-18 11:39:26",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: terminating... - could not resolve name",
+   "extra-info": ""
+  },
+  {
+   ".id": "*9",
+   "time": "2026-11-18 11:39:26",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: disconnected",
+   "extra-info": ""
+  },
+  {
+   ".id": "*A",
+   "time": "2026-11-18 11:39:26",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: initializing...",
+   "extra-info": ""
+  },
+  {
+   ".id": "*B",
+   "time": "2026-11-18 11:39:26",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: connecting...",
+   "extra-info": ""
+  },
+  {
+   ".id": "*C",
+   "time": "2026-11-18 11:39:26",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: terminating... - could not resolve name",
+   "extra-info": ""
+  },
+  {
+   ".id": "*D",
+   "time": "2026-11-18 11:39:26",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: disconnected",
+   "extra-info": ""
+  },
+  {
+   ".id": "*E",
+   "time": "2026-11-18 11:39:27",
+   "topics": "interface,info",
+   "message": "VLAN-Hotspot API link up",
+   "extra-info": ""
+  },
+  {
+   ".id": "*F",
+   "time": "2026-11-18 11:39:27",
+   "topics": "interface,info",
+   "message": "VLAN - Hotspot Radius link up",
+   "extra-info": ""
+  },
+  {
+   ".id": "*10",
+   "time": "2026-11-18 11:39:27",
+   "topics": "bridge,info",
+   "message": "hardware offloading activated on bridge \"bridge-hotspot\" ports: ether3",
+   "extra-info": ""
+  },
+  {
+   ".id": "*11",
+   "time": "2026-11-18 11:39:27",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: initializing...",
+   "extra-info": ""
+  },
+  {
+   ".id": "*12",
+   "time": "2026-11-18 11:39:27",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: connecting...",
+   "extra-info": ""
+  },
+  {
+   ".id": "*13",
+   "time": "2026-11-18 11:39:27",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: terminating... - could not resolve name",
+   "extra-info": ""
+  },
+  {
+   ".id": "*14",
+   "time": "2026-11-18 11:39:27",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: disconnected",
+   "extra-info": ""
+  },
+  {
+   ".id": "*15",
+   "time": "2026-11-18 11:39:28",
+   "topics": "interface,info",
+   "message": "ether4 link up (speed 100M, full duplex)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*16",
+   "time": "2026-11-18 11:39:29",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: initializing...",
+   "extra-info": ""
+  },
+  {
+   ".id": "*17",
+   "time": "2026-11-18 11:39:29",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: connecting...",
+   "extra-info": ""
+  },
+  {
+   ".id": "*19",
+   "time": "2026-11-18 11:39:29",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: disconnected",
+   "extra-info": ""
+  },
+  {
+   ".id": "*1A",
+   "time": "2026-11-18 11:39:30",
+   "topics": "interface,info",
+   "message": "ether1 link up (speed 1G, full duplex)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*1B",
+   "time": "2026-11-18 11:39:30",
+   "topics": "interface,info",
+   "message": "ether3 link up (speed 100M, full duplex)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*1C",
+   "time": "2026-11-18 11:39:30",
+   "topics": "dhcp,info",
+   "message": "client1 on ether1 got IP address 192.168.0.114",
+   "extra-info": ""
+  },
+  {
+   ".id": "*1D",
+   "time": "2026-11-18 11:39:30",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 deassigned 10.20.20.209 for 80:3F:5D:8F:FB:07 ",
+   "extra-info": ""
+  },
+  {
+   ".id": "*1E",
+   "time": "2026-11-18 11:39:30",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 assigned 10.20.20.209 for 80:3F:5D:8F:FB:07 ",
+   "extra-info": ""
+  },
+  {
+   ".id": "*1F",
+   "time": "2026-11-18 11:39:31",
+   "topics": "system,info,account",
+   "message": "user black logged in from 54:8C:A0:D8:52:01 via winbox",
+   "extra-info": "app=winbox duser=black outcome=success "
+  },
+  {
+   ".id": "*20",
+   "time": "2026-11-18 11:39:32",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: initializing...",
+   "extra-info": ""
+  },
+  {
+   ".id": "*21",
+   "time": "2026-11-18 11:39:32",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: connecting...",
+   "extra-info": ""
+  },
+  {
+   ".id": "*22",
+   "time": "2026-11-18 11:39:33",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: terminating... - failed to authenticate ourselves to peer",
+   "extra-info": ""
+  },
+  {
+   ".id": "*23",
+   "time": "2026-11-18 11:39:33",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: disconnected",
+   "extra-info": ""
+  },
+  {
+   ".id": "*24",
+   "time": "2026-11-18 11:39:40",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: initializing...",
+   "extra-info": ""
+  },
+  {
+   ".id": "*25",
+   "time": "2026-11-18 11:39:40",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: connecting...",
+   "extra-info": ""
+  },
+  {
+   ".id": "*26",
+   "time": "2026-11-18 11:39:40",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: terminating... - failed to authenticate ourselves to peer",
+   "extra-info": ""
+  },
+  {
+   ".id": "*27",
+   "time": "2026-11-18 11:39:40",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: disconnected",
+   "extra-info": ""
+  },
+  {
+   ".id": "*28",
+   "time": "2026-11-18 11:39:50",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: initializing...",
+   "extra-info": ""
+  },
+  {
+   ".id": "*29",
+   "time": "2026-11-18 11:39:50",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: connecting...",
+   "extra-info": ""
+  },
+  {
+   ".id": "*2A",
+   "time": "2026-11-18 11:39:50",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: authenticated",
+   "extra-info": ""
+  },
+  {
+   ".id": "*2B",
+   "time": "2026-11-18 11:39:51",
+   "topics": "sstp,ppp,info",
+   "message": "Torongo-VPN: connected",
+   "extra-info": ""
+  },
+  {
+   ".id": "*2C",
+   "time": "2026-11-18 11:40:02",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 deassigned 10.20.20.209 for 80:3F:5D:8F:FB:07 ",
+   "extra-info": ""
+  },
+  {
+   ".id": "*2D",
+   "time": "2026-11-18 11:40:02",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 deassigned 10.20.20.210 for 0A:85:6D:08:54:7D realme-P1-5G",
+   "extra-info": ""
+  },
+  {
+   ".id": "*2E",
+   "time": "2026-11-18 11:40:02",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 deassigned 10.20.20.211 for 4E:C4:5E:A3:C9:2B V2111",
+   "extra-info": ""
+  },
+  {
+   ".id": "*2F",
+   "time": "2026-11-18 11:40:02",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 deassigned 10.20.20.212 for 6E:04:CC:A8:02:22 ",
+   "extra-info": ""
+  },
+  {
+   ".id": "*30",
+   "time": "2026-11-18 11:40:02",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 deassigned 10.20.20.213 for 7A:5B:EE:D6:C1:97 V2430",
+   "extra-info": ""
+  },
+  {
+   ".id": "*31",
+   "time": "2026-11-18 11:40:02",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 deassigned 10.20.20.214 for 6E:6B:14:37:E2:CE realme-C15-Qualcomm-Edition",
+   "extra-info": ""
+  },
+  {
+   ".id": "*32",
+   "time": "2026-11-18 11:40:02",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 deassigned 10.20.20.215 for 60:8E:08:09:3B:5F Galaxy-J7-Nxt",
+   "extra-info": ""
+  },
+  {
+   ".id": "*33",
+   "time": "2026-11-18 11:40:02",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 deassigned 10.20.20.216 for 54:8C:A0:D8:52:01 DESKTOP-Q5VIQ8A",
+   "extra-info": ""
+  },
+  {
+   ".id": "*34",
+   "time": "2026-11-18 11:40:02",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 deassigned 10.20.20.217 for 7E:10:75:85:A9:84 Galaxy-A21s",
+   "extra-info": ""
+  },
+  {
+   ".id": "*35",
+   "time": "2026-11-18 11:40:02",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 deassigned 10.20.20.219 for 76:5E:98:4F:FB:11 V2234",
+   "extra-info": ""
+  },
+  {
+   ".id": "*36",
+   "time": "2026-11-18 11:40:02",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 deassigned 10.20.20.220 for 00:0A:00:6F:DA:B4 MAX-60",
+   "extra-info": ""
+  },
+  {
+   ".id": "*37",
+   "time": "2026-11-18 11:40:02",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 deassigned 10.20.20.221 for 70:4D:E7:47:BE:57 ",
+   "extra-info": ""
+  },
+  {
+   ".id": "*38",
+   "time": "2026-11-18 11:40:02",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 deassigned 10.20.20.222 for 36:55:6D:D3:42:57 ",
+   "extra-info": ""
+  },
+  {
+   ".id": "*39",
+   "time": "2026-11-18 11:40:02",
+   "topics": "system,info",
+   "message": "dhcp lease removed by mac-msg(winbox):black@54:8C:A0:D8:52:01 (/ip dhcp-server lease remove *9C)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*3A",
+   "time": "2026-11-18 11:40:02",
+   "topics": "system,info",
+   "message": "dhcp lease removed by mac-msg(winbox):black@54:8C:A0:D8:52:01 (/ip dhcp-server lease remove *9B)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*3B",
+   "time": "2026-11-18 11:40:02",
+   "topics": "system,info",
+   "message": "dhcp lease removed by mac-msg(winbox):black@54:8C:A0:D8:52:01 (/ip dhcp-server lease remove *95)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*3C",
+   "time": "2026-11-18 11:40:02",
+   "topics": "system,info",
+   "message": "dhcp lease removed by mac-msg(winbox):black@54:8C:A0:D8:52:01 (/ip dhcp-server lease remove *94)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*3D",
+   "time": "2026-11-18 11:40:02",
+   "topics": "system,info",
+   "message": "dhcp lease removed by mac-msg(winbox):black@54:8C:A0:D8:52:01 (/ip dhcp-server lease remove *93)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*3E",
+   "time": "2026-11-18 11:40:02",
+   "topics": "system,info",
+   "message": "dhcp lease removed by mac-msg(winbox):black@54:8C:A0:D8:52:01 (/ip dhcp-server lease remove *92)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*3F",
+   "time": "2026-11-18 11:40:02",
+   "topics": "system,info",
+   "message": "dhcp lease removed by mac-msg(winbox):black@54:8C:A0:D8:52:01 (/ip dhcp-server lease remove *91)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*40",
+   "time": "2026-11-18 11:40:02",
+   "topics": "system,info",
+   "message": "dhcp lease removed by mac-msg(winbox):black@54:8C:A0:D8:52:01 (/ip dhcp-server lease remove *90)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*42",
+   "time": "2026-11-18 11:40:02",
+   "topics": "system,info",
+   "message": "dhcp lease removed by mac-msg(winbox):black@54:8C:A0:D8:52:01 (/ip dhcp-server lease remove *97)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*43",
+   "time": "2026-11-18 11:40:02",
+   "topics": "system,info",
+   "message": "dhcp lease removed by mac-msg(winbox):black@54:8C:A0:D8:52:01 (/ip dhcp-server lease remove *88)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*44",
+   "time": "2026-11-18 11:40:02",
+   "topics": "system,info",
+   "message": "dhcp lease removed by mac-msg(winbox):black@54:8C:A0:D8:52:01 (/ip dhcp-server lease remove *9A)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*45",
+   "time": "2026-11-18 11:40:02",
+   "topics": "system,info",
+   "message": "dhcp lease removed by mac-msg(winbox):black@54:8C:A0:D8:52:01 (/ip dhcp-server lease remove *99)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*46",
+   "time": "2026-11-18 11:40:44",
+   "topics": "pppoe,info",
+   "message": "PPPoE connection established from DC:8E:8D:5E:B7:05",
+   "extra-info": ""
+  },
+  {
+   ".id": "*47",
+   "time": "2026-11-18 11:40:47",
+   "topics": "pppoe,ppp,info,account",
+   "message": "123 logged in, 10.50.50.254 from DC:8E:8D:5E:B7:05",
+   "extra-info": ""
+  },
+  {
+   ".id": "*48",
+   "time": "2026-11-18 11:40:47",
+   "topics": "pppoe,ppp,info",
+   "message": "<pppoe-123>: authenticated",
+   "extra-info": ""
+  },
+  {
+   ".id": "*49",
+   "time": "2026-11-18 11:40:47",
+   "topics": "pppoe,ppp,info",
+   "message": "<pppoe-123>: connected",
+   "extra-info": ""
+  },
+  {
+   ".id": "*4A",
+   "time": "2026-11-18 11:41:01",
+   "topics": "system,info",
+   "message": "hotspot server server2 changed by mac-msg(winbox):black@54:8C:A0:D8:52:01 (/ip hotspot set server2 address-pool=\"Radis Hotspot Pool\" addresses-per-mac=2 disabled=no idle-timeout=none interface=\"VLAN - Hotspot Radius\" keepalive-timeout=none login-timeout=none name=server2 profile=Hotspot1)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*4B",
+   "time": "2026-11-18 11:41:29",
+   "topics": "interface,info",
+   "message": "ether3 link down",
+   "extra-info": ""
+  },
+  {
+   ".id": "*4C",
+   "time": "2026-11-18 11:42:54",
+   "topics": "system,info",
+   "message": "hotspot server server2 changed by mac-msg(winbox):black@54:8C:A0:D8:52:01 (/ip hotspot set server2 address-pool=\"Radis Hotspot Pool\" addresses-per-mac=2 disabled=no idle-timeout=none interface=ether3 keepalive-timeout=none login-timeout=none name=server2 profile=Hotspot1)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*4D",
+   "time": "2026-11-18 11:43:08",
+   "topics": "system,info",
+   "message": "hotspot server profile Hotspot1 changed by mac-msg(winbox):black@54:8C:A0:D8:52:01 (/ip hotspot profile set [ find default=yes ] dns-name=wifi.login hotspot-address=0.0.0.0 html-directory=\"radious1-offline-portal-2026-12-06(2)\" html-directory-override=\"\" http-cookie-lifetime=0s http-proxy=0.0.0.0:0 install-hotspot-queue=no login-by=mac,cookie,http-pap,mac-cookie mac-auth-mode=mac-as-username-and-password name=Hotspot1 nas-port-type=wireless-802.11 radius-accounting=yes radius-default-domain=\"\" radius-interim-update=5m radius-location-id=\"\" radius-location-name=\"\" radius-mac-format=XX:XX:XX:XX:XX:XX smtp-server=0.0.0.0 split-user-domain=no use-radius=yes)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*4E",
+   "time": "2026-11-18 11:43:35",
+   "topics": "system,info",
+   "message": "hotspot server server2 changed by mac-msg(winbox):black@54:8C:A0:D8:52:01 (/ip hotspot set server2 addresses-per-mac=2 disabled=no idle-timeout=none interface=ether3 keepalive-timeout=none login-timeout=none name=server2 profile=Hotspot1)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*4F",
+   "time": "2026-11-18 11:44:08",
+   "topics": "interface,info",
+   "message": "ether3 link up (speed 100M, full duplex)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*50",
+   "time": "2026-11-18 11:44:10",
+   "topics": "interface,info",
+   "message": "ether3 link down",
+   "extra-info": ""
+  },
+  {
+   ".id": "*51",
+   "time": "2026-11-18 11:44:14",
+   "topics": "interface,info",
+   "message": "ether3 link up (speed 100M, full duplex)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*52",
+   "time": "2026-11-18 11:44:21",
+   "topics": "interface,info",
+   "message": "ether3 link down",
+   "extra-info": ""
+  },
+  {
+   ".id": "*53",
+   "time": "2026-11-18 11:44:25",
+   "topics": "interface,info",
+   "message": "ether3 link up (speed 100M, full duplex)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*54",
+   "time": "2026-11-18 11:44:25",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 assigned 10.20.20.209 for 80:3F:5D:8F:FB:07 ",
+   "extra-info": ""
+  },
+  {
+   ".id": "*55",
+   "time": "2026-11-18 11:47:55",
+   "topics": "interface,info",
+   "message": "ether3 link down",
+   "extra-info": ""
+  },
+  {
+   ".id": "*56",
+   "time": "2026-11-18 11:48:00",
+   "topics": "interface,info",
+   "message": "ether3 link up (speed 100M, full duplex)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*57",
+   "time": "2026-11-18 11:49:01",
+   "topics": "interface,info",
+   "message": "ether3 link down",
+   "extra-info": ""
+  },
+  {
+   ".id": "*59",
+   "time": "2026-11-18 11:49:14",
+   "topics": "interface,info",
+   "message": "ether3 link down",
+   "extra-info": ""
+  },
+  {
+   ".id": "*5A",
+   "time": "2026-11-18 11:49:16",
+   "topics": "interface,info",
+   "message": "ether3 link up (speed 100M, full duplex)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*5B",
+   "time": "2026-11-18 11:49:17",
+   "topics": "interface,info",
+   "message": "ether3 link down",
+   "extra-info": ""
+  },
+  {
+   ".id": "*5C",
+   "time": "2026-11-18 11:49:19",
+   "topics": "interface,info",
+   "message": "ether3 link up (speed 100M, full duplex)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*5D",
+   "time": "2026-11-18 11:50:12",
+   "topics": "interface,info",
+   "message": "ether3 link down",
+   "extra-info": ""
+  },
+  {
+   ".id": "*5E",
+   "time": "2026-11-18 11:50:20",
+   "topics": "interface,info",
+   "message": "ether3 link up (speed 100M, full duplex)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*5F",
+   "time": "2026-11-18 11:50:29",
+   "topics": "interface,info",
+   "message": "ether3 link down",
+   "extra-info": ""
+  },
+  {
+   ".id": "*60",
+   "time": "2026-11-18 11:50:31",
+   "topics": "interface,info",
+   "message": "ether3 link up (speed 100M, full duplex)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*61",
+   "time": "2026-11-18 11:50:34",
+   "topics": "interface,info",
+   "message": "ether3 link down",
+   "extra-info": ""
+  },
+  {
+   ".id": "*62",
+   "time": "2026-11-18 11:50:37",
+   "topics": "interface,info",
+   "message": "ether3 link up (speed 100M, full duplex)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*63",
+   "time": "2026-11-18 11:50:38",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 deassigned 10.20.20.209 for 80:3F:5D:8F:FB:07 ",
+   "extra-info": ""
+  },
+  {
+   ".id": "*65",
+   "time": "2026-11-18 11:51:12",
+   "topics": "system,info",
+   "message": "hotspot server profile Hotspot1 changed by mac-msg(winbox):black@54:8C:A0:D8:52:01 (/ip hotspot profile set [ find default=yes ] dns-name=wifi.login hotspot-address=0.0.0.0 html-directory=\"radious1-offline-portal-2026-12-06(2)\" html-directory-override=\"\" http-cookie-lifetime=0s http-proxy=0.0.0.0:0 install-hotspot-queue=no login-by=mac,cookie,http-pap,mac-cookie mac-auth-mode=mac-as-username-and-password name=Hotspot1 nas-port-type=wireless-802.11 radius-accounting=yes radius-default-domain=\"\" radius-interim-update=5m radius-location-id=\"\" radius-location-name=\"\" radius-mac-format=XX:XX:XX:XX:XX:XX smtp-server=0.0.0.0 split-user-domain=no use-radius=yes)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*66",
+   "time": "2026-11-18 11:51:26",
+   "topics": "system,info",
+   "message": "hotspot ip binding rule removed by mac-msg(winbox):black@54:8C:A0:D8:52:01 (/ip hotspot ip-binding remove *1)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*67",
+   "time": "2026-11-18 11:51:38",
+   "topics": "system,info,account",
+   "message": "user black logged in from 10.10.0.1 via api",
+   "extra-info": "app=api duser=black outcome=success src=10.10.0.1 "
+  },
+  {
+   ".id": "*68",
+   "time": "2026-11-18 11:51:38",
+   "topics": "system,info,account",
+   "message": "user black logged in from 10.10.0.1 via api",
+   "extra-info": "app=api duser=black outcome=success src=10.10.0.1 "
+  },
+  {
+   ".id": "*6A",
+   "time": "2026-11-18 11:51:40",
+   "topics": "system,info,account",
+   "message": "user black logged out from 10.10.0.1 via api",
+   "extra-info": "app=api duser=black outcome=success src=10.10.0.1 "
+  },
+  {
+   ".id": "*6B",
+   "time": "2026-11-18 11:52:14",
+   "topics": "system,info,account",
+   "message": "user black logged out from 54:8C:A0:D8:52:01 via winbox",
+   "extra-info": "app=winbox duser=black outcome=success "
+  },
+  {
+   ".id": "*6C",
+   "time": "2026-11-18 12:21:38",
+   "topics": "system,info,account",
+   "message": "user black logged in from 10.10.0.1 via api",
+   "extra-info": "app=api duser=black outcome=success src=10.10.0.1 "
+  },
+  {
+   ".id": "*6D",
+   "time": "2026-11-18 12:21:39",
+   "topics": "system,info,account",
+   "message": "user black logged in from 10.10.0.1 via api",
+   "extra-info": "app=api duser=black outcome=success src=10.10.0.1 "
+  },
+  {
+   ".id": "*6E",
+   "time": "2026-11-18 12:21:40",
+   "topics": "system,info,account",
+   "message": "user black logged out from 10.10.0.1 via api",
+   "extra-info": "app=api duser=black outcome=success src=10.10.0.1 "
+  },
+  {
+   ".id": "*6F",
+   "time": "2026-11-18 12:21:40",
+   "topics": "system,info,account",
+   "message": "user black logged out from 10.10.0.1 via api",
+   "extra-info": "app=api duser=black outcome=success src=10.10.0.1 "
+  },
+  {
+   ".id": "*70",
+   "time": "2026-11-18 12:42:59",
+   "topics": "interface,info",
+   "message": "ether3 link down",
+   "extra-info": ""
+  },
+  {
+   ".id": "*71",
+   "time": "2026-11-18 12:43:03",
+   "topics": "interface,info",
+   "message": "ether3 link up (speed 100M, full duplex)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*72",
+   "time": "2026-11-18 12:43:03",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 deassigned 10.20.20.209 for 80:3F:5D:8F:FB:07 ",
+   "extra-info": ""
+  },
+  {
+   ".id": "*73",
+   "time": "2026-11-18 12:43:03",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 assigned 10.20.20.209 for 80:3F:5D:8F:FB:07 ",
+   "extra-info": ""
+  },
+  {
+   ".id": "*74",
+   "time": "2026-11-18 12:46:01",
+   "topics": "interface,info",
+   "message": "ether3 link down",
+   "extra-info": ""
+  },
+  {
+   ".id": "*75",
+   "time": "2026-11-18 12:46:03",
+   "topics": "interface,info",
+   "message": "ether3 link up (speed 100M, full duplex)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*76",
+   "time": "2026-11-18 12:46:04",
+   "topics": "interface,info",
+   "message": "ether3 link down",
+   "extra-info": ""
+  },
+  {
+   ".id": "*77",
+   "time": "2026-11-18 12:46:20",
+   "topics": "interface,info",
+   "message": "ether3 link up (speed 100M, full duplex)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*78",
+   "time": "2026-11-18 12:46:26",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 assigned 10.20.20.208 for 9C:53:22:E8:E4:F2 TL-WR840N",
+   "extra-info": ""
+  },
+  {
+   ".id": "*79",
+   "time": "2026-11-18 12:46:28",
+   "topics": "interface,info",
+   "message": "ether3 link down",
+   "extra-info": ""
+  },
+  {
+   ".id": "*7A",
+   "time": "2026-11-18 12:46:29",
+   "topics": "interface,info",
+   "message": "ether3 link up (speed 100M, full duplex)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*7B",
+   "time": "2026-11-18 12:50:12",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 assigned 10.20.20.221 for 70:4D:E7:47:BE:57 ",
+   "extra-info": ""
+  },
+  {
+   ".id": "*7C",
+   "time": "2026-11-18 12:50:36",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 assigned 10.20.20.207 for 96:C6:56:11:A8:1E ",
+   "extra-info": ""
+  },
+  {
+   ".id": "*7E",
+   "time": "2026-11-18 12:51:18",
+   "topics": "interface,info",
+   "message": "ether3 link up (speed 100M, full duplex)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*7F",
+   "time": "2026-11-18 12:51:24",
+   "topics": "interface,info",
+   "message": "ether3 link down",
+   "extra-info": ""
+  },
+  {
+   ".id": "*80",
+   "time": "2026-11-18 12:51:25",
+   "topics": "interface,info",
+   "message": "ether3 link up (speed 100M, full duplex)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*81",
+   "time": "2026-11-18 12:51:28",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 assigned 10.20.20.206 for 9C:53:22:E8:E4:F3 TL-WR840N",
+   "extra-info": ""
+  },
+  {
+   ".id": "*82",
+   "time": "2026-11-18 12:51:38",
+   "topics": "system,info,account",
+   "message": "user black logged in from 10.10.0.1 via api",
+   "extra-info": "app=api duser=black outcome=success src=10.10.0.1 "
+  },
+  {
+   ".id": "*83",
+   "time": "2026-11-18 12:51:38",
+   "topics": "system,info,account",
+   "message": "user black logged in from 10.10.0.1 via api",
+   "extra-info": "app=api duser=black outcome=success src=10.10.0.1 "
+  },
+  {
+   ".id": "*84",
+   "time": "2026-11-18 12:51:40",
+   "topics": "system,info,account",
+   "message": "user black logged out from 10.10.0.1 via api",
+   "extra-info": "app=api duser=black outcome=success src=10.10.0.1 "
+  },
+  {
+   ".id": "*85",
+   "time": "2026-11-18 12:51:40",
+   "topics": "system,info,account",
+   "message": "user black logged out from 10.10.0.1 via api",
+   "extra-info": "app=api duser=black outcome=success src=10.10.0.1 "
+  },
+  {
+   ".id": "*86",
+   "time": "2026-11-18 13:17:16",
+   "topics": "interface,info",
+   "message": "ether3 link down",
+   "extra-info": ""
+  },
+  {
+   ".id": "*87",
+   "time": "2026-11-18 13:17:19",
+   "topics": "interface,info",
+   "message": "ether3 link up (speed 100M, full duplex)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*88",
+   "time": "2026-11-18 13:17:28",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 assigned 10.20.20.205 for 32:5E:20:F5:57:4E ",
+   "extra-info": ""
+  },
+  {
+   ".id": "*89",
+   "time": "2026-11-18 13:19:40",
+   "topics": "interface,info",
+   "message": "ether3 link down",
+   "extra-info": ""
+  },
+  {
+   ".id": "*8A",
+   "time": "2026-11-18 13:19:42",
+   "topics": "interface,info",
+   "message": "ether3 link up (speed 100M, full duplex)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*8B",
+   "time": "2026-11-18 13:19:43",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 deassigned 10.20.20.206 for 9C:53:22:E8:E4:F3 TL-WR840N",
+   "extra-info": ""
+  },
+  {
+   ".id": "*8C",
+   "time": "2026-11-18 13:19:44",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 assigned 10.20.20.206 for 9C:53:22:E8:E4:F3 TL-WR840N",
+   "extra-info": ""
+  },
+  {
+   ".id": "*8D",
+   "time": "2026-11-18 13:21:38",
+   "topics": "system,info,account",
+   "message": "user black logged in from 10.10.0.1 via api",
+   "extra-info": "app=api duser=black outcome=success src=10.10.0.1 "
+  },
+  {
+   ".id": "*8E",
+   "time": "2026-11-18 13:21:38",
+   "topics": "system,info,account",
+   "message": "user black logged in from 10.10.0.1 via api",
+   "extra-info": "app=api duser=black outcome=success src=10.10.0.1 "
+  },
+  {
+   ".id": "*8F",
+   "time": "2026-11-18 13:21:39",
+   "topics": "system,info,account",
+   "message": "user black logged out from 10.10.0.1 via api",
+   "extra-info": "app=api duser=black outcome=success src=10.10.0.1 "
+  },
+  {
+   ".id": "*90",
+   "time": "2026-11-18 13:21:39",
+   "topics": "system,info,account",
+   "message": "user black logged out from 10.10.0.1 via api",
+   "extra-info": "app=api duser=black outcome=success src=10.10.0.1 "
+  },
+  {
+   ".id": "*91",
+   "time": "2026-11-18 13:27:33",
+   "topics": "interface,info",
+   "message": "ether3 link down",
+   "extra-info": ""
+  },
+  {
+   ".id": "*92",
+   "time": "2026-11-18 13:27:35",
+   "topics": "interface,info",
+   "message": "ether3 link up (speed 100M, full duplex)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*93",
+   "time": "2026-11-18 13:28:31",
+   "topics": "interface,info",
+   "message": "ether3 link down",
+   "extra-info": ""
+  },
+  {
+   ".id": "*94",
+   "time": "2026-11-18 13:28:46",
+   "topics": "interface,info",
+   "message": "ether3 link up (speed 100M, full duplex)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*95",
+   "time": "2026-11-18 13:28:53",
+   "topics": "interface,info",
+   "message": "ether3 link down",
+   "extra-info": ""
+  },
+  {
+   ".id": "*96",
+   "time": "2026-11-18 13:29:05",
+   "topics": "interface,info",
+   "message": "ether3 link up (speed 100M, full duplex)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*97",
+   "time": "2026-11-18 13:29:37",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 deassigned 10.20.20.221 for 70:4D:E7:47:BE:57 ",
+   "extra-info": ""
+  },
+  {
+   ".id": "*98",
+   "time": "2026-11-18 13:29:40",
+   "topics": "dhcp,info",
+   "message": "dhcp-e3 assigned 10.20.20.221 for 70:4D:E7:47:BE:57 ",
+   "extra-info": ""
+  },
+  {
+   ".id": "*99",
+   "time": "2026-11-18 13:32:13",
+   "topics": "system,error,critical",
+   "message": "login failure for user black from 54:8C:A0:D8:52:01 via winbox",
+   "extra-info": "app=winbox duser=black outcome=failure "
+  },
+  {
+   ".id": "*9A",
+   "time": "2026-11-18 13:32:17",
+   "topics": "system,info,account",
+   "message": "user black logged in from 54:8C:A0:D8:52:01 via winbox",
+   "extra-info": "app=winbox duser=black outcome=success "
+  },
+  {
+   ".id": "*9B",
+   "time": "2026-11-18 13:33:43",
+   "topics": "system,info",
+   "message": "hotspot server server2 changed by mac-msg(winbox):black@54:8C:A0:D8:52:01 (/ip hotspot set server2 addresses-per-mac=2 disabled=no idle-timeout=none interface=\"VLAN - Hotspot Radius\" keepalive-timeout=none login-timeout=none name=server2 profile=Hotspot1)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*9C",
+   "time": "2026-11-18 13:38:00",
+   "topics": "interface,info",
+   "message": "ether3 link down",
+   "extra-info": ""
+  },
+  {
+   ".id": "*9D",
+   "time": "2026-11-18 13:38:02",
+   "topics": "interface,info",
+   "message": "ether3 link up (speed 100M, full duplex)",
+   "extra-info": ""
+  },
+  {
+   ".id": "*9E",
+   "time": "2026-11-18 13:46:04",
+   "topics": "system,info,account",
+   "message": "user black logged in from 10.10.0.1 via api",
+   "extra-info": "app=api duser=black outcome=success src=10.10.0.1 "
+  },
+  {
+   ".id": "*9F",
+   "time": "2026-11-18 13:46:04",
+   "topics": "system,info,account",
+   "message": "user black logged out from 10.10.0.1 via api",
+   "extra-info": "app=api duser=black outcome=success src=10.10.0.1 "
+  },
+  {
+   ".id": "*A0",
+   "time": "2026-11-18 13:46:29",
+   "topics": "system,info,account",
+   "message": "user black logged in from 10.10.0.1 via api",
+   "extra-info": "app=api duser=black outcome=success src=10.10.0.1 "
+  }
+ ],
+ "history": [
+  {
+   ".id": "*14",
+   "redo": "/ip hotspot set server2 addresses-per-mac=2 disabled=false \\\r\n    idle-timeout=none interface=\"VLAN - Hotspot Radius\" \\\r\n    keepalive-timeout=none login-timeout=none name=server2 profile=\\\r\n    Hotspot1\r\n",
+   "undo": "/ip hotspot set server2 interface=ether3\r\n",
+   "action": "hotspot server server2 changed",
+   "by": "black",
+   "policy": "write",
+   "time": "2026-11-18 13:33:43",
+   "trace": "mac-msg(winbox):black@54:8C:A0:D8:52:01",
+   "undoable": "true"
+  },
+  {
+   ".id": "*13",
+   "redo": "/ip hotspot ip-binding remove *1\r\n",
+   "undo": "/ip hotspot ip-binding add address=10.20.20.2 comment=\\\r\n    \"RADIUS server PC (LOCK1)\" disabled=false server=server2 type=\\\r\n    bypassed\r\n",
+   "action": "hotspot ip binding rule removed",
+   "by": "black",
+   "policy": "write",
+   "time": "2026-11-18 11:51:26",
+   "trace": "mac-msg(winbox):black@54:8C:A0:D8:52:01",
+   "undoable": "true"
+  },
+  {
+   ".id": "*11",
+   "redo": "/ip hotspot set server2 addresses-per-mac=2 disabled=false \\\r\n    idle-timeout=none interface=ether3 keepalive-timeout=none \\\r\n    login-timeout=none name=server2 profile=Hotspot1\r\n",
+   "undo": "/ip hotspot set server2 address-pool=\"Radis Hotspot Pool\"\r\n",
+   "action": "hotspot server server2 changed",
+   "by": "black",
+   "policy": "write",
+   "time": "2026-11-18 11:43:35",
+   "trace": "mac-msg(winbox):black@54:8C:A0:D8:52:01",
+   "undoable": "true"
+  },
+  {
+   ".id": "*F",
+   "redo": "/ip hotspot set server2 address-pool=\"Radis Hotspot Pool\" \\\r\n    addresses-per-mac=2 disabled=false idle-timeout=none interface=\\\r\n    ether3 keepalive-timeout=none login-timeout=none name=server2 \\\r\n    profile=Hotspot1\r\n",
+   "undo": "/ip hotspot set server2 interface=\"VLAN - Hotspot Radius\"\r\n",
+   "action": "hotspot server server2 changed",
+   "by": "black",
+   "policy": "write",
+   "time": "2026-11-18 11:42:54",
+   "trace": "mac-msg(winbox):black@54:8C:A0:D8:52:01",
+   "undoable": "true"
+  },
+  {
+   ".id": "*E",
+   "redo": "/ip hotspot set server2 address-pool=\"Radis Hotspot Pool\" \\\r\n    addresses-per-mac=2 disabled=false idle-timeout=none interface=\\\r\n    \"VLAN - Hotspot Radius\" keepalive-timeout=none login-timeout=\\\r\n    none name=server2 profile=Hotspot1\r\n",
+   "undo": "/ip hotspot set server2 interface=ether3\r\n",
+   "action": "hotspot server server2 changed",
+   "by": "black",
+   "policy": "write",
+   "time": "2026-11-18 11:41:01",
+   "trace": "mac-msg(winbox):black@54:8C:A0:D8:52:01",
+   "undoable": "true"
+  },
+  {
+   ".id": "*C",
+   "redo": "/ip dhcp-server lease remove *9A\r\n",
+   "undo": "/ip dhcp-server lease add address=10.20.20.221 address-lists=\"\" \\\r\n    agent-circuit-id=\"\" agent-remote-id=\"\" client-id=\\\r\n    1:70:4d:e7:47:be:57 dhcp-option=\"\" disabled=false mac-address=\\\r\n    70:4D:E7:47:BE:57 server=dhcp-e3\r\n",
+   "action": "dhcp lease removed",
+   "by": "black",
+   "policy": "write",
+   "time": "2026-11-18 11:40:02",
+   "trace": "mac-msg(winbox):black@54:8C:A0:D8:52:01",
+   "undoable": "true"
+  },
+  {
+   ".id": "*B",
+   "redo": "/ip dhcp-server lease remove *88\r\n",
+   "undo": "/ip dhcp-server lease add address=10.20.20.220 address-lists=\"\" \\\r\n    agent-circuit-id=\"\" agent-remote-id=\"\" client-id=\\\r\n    1:0:a:0:6f:da:b4 dhcp-option=\"\" disabled=false mac-address=\\\r\n    00:0A:00:6F:DA:B4 server=dhcp-e3\r\n",
+   "action": "dhcp lease removed",
+   "by": "black",
+   "policy": "write",
+   "time": "2026-11-18 11:40:02",
+   "trace": "mac-msg(winbox):black@54:8C:A0:D8:52:01",
+   "undoable": "true"
+  },
+  {
+   ".id": "*A",
+   "redo": "/ip dhcp-server lease remove *97\r\n",
+   "undo": "/ip dhcp-server lease add address=10.20.20.219 address-lists=\"\" \\\r\n    agent-circuit-id=\"\" agent-remote-id=\"\" client-id=\\\r\n    1:76:5e:98:4f:fb:11 dhcp-option=\"\" disabled=false mac-address=\\\r\n    76:5E:98:4F:FB:11 server=dhcp-e3\r\n",
+   "action": "dhcp lease removed",
+   "by": "black",
+   "policy": "write",
+   "time": "2026-11-18 11:40:02",
+   "trace": "mac-msg(winbox):black@54:8C:A0:D8:52:01",
+   "undoable": "true"
+  },
+  {
+   ".id": "*9",
+   "redo": "/ip dhcp-server lease remove *8C\r\n",
+   "undo": "/ip dhcp-server lease add address=10.20.20.217 address-lists=\"\" \\\r\n    agent-circuit-id=\"\" agent-remote-id=\"\" client-id=\\\r\n    1:7e:10:75:85:a9:84 dhcp-option=\"\" disabled=false mac-address=\\\r\n    7E:10:75:85:A9:84 server=dhcp-e3\r\n",
+   "action": "dhcp lease removed",
+   "by": "black",
+   "policy": "write",
+   "time": "2026-11-18 11:40:02",
+   "trace": "mac-msg(winbox):black@54:8C:A0:D8:52:01",
+   "undoable": "true"
+  },
+  {
+   ".id": "*8",
+   "redo": "/ip dhcp-server lease remove *90\r\n",
+   "undo": "/ip dhcp-server lease add address=10.20.20.216 address-lists=\"\" \\\r\n    agent-circuit-id=\"\" agent-remote-id=\"\" client-id=\\\r\n    1:54:8c:a0:d8:52:1 dhcp-option=\"\" disabled=false mac-address=\\\r\n    54:8C:A0:D8:52:01 server=dhcp-e3\r\n",
+   "action": "dhcp lease removed",
+   "by": "black",
+   "policy": "write",
+   "time": "2026-11-18 11:40:02",
+   "trace": "mac-msg(winbox):black@54:8C:A0:D8:52:01",
+   "undoable": "true"
+  },
+  {
+   ".id": "*7",
+   "redo": "/ip dhcp-server lease remove *91\r\n",
+   "undo": "/ip dhcp-server lease add address=10.20.20.215 address-lists=\"\" \\\r\n    agent-circuit-id=\"\" agent-remote-id=\"\" client-id=\\\r\n    1:60:8e:8:9:3b:5f dhcp-option=\"\" disabled=false mac-address=\\\r\n    60:8E:08:09:3B:5F server=dhcp-e3\r\n",
+   "action": "dhcp lease removed",
+   "by": "black",
+   "policy": "write",
+   "time": "2026-11-18 11:40:02",
+   "trace": "mac-msg(winbox):black@54:8C:A0:D8:52:01",
+   "undoable": "true"
+  },
+  {
+   ".id": "*6",
+   "redo": "/ip dhcp-server lease remove *92\r\n",
+   "undo": "/ip dhcp-server lease add address=10.20.20.214 address-lists=\"\" \\\r\n    agent-circuit-id=\"\" agent-remote-id=\"\" client-id=\\\r\n    1:6e:6b:14:37:e2:ce dhcp-option=\"\" disabled=false mac-address=\\\r\n    6E:6B:14:37:E2:CE server=dhcp-e3\r\n",
+   "action": "dhcp lease removed",
+   "by": "black",
+   "policy": "write",
+   "time": "2026-11-18 11:40:02",
+   "trace": "mac-msg(winbox):black@54:8C:A0:D8:52:01",
+   "undoable": "true"
+  },
+  {
+   ".id": "*5",
+   "redo": "/ip dhcp-server lease remove *93\r\n",
+   "undo": "/ip dhcp-server lease add address=10.20.20.213 address-lists=\"\" \\\r\n    agent-circuit-id=\"\" agent-remote-id=\"\" client-id=\\\r\n    1:7a:5b:ee:d6:c1:97 dhcp-option=\"\" disabled=false mac-address=\\\r\n    7A:5B:EE:D6:C1:97 server=dhcp-e3\r\n",
+   "action": "dhcp lease removed",
+   "by": "black",
+   "policy": "write",
+   "time": "2026-11-18 11:40:02",
+   "trace": "mac-msg(winbox):black@54:8C:A0:D8:52:01",
+   "undoable": "true"
+  },
+  {
+   ".id": "*4",
+   "redo": "/ip dhcp-server lease remove *94\r\n",
+   "undo": "/ip dhcp-server lease add address=10.20.20.212 address-lists=\"\" \\\r\n    agent-circuit-id=\"\" agent-remote-id=\"\" client-id=\\\r\n    1:6e:4:cc:a8:2:22 dhcp-option=\"\" disabled=false mac-address=\\\r\n    6E:04:CC:A8:02:22 server=dhcp-e3\r\n",
+   "action": "dhcp lease removed",
+   "by": "black",
+   "policy": "write",
+   "time": "2026-11-18 11:40:02",
+   "trace": "mac-msg(winbox):black@54:8C:A0:D8:52:01",
+   "undoable": "true"
+  },
+  {
+   ".id": "*3",
+   "redo": "/ip dhcp-server lease remove *95\r\n",
+   "undo": "/ip dhcp-server lease add address=10.20.20.211 address-lists=\"\" \\\r\n    agent-circuit-id=\"\" agent-remote-id=\"\" client-id=\\\r\n    1:4e:c4:5e:a3:c9:2b dhcp-option=\"\" disabled=false mac-address=\\\r\n    4E:C4:5E:A3:C9:2B server=dhcp-e3\r\n",
+   "action": "dhcp lease removed",
+   "by": "black",
+   "policy": "write",
+   "time": "2026-11-18 11:40:02",
+   "trace": "mac-msg(winbox):black@54:8C:A0:D8:52:01",
+   "undoable": "true"
+  },
+  {
+   ".id": "*2",
+   "redo": "/ip dhcp-server lease remove *9B\r\n",
+   "undo": "/ip dhcp-server lease add address=10.20.20.210 address-lists=\"\" \\\r\n    agent-circuit-id=\"\" agent-remote-id=\"\" client-id=\\\r\n    1:a:85:6d:8:54:7d dhcp-option=\"\" disabled=false mac-address=\\\r\n    0A:85:6D:08:54:7D server=dhcp-e3\r\n",
+   "action": "dhcp lease removed",
+   "by": "black",
+   "policy": "write",
+   "time": "2026-11-18 11:40:02",
+   "trace": "mac-msg(winbox):black@54:8C:A0:D8:52:01",
+   "undoable": "true"
+  },
+  {
+   ".id": "*1",
+   "redo": "/ip dhcp-server lease remove *9C\r\n",
+   "undo": "/ip dhcp-server lease add address=10.20.20.209 address-lists=\"\" \\\r\n    agent-circuit-id=\"\" agent-remote-id=\"\" client-id=\\\r\n    1:80:3f:5d:8f:fb:7 dhcp-option=\"\" disabled=false mac-address=\\\r\n    80:3F:5D:8F:FB:07 server=dhcp-e3\r\n",
+   "action": "dhcp lease removed",
+   "by": "black",
+   "policy": "write",
+   "time": "2026-11-18 11:40:02",
+   "trace": "mac-msg(winbox):black@54:8C:A0:D8:52:01",
+   "undoable": "true"
+  }
+ ]
+}
