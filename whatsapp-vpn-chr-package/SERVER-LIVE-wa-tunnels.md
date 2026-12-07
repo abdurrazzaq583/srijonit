@@ -15,10 +15,12 @@
 | PPP Profile | `wa-tun-10m` | `rate-limit=10M/10M`, বাকি সব একই |
 | PPP Profile | `wa-tun-20m` | `rate-limit=20M/20M`, বাকি সব একই |
 | PPP Profile | `wa-tun-30m` | `rate-limit=30M/30M`, বাকি সব একই |
+| PPP Profile | `wa-tun-100m` | `rate-limit=100M/100M`, বাকি সব একই |
 | PPP Secret | `wa-5m` | `service=sstp`, `profile=wa-tun-5m` |
 | PPP Secret | `wa-10m` | `service=sstp`, `profile=wa-tun-10m` |
 | PPP Secret | `wa-20m` | `service=sstp`, `profile=wa-tun-20m` |
 | PPP Secret | `wa-30m` | `service=sstp`, `profile=wa-tun-30m` |
+| PPP Secret | `albashirvpn` | `service=sstp`, `profile=wa-tun-100m` (Al Bashir, 100M) |
 | Address list | `WA_DST` | 34টি Meta/WhatsApp (AS32934) IPv4 prefix |
 | Firewall (forward) | `WA-TUN 1 established` … `WA-TUN 6 drop everything else` | আইডি `*18`–`*1D`, বিদ্যমান accept-all রুল `*E` এর **উপরে** |
 | NAT (srcnat) | `WA-TUN NAT` | masquerade `src=10.20.0.0/24` → `out-interface=ether2` |
@@ -50,6 +52,7 @@
 | 10 Mbps | `wa-10m` | `vpn.torongo.app` | 443 | `wa-tun-10m` | 10M/10M |
 | 20 Mbps | `wa-20m` | `vpn.torongo.app` | 443 | `wa-tun-20m` | 20M/20M |
 | 30 Mbps | `wa-30m` | `vpn.torongo.app` | 443 | `wa-tun-30m` | 30M/30M |
+| 100 Mbps | `albashirvpn` | `vpn.torongo.app` | 443 | `wa-tun-100m` | 100M/100M |
 
 > পাসওয়ার্ড ইচ্ছাকৃতভাবে এই ফাইলে নেই (MEGA/GitHub-এ সিক্রেট রাখা নিষেধ)।
 > পাসওয়ার্ড আছে এখানে: `C:\Users\HJ\AppData\Local\opencode-runtime\torongo-wa-tunnels\credentials.txt`
@@ -88,6 +91,17 @@
 **Windows:** Settings → VPN → Add → SSTP → address `vpn.torongo.app`, username/password। সার্টিফিকেট ওয়ার্নিং এলে accept করুন।
 **Android:** ওয়াইফাই সেটিংস → VPN → SSTP/IKEv2 ক্লায়েন্ট অ্যাপ (certificate trust বন্ধ রাখুন)।
 
+### ৩.১ Al Bashir (100M) — এক পেস্ট স্ক্রিপ্ট
+`40-client-albashir-100m.rsc` ফাইলটা পুরোটা Al Bashir-এর MikroTik-এ
+`Winbox → New Terminal`-এ পেস্ট করলেই কাজ শেষ। স্ক্রিপ্টটা নিজে:
+- SSTP client `wa-albashir` বানায় (`albashirvpn` ইউজার, 100M profile)
+- WhatsApp/Meta IP (`wa_dst_ab` লিস্ট) → টানেল রুট বসায়
+- টানেলের জন্য NAT masquerade + MSS clamp দেয়
+- শুধু WhatsApp ট্রাফিক টানেল দিয়ে যাবে, বাকি সব লোকাল ISP দিয়ে চলবে
+
+রেডি ফাইল (রিয়েল পাসওয়ার্ড সহ, MEGA-র বাইরে):
+`C:\Users\HJ\AppData\Local\opencode-runtime\torongo-wa-tunnels\albashir-client-100m-READY.rsc`
+
 ---
 
 ## ৪. টেস্ট করার নিয়ম
@@ -123,10 +137,12 @@
 /ppp/secret/remove  [find where name="wa-10m"]
 /ppp/secret/remove  [find where name="wa-20m"]
 /ppp/secret/remove  [find where name="wa-30m"]
+/ppp/secret/remove  [find where name="albashirvpn"]
 /ppp/profile/remove [find where name="wa-tun-5m"]
 /ppp/profile/remove [find where name="wa-tun-10m"]
 /ppp/profile/remove [find where name="wa-tun-20m"]
 /ppp/profile/remove [find where name="wa-tun-30m"]
+/ppp/profile/remove [find where name="wa-tun-100m"]
 /ip/pool/remove     [find where name="wa-tun-pool"]
 ```
 
