@@ -1,0 +1,46 @@
+{
+  "at": "2026-12-07T13:11:17.586Z",
+  "steps": [
+    {
+      "t": "2026-12-07T13:11:18.655Z",
+      "step": "connected",
+      "data": true
+    },
+    {
+      "t": "2026-12-07T13:11:19.339Z",
+      "step": "before",
+      "data": [
+        {
+          "mode": "home",
+          "hotspot": "false",
+          "attempt-count": "1"
+        }
+      ]
+    },
+    {
+      "t": "2026-12-07T13:13:24.595Z",
+      "step": "update-call-ended",
+      "data": "API response timeout"
+    },
+    {
+      "t": "2026-12-07T13:14:12.498Z",
+      "step": "poll",
+      "data": {
+        "attempt": 3,
+        "dm": [
+          {
+            "mode": "home",
+            "hotspot": "true",
+            "attempt-count": "0"
+          }
+        ],
+        "uptime": "1m7s"
+      }
+    },
+    {
+      "t": "2026-12-07T13:14:12.499Z",
+      "step": "result",
+      "data": "HOTSPOT ENABLED"
+    }
+  ]
+}
