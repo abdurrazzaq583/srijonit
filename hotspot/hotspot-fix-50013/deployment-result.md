@@ -165,3 +165,10 @@ ether3, ether4, ether5, ether6  →  সবগুলোতে 10.5.50.1/22
 - `C:\Users\HJ\AppData\Local\opencode-runtime\ttlguard\fix-hotspot-50013.js`
 - `C:\Users\HJ\AppData\Local\opencode-runtime\ttlguard\devmode-enable-50013.json`
 - `C:\Users\HJ\AppData\Local\opencode-runtime\ttlguard\fix-hotspot-50013-result.json`
+
+---
+
+## ৮. পরবর্তী আপডেট — Tether Guard (HS-TTL) পুনরায় সক্রিয়
+
+HotSpot চালু হওয়ার পর ৬টি `HS-TTL` rule আবার enable করা হয়েছে, যাতে logged-in client tethering দিয়ে অন্য ডিভাইসে net share করতে না পারে। বিস্তারিত:
+`hotspot/Tether Guard/deployments/vpn.torongo.app-50013/activation-after-hotspot-fix.md`
