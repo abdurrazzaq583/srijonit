@@ -273,3 +273,47 @@ on-error={ :log warning "Telegram login notification failed" }
 | **পরিবর্তন হয়েছে?** | **না — সম্পূর্ণ read-only।** |
 
 > **এক লাইনে:** MikroTik-টি TNR-এর ৩টি টানেলের কেন্দ্র — `Torongo-VPN` (SSTP, রিমোট অ্যাক্সেস), `TNRSOFT_Remote LT2P` (L2TP, প্যানেল সিঙ্ক), `TNRVoice` (L2TP, WhatsApp/IMO); আর Telegram notification আসে `TNR` hotspot profile-এর স্ক্রিপ্ট থেকে — যা এখন `/tool fetch` saturation-এর কারণে বন্ধ।
+
+---
+
+## ১০. `Torongo-VPN` বন্ধ করলে TNRVoice-এ প্রভাব পড়বে কি?
+
+**সংক্ষেপে: না — TNRVoice সম্পূর্ণ আলাদা।** শুধু **ম্যানেজমেন্ট অ্যাক্সেস** হারাবেন।
+
+### নির্ভরতা যাচাই (কনফিগ-স্তরে)
+
+| যাচাই | ফল |
+|---|---|
+| `/ip route`-এ `Torongo-VPN` | মাত্র একটি connected route — `10.10.0.1/32` (নিজের টানেল IP) |
+| `add-default-route` | **`false`** — কোনো ট্রাফিক এই টানেলে যায় না |
+| `/ip firewall mangle`-এ `Torongo-VPN` | ❌ নেই (শুধু ether1–6 TTL + port/IMO rules) |
+| `/ip firewall nat`-এ `Torongo-VPN` | ❌ নেই (`out-interface` শুধু `TNRVoice`) |
+| `VoiceRoute` টেবিল | gateway = **`TNRVoice`**, `check-gateway=ping` — SSTP-এর সাথে সম্পর্ক নেই |
+| সার্ভার | `vpn.torongo.app` = `38.60.235.19`; TNRVoice = `45.86.228.120` — **আলাদা হোস্ট** |
+| রেডিয়াস | `188.42.81.135` — WAN দিয়ে সরাসরি, টানেল-নিরপেক্ষ |
+
+### কী প্রভাবিত হবে না ✅
+
+- **TNRVoice / WhatsApp / IMO / VoIP** — আলাদা L2TP টানেল, আলাদা routing table, আলাদা mangle; কিছুই বদলাবে না
+- HotSpot login, RADIUS auth/accounting, mac-cookie, panel sync (`10.255.x`), DNS/hotspot page
+- TTL guard, ৩৮টি AP/OLT port-forward, ৩৬৮ GB VoIP ট্রাফিকের পথ
+
+### কী হারাবেন ⚠️
+
+- `10.10.0.10`-এ রিমোট winbox/API অ্যাক্সেস — **এই সেশনটিই সাথে সাথে কেটে যাবে**
+- `vpn.torongo.app:50009` দিয়ে বাইরে থেকে আর ঢোকা যাবে না (রাউটার ISP NAT-এর পিছনে)
+
+### রিকভারি পথ (গুরুত্বপূর্ণ)
+
+1. **প্যানেল টানেল** — `TNRSOFT_Remote LT2P` (`10.255.0.1`) দিয়ে `tnrsoftApi-hNj` (full group) API login করতে পারে → panel থেকে আবার enable করা সম্ভব
+2. **অনসাইট** — সরাসরি ether7-WAN/লোকাল থেকে winbox
+3. ⛔ `/ip cloud` DDNS কাজ করবে না ("behind NAT"), তাই শুধু ওই নামের উপর ভরসা করবেন না
+
+### নিরাপদ পদ্ধতি (করলে)
+
+```
+# remove নয় — শুধু disable (কনফিগ থেকে মুছবেন না)
+/interface sstp-client disable [find name="Torongo-VPN"]
+```
+
+> disable করার আগে নিশ্চিত করুন panel/onsite পথ কাজ করছে; না হলে রাউটার থেকে নিজেই লক-আউট হওয়ার ঝুঁকি আছে।
