@@ -74,6 +74,15 @@
         }
 
         /* Header Stats */
+        .allocation-settings {
+            background:#fff; border-radius:10px; padding:12px 16px; margin-bottom:18px;
+            box-shadow:0 1px 3px rgba(0,0,0,.08); display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+        }
+        .allocation-settings summary { cursor:pointer; font-weight:600; color:#0f2b3d; }
+        .allocation-settings label { font-size:13px; }
+        .allocation-settings select { padding:7px 10px; border:1px solid #ddd; border-radius:6px; }
+        .allocation-settings small { flex-basis:100%; color:#666; }
+
         .stats-header {
             display: flex;
             gap: 20px;
@@ -150,6 +159,35 @@
         .client-table tr:hover {
             background: #f8f9ff;
         }
+
+        .month-list-mini {
+            width: 92px;
+            max-height: 72px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            padding: 2px 3px 2px 0;
+        }
+
+        .month-chip-mini {
+            display: block;
+            width: 100%;
+            border: 0;
+            border-radius: 4px;
+            padding: 3px 4px;
+            text-align: center;
+            line-height: 15px;
+            font-size: 10px;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .month-chip-paid { background:#d4edda; color:#155724; }
+        .month-chip-unpaid { background:#f8d7da; color:#721c24; }
+        .month-chip-partial { background:linear-gradient(90deg,#b7e4c7 0 50%,#ffe69c 50% 100%); color:#493d00; }
+        .month-chip-empty { color:#888; font-size:11px; }
+
 
         .status-badge {
             display: inline-block;
@@ -309,6 +347,30 @@
             transform: translateX(3px);
         }
 
+        .invoice-history-grid {
+            max-height: 500px;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            align-content: start;
+            gap: 10px;
+            padding: 2px 5px 2px 0;
+        }
+
+        .invoice-history-grid .invoice-item-modal {
+            min-width: 0;
+            margin: 0;
+            padding: 11px;
+        }
+
+        .invoice-history-grid .invoice-month { font-size: 14px; margin-bottom: 6px; }
+        .invoice-history-grid .invoice-details { gap: 6px 10px; font-size: 11px; }
+        .invoice-history-grid .invoice-item-modal small { font-size: 10px; line-height: 1.4; overflow-wrap: anywhere; }
+
+        @media (max-width: 620px) {
+            .invoice-history-grid { grid-template-columns: 1fr; }
+        }
+
         .invoice-month {
             font-weight: bold;
             font-size: 16px;
@@ -392,6 +454,10 @@
             font-weight: bold;
         }
 
+        .month-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+        .month-btn { padding: 7px 3px; min-width: 0; font-size: 10px; }
+        .month-btn small { font-size: 9px; }
+        @media (max-width: 620px) { .month-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
         /* Invoice Detail Modal */
         .invoice-detail-grid {
             display: grid;
@@ -461,6 +527,21 @@
             <div class="stat-card"><h3>Active Connections</h3><div class="value" id="activeCount">0</div></div>
         </div>
 
+        <details class="allocation-settings" open>
+            <summary>⚙️ Payment Allocation Setting</summary>
+            <label for="invoiceAllocationOrder">Balance will pay:</label>
+            <select id="invoiceAllocationOrder" onchange="saveInvoiceAllocationOrder(this.value)">
+                <option value="oldest">Oldest unpaid invoice first</option>
+                <option value="newest">Newest unpaid invoice first</option>
+            </select>
+            <label for="manualRechargeOrder">Manual Recharge selects:</label>
+            <select id="manualRechargeOrder" onchange="saveManualRechargeOrder(this.value)">
+                <option value="oldest">Very old unpaid invoice first</option>
+                <option value="newest">Recent unpaid invoice first</option>
+            </select>
+            <small>Customer balance pays only full invoices. Manual Recharge opens the selected oldest/recent unpaid invoice automatically.</small>
+        </details>
+
         <div class="search-bar">
             <input type="text" id="searchInput" placeholder="🔍 Search by Name, PPPoE ID, or Mobile...">
         </div>
@@ -468,7 +549,7 @@
         <div class="client-table-container">
             <table class="client-table">
                 <thead>
-                    <tr><th>Name</th><th>PPPoE ID</th><th>Package</th><th>Bill | Balance | Due</th><th>Expire Date</th><th>Day Left</th><th>Status</th><th>Actions</th></tr>
+                    <tr><th>Name</th><th>PPPoE ID</th><th>Package</th><th>Bill | Balance | Due</th><th>Expire Date</th><th>Day Left</th><th>Status</th><th>Paid Month</th><th>Unpaid Month</th><th>Actions</th></tr>
                 </thead>
                 <tbody id="clientTableBody"></tbody>
             </table>
@@ -476,6 +557,19 @@
     </div>
 </div>
 
+<!-- Customer payment and balance allocation modal -->
+<div id="customerPaymentModal" class="modal">
+    <div class="modal-content" style="max-width:520px">
+        <div class="modal-header"><h3>💳 Make Payment</h3><button class="close-modal" onclick="closeCustomerPaymentModal()">✕</button></div>
+        <div class="modal-body">
+            <div id="customerPaymentInfo" class="detail-card"></div>
+            <div class="form-group"><label for="customerPaymentAmount">Payment Amount *</label><input id="customerPaymentAmount" type="number" min="1" step="1" placeholder="Enter received amount"></div>
+            <div class="form-group"><label for="customerPaymentMethod">Payment Method</label><select id="customerPaymentMethod"><option>bKash</option><option>Nagad</option><option>Bank Transfer</option><option>Cash</option><option>Other</option></select></div>
+            <div class="form-group"><label for="customerPaymentReference">Transaction ID / Reference (optional)</label><input id="customerPaymentReference" type="text" placeholder="Enter payment reference"></div>
+            <button class="btn btn-primary" style="width:100%;padding:11px" onclick="recordCustomerPayment()">✅ Record Payment</button>
+        </div>
+    </div>
+</div>
 <!-- Recharge Modal -->
 <div id="rechargeModal" class="modal">
     <div class="modal-content">
@@ -499,6 +593,7 @@
             <div id="paymentInvoiceSummary" class="invoice-list-modal"></div>
             <div class="payment-section" id="paymentSection" style="display:block">
                 <div class="form-group"><label for="paymentAmount">Recharge Amount *</label><input type="number" id="paymentAmount" placeholder="Enter amount" min="1"></div>
+                <div class="form-group"><label for="manualDiscount">Discount (৳)</label><input id="manualDiscount" type="number" min="0" step="1" value="0" oninput="adjustPaymentForDiscount()"><small>Discount reduces this invoice. For partial payment, enter the received amount below.</small></div>
                 <div class="form-group"><label for="paymentMethod">Payment Method</label><select id="paymentMethod"><option>Cash</option><option>Bank Transfer</option><option>Mobile Banking</option></select></div>
                 <div class="payment-options">
                     <button class="btn btn-primary" onclick="processFullPayment()">✅ Pay Full Invoice</button>
@@ -534,6 +629,9 @@
     let selectedClient = null;
     let selectedInvoice = null;
     let selectedMonth = null;
+    let invoiceAllocationOrder = localStorage.getItem("invoiceAllocationOrder") === "newest" ? "newest" : "oldest";
+    let manualRechargeOrder = localStorage.getItem("manualRechargeOrder") === "newest" ? "newest" : "oldest";
+    let customerPaymentClientId = null;
 
     // Generate invoice history for each client (Jan 2025 - Dec 2026)
     function generateInvoices(clientId, createdAt) {
@@ -582,6 +680,7 @@
                 status: status,
                 billingDate: billingDate.toLocaleDateString('en-US', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'}),
                 expireDate: expireDate.toLocaleDateString('en-US', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'}),
+                discount: 0,
                 due: billAmount - paidAmount
             });
         });
@@ -608,7 +707,8 @@
             expireDate: new Date(2026, 5, 20 + (i%10)).toLocaleDateString(),
             invoices: invoices,
             totalDue: totalDue,
-            balance: 0
+            balance: 0,
+            payments: []
         });
     }
 
@@ -617,14 +717,37 @@
     clients[1].invoices[5].status = "partial"; clients[1].invoices[5].paidAmount = 300;
     clients[2].invoices[8].status = "unpaid"; clients[2].invoices[8].paidAmount = 0;
     clients[5].invoices[10].status = "partial"; clients[5].invoices[10].paidAmount = 400;
+    try {
+        const savedClients = JSON.parse(localStorage.getItem("ispBillingClientData") || "null");
+        if (Array.isArray(savedClients)) {
+            clients.forEach(client => {
+                const saved = savedClients.find(item => item.id === client.id);
+                if (saved && Array.isArray(saved.invoices)) {
+                    client.invoices = saved.invoices;
+                    client.balance = Number(saved.balance || 0);
+                    client.payments = Array.isArray(saved.payments) ? saved.payments : [];
+                    client.invoices.forEach(inv => { inv.discount = Number(inv.discount || 0); });
+                }
+            });
+        }
+    } catch (error) { console.warn("Saved billing data could not be loaded.", error); }
     clients.forEach(c => {
-        c.totalDue = c.invoices.reduce((s,i)=> s + (i.amount - i.paidAmount),0);
+        c.totalDue = c.invoices.reduce((s,i)=> s + i.due,0);
         c.paymentStatus = c.totalDue === 0 ? "PAID" : (c.invoices.some(i=>i.status==="partial") ? "PARTIAL" : "UNPAID");
         c.status = c.totalDue === 0 ? "ACTIVE" : "EXPIRED";
     });
 
     let currentClientFilter = null;
 
+    function renderMonthLinks(client, invoices, emptyLabel) {
+        if (!invoices.length) return `<div class="month-chip-empty">${emptyLabel}</div>`;
+        const recentFirst = [...invoices].sort((a, b) => (b.year * 12 + b.monthIndex) - (a.year * 12 + a.monthIndex));
+        return `<div class="month-list-mini">${recentFirst.map(inv => {
+            const monthLabel = `${new Date(inv.year, inv.monthIndex).toLocaleString("en", {month:"short"})} ${String(inv.year).slice(-2)}`;
+            const chipStatus = inv.status === "paid" ? "paid" : (inv.status === "partial" ? "partial" : "unpaid");
+            return `<button type="button" class="month-chip-mini month-chip-${chipStatus}" title="${inv.month} — ${inv.status.toUpperCase()} — Due: ${inv.due} ৳" onclick="showInvoiceDetail(${client.id}, '${inv.invoiceId}')">${monthLabel}</button>`;
+        }).join("")}</div>`;
+    }
     function renderClientTable(searchTerm = "") {
         const filtered = clients.filter(c => 
             c.name.toLowerCase().includes(searchTerm) || 
@@ -642,19 +765,36 @@
                 <td><strong>${c.name}</strong><br><small>${c.id}</small></td>
                 <td>${c.pppoeId}</td>
                 <td>${c.zone}<br><small>PPPOE</small></td>
-                <td>${c.package}<br><small>Bill: ${c.packagePrice} | Due: ${c.totalDue}</small></td>
+                <td>${c.package}<br><small>Bill: ${c.packagePrice} | Balance: ${c.balance || 0} | Due: ${c.totalDue}</small></td>
                 <td>${c.expireDate}</td>
                 <td>${c.totalDue > 0 ? -Math.abs(dayLeft-10) : dayLeft}</td>
                 <td><span class="status-badge ${c.paymentStatus === 'PAID' ? 'status-paid' : (c.paymentStatus === 'PARTIAL' ? 'status-partial' : 'status-unpaid')}">${c.paymentStatus}<br>${c.status}</span></td>
+                <td>${renderMonthLinks(c, c.invoices.filter(inv => inv.status === "paid"), "—")}</td>
+                <td>${renderMonthLinks(c, c.invoices.filter(inv => inv.status === "unpaid" || inv.status === "partial"), "—")}</td>
                 <td class="action-buttons">
-                    <button class="btn btn-outline btn-sm" onclick="openRechargeModal(${c.id})">🧾 Recharge History</button>
+                    <button class="btn btn-outline btn-sm" onclick="viewRechargeHistory(${c.id})">🧾 Recharge History</button>
+                    <button class="btn btn-outline btn-sm" onclick="openCustomerPaymentModal(${c.id})">💳 Make Payment</button>
                     <button class="btn btn-primary btn-sm" onclick="openRechargeModal(${c.id})">💰 Recharge</button>
-                    <button class="btn btn-outline btn-sm" onclick="viewInvoiceHistory(${c.id})">📋 Bill Report</button>
+                    <button class="btn btn-outline btn-sm" onclick="viewInvoiceHistory(${c.id})">📋 Bill Invoice Report</button>
                 </td>
             </tr>`;
         }).join("");
     }
 
+    function renderRechargeMonths() {
+        document.getElementById("monthGrid").innerHTML = selectedClient.invoices.map(inv => {
+            const status = inv.status;
+            const label = status === "paid" ? "🔒 PAID" : (status === "partial" ? "🟡 PARTIAL" : "🔴 UNPAID");
+            const shortMonth = new Date(inv.year, inv.monthIndex).toLocaleString("en", {month:"short"});
+            return `<button type="button" class="month-btn status-${status}" data-month-key="${inv.year}-${inv.monthIndex}" title="${inv.month}" onclick="selectMonth(${inv.year}, ${inv.monthIndex}, '${inv.month}')">${shortMonth} ${inv.year}<br><small>${label}</small></button>`;
+        }).join("");
+    }
+
+    function saveManualRechargeOrder(order) {
+        manualRechargeOrder = order === "newest" ? "newest" : "oldest";
+        try { localStorage.setItem("manualRechargeOrder", manualRechargeOrder); }
+        catch (error) { console.warn("Manual recharge setting could not be saved.", error); }
+    }
     function openRechargeModal(clientId) {
         selectedClient = clients.find(c => c.id === clientId);
         selectedInvoice = null;
@@ -671,31 +811,27 @@
             </div>
         `;
         
-        // Generate month grid (Jan 2025 - Dec 2026)
-        const months = [];
-        for(let y=2025; y<=2026; y++) {
-            for(let m=0; m<12; m++) {
-                if(y===2026 && m>11) continue;
-                months.push({year:y, month:m, name: new Date(y,m).toLocaleString('default',{month:'long'})});
-            }
-        }
-        
-        document.getElementById("monthGrid").innerHTML = months.map(m => {
-            const invoice = selectedClient.invoices.find(inv => inv.year === m.year && inv.monthIndex === m.month);
-            const status = invoice ? invoice.status : "unpaid";
-            const label = status === "paid" ? "🔒 PAID" : (status === "partial" ? "🟡 PARTIAL" : "🔴 UNPAID");
-            return `<button type="button" class="month-btn status-${status}" onclick="selectMonth(${m.year}, ${m.month}, '${m.name} ${m.year}')">${m.name} ${m.year}<br><small>${label}</small></button>`;
-        }).join("");
-        
-        document.getElementById("unpaidInvoicesList").innerHTML = `<div style="text-align:center;padding:30px;color:#666;">📅 Please select a month to view unpaid/partial invoices</div>`;
+        renderRechargeMonths();
+        document.getElementById("unpaidInvoicesList").innerHTML = `<div style="text-align:center;padding:30px;color:#666;">📅 Select a month to view its invoice and payment options</div>`;
         document.getElementById("rechargeModal").classList.add("active");
+        const pendingInvoices = selectedClient.invoices
+            .filter(inv => inv.status !== "paid" && inv.due > 0)
+            .sort((a, b) => {
+                const monthA = a.year * 12 + a.monthIndex;
+                const monthB = b.year * 12 + b.monthIndex;
+                return manualRechargeOrder === "newest" ? monthB - monthA : monthA - monthB;
+            });
+        if (pendingInvoices.length) {
+            const invoice = pendingInvoices[0];
+            selectMonth(invoice.year, invoice.monthIndex, invoice.month);
+        }
     }
 
     function selectMonth(year, month, displayName) {
         selectedMonth = {year, month, displayName};
         selectedInvoice = selectedClient.invoices.find(inv => inv.year === year && inv.monthIndex === month);
         document.querySelectorAll(".month-btn").forEach(btn => btn.classList.remove("selected"));
-        const chosen = [...document.querySelectorAll(".month-btn")].find(btn => btn.textContent.includes(displayName));
+        const chosen = document.querySelector(`.month-btn[data-month-key="${year}-${month}"]`);
         if (chosen) chosen.classList.add("selected");
 
         if (!selectedInvoice) {
@@ -727,12 +863,14 @@
                 <div class="invoice-details">
                     <span>💰 Amount: ${inv.amount} ৳</span>
                     <span>💳 Paid: ${inv.paidAmount} ৳</span>
+                    <span>🏷️ Discount: ${inv.discount || 0} ৳</span>
                     <span>⚠️ Due: ${inv.due} ৳</span>
                     <span class="status-badge status-${inv.status}">${inv.status.toUpperCase()}</span>
                 </div>
                 <div><small>Expire: ${inv.expireDate}</small></div>
             </div>`;
         document.getElementById("paymentAmount").value = inv.due;
+        document.getElementById("manualDiscount").value = 0;
         document.getElementById("paymentModal").classList.add("active");
     }
 
@@ -746,6 +884,7 @@
                 <div class="invoice-details">
                     <span>💰 Amount: ${inv.amount} ৳</span>
                     <span>💳 Paid: ${inv.paidAmount} ৳</span>
+                    <span>🏷️ Discount: ${inv.discount || 0} ৳</span>
                     <span>⚠️ Due: ${inv.due} ৳</span>
                     <span class="status-badge status-paid">PAID 🔒</span>
                 </div>
@@ -768,6 +907,7 @@
         if (choice === "no") return;
         if (!selectedInvoice || selectedInvoice.status !== "paid") return;
         selectedInvoice.paidAmount = 0;
+        selectedInvoice.discount = 0;
         selectedInvoice.due = selectedInvoice.amount;
         selectedInvoice.status = "unpaid";
         updateClientTotals(selectedClient);
@@ -779,53 +919,176 @@
         document.getElementById("paymentAmount").value = selectedInvoice.due;
     }
 
+    function saveInvoiceAllocationOrder(order) {
+        invoiceAllocationOrder = order === "newest" ? "newest" : "oldest";
+        try { localStorage.setItem("invoiceAllocationOrder", invoiceAllocationOrder); } catch (error) { console.warn("Setting could not be saved.", error); }
+        clients.forEach(client => {
+            applyAvailableBalance(client);
+            updateClientTotals(client);
+        });
+        renderClientTable(document.getElementById("searchInput").value.toLowerCase());
+    }
+
+    function applyAvailableBalance(client) {
+        client.balance = Number(client.balance || 0);
+        const pending = client.invoices
+            .filter(inv => inv.status !== "paid" && inv.due > 0)
+            .sort((a, b) => {
+                const monthA = a.year * 12 + a.monthIndex;
+                const monthB = b.year * 12 + b.monthIndex;
+                return invoiceAllocationOrder === "newest" ? monthB - monthA : monthA - monthB;
+            });
+        const allocated = [];
+        for (const inv of pending) {
+            // Respect the configured order. Never part-pay an invoice from customer credit.
+            if (client.balance < inv.due) break;
+            client.balance -= inv.due;
+            inv.paidAmount += inv.due;
+            inv.due = 0;
+            inv.status = "paid";
+            allocated.push(inv.invoiceId);
+        }
+        return allocated;
+    }
+
+    function openCustomerPaymentModal(clientId) {
+        const client = clients.find(c => c.id === clientId);
+        if (!client) return;
+        customerPaymentClientId = clientId;
+        document.getElementById("customerPaymentInfo").innerHTML = `
+            <div class="detail-row"><span>Customer:</span><strong>${client.name}</strong></div>
+            <div class="detail-row"><span>PPPoE:</span><span>${client.pppoeId}</span></div>
+            <div class="detail-row"><span>Current Balance:</span><strong>${client.balance || 0} ৳</strong></div>
+            <div class="detail-row"><span>Unpaid Total:</span><span>${client.totalDue} ৳</span></div>`;
+        document.getElementById("customerPaymentAmount").value = "";
+        document.getElementById("customerPaymentReference").value = "";
+        document.getElementById("customerPaymentModal").classList.add("active");
+    }
+
+    function closeCustomerPaymentModal() {
+        document.getElementById("customerPaymentModal").classList.remove("active");
+    }
+
+    function recordCustomerPayment() {
+        const client = clients.find(c => c.id === customerPaymentClientId);
+        const amount = Number(document.getElementById("customerPaymentAmount").value);
+        const method = document.getElementById("customerPaymentMethod").value;
+        const reference = document.getElementById("customerPaymentReference").value.trim();
+        if (!client) { alert("Customer not found."); return; }
+        if (!Number.isFinite(amount) || amount <= 0) { alert("Enter a valid payment amount."); return; }
+        if (reference && clients.some(c => (c.payments || []).some(p => p.reference.toLowerCase() === reference.toLowerCase()))) {
+            alert("This transaction reference has already been recorded.");
+            return;
+        }
+        client.balance = Number(client.balance || 0) + amount;
+        const allocations = applyAvailableBalance(client);
+        updateClientTotals(client);
+        client.payments = client.payments || [];
+        client.payments.push({
+            amount,
+            method,
+            reference,
+            receivedAt: new Date().toLocaleString(),
+            invoiceIds: allocations
+        });
+        persistClientData();
+        closeCustomerPaymentModal();
+        renderClientTable(document.getElementById("searchInput").value.toLowerCase());
+        const result = allocations.length
+            ? `${allocations.length} invoice(s) fully paid. Remaining balance: ${client.balance} ৳.`
+            : `৳${amount} added to customer balance. No invoice was part-paid.`;
+        alert(`Payment recorded. ${result}`);
+    }
+    function adjustPaymentForDiscount() {
+        if (!selectedInvoice) return;
+        const discount = Number(document.getElementById("manualDiscount").value || 0);
+        if (Number.isFinite(discount) && discount >= 0 && discount <= selectedInvoice.due) {
+            document.getElementById("paymentAmount").value = selectedInvoice.due - discount;
+        }
+    }
+
     function processFullPayment() {
-        if (!selectedInvoice) { alert("Please select a month first!"); return; }
+        if (!selectedInvoice) { alert("Please select an invoice first!"); return; }
         if (selectedInvoice.status === "paid" || selectedInvoice.due <= 0) { alert("This invoice is already paid!"); return; }
-        const amount = selectedInvoice.due;
-        selectedInvoice.paidAmount = selectedInvoice.amount;
-        selectedInvoice.status = "paid";
+        const discount = Number(document.getElementById("manualDiscount").value || 0);
+        if (!Number.isFinite(discount) || discount < 0 || discount > selectedInvoice.due) { alert("Discount must be between 0 and the remaining due."); return; }
+        const amountReceived = selectedInvoice.due - discount;
+        selectedInvoice.discount = Number(selectedInvoice.discount || 0) + discount;
+        selectedInvoice.paidAmount += amountReceived;
         selectedInvoice.due = 0;
+        selectedInvoice.status = "paid";
         updateClientTotals(selectedClient);
-        alert(`✅ Full payment of ${amount} ৳ received for ${selectedInvoice.month}`);
+        alert(`✅ Invoice paid. Received: ${amountReceived} ৳ | Discount: ${discount} ৳ | ${selectedInvoice.month}`);
         refreshAfterPayment();
     }
 
     function processPartialPayment() {
-        if (!selectedInvoice) { alert("Please select a month first!"); return; }
+        if (!selectedInvoice) { alert("Please select an invoice first!"); return; }
         if (selectedInvoice.status === "paid") { alert("This invoice is already paid!"); return; }
-        const amount = parseFloat(document.getElementById("paymentAmount").value);
-        if (isNaN(amount) || amount <= 0) { alert("Enter a valid payment amount!"); return; }
-        if (amount > selectedInvoice.due) { alert("Amount exceeds remaining due!"); return; }
+        const amount = Number(document.getElementById("paymentAmount").value);
+        const discount = Number(document.getElementById("manualDiscount").value || 0);
+        if (!Number.isFinite(discount) || discount < 0 || discount > selectedInvoice.due) { alert("Discount must be between 0 and the remaining due."); return; }
+        const remainingAfterDiscount = selectedInvoice.due - discount;
+        if (!Number.isFinite(amount) || amount <= 0) { alert("Enter a valid payment amount!"); return; }
+        if (amount > remainingAfterDiscount) { alert("Payment exceeds the remaining due after discount!"); return; }
+        selectedInvoice.discount = Number(selectedInvoice.discount || 0) + discount;
         selectedInvoice.paidAmount += amount;
-        selectedInvoice.due = selectedInvoice.amount - selectedInvoice.paidAmount;
+        selectedInvoice.due = Math.max(0, selectedInvoice.amount - selectedInvoice.paidAmount - selectedInvoice.discount);
         selectedInvoice.status = selectedInvoice.due <= 0 ? "paid" : "partial";
         updateClientTotals(selectedClient);
-        alert(`🔄 Payment of ${amount} ৳ applied. Remaining due: ${selectedInvoice.due} ৳`);
+        alert(`🔄 Payment: ${amount} ৳ | Discount: ${discount} ৳ | Remaining due: ${selectedInvoice.due} ৳`);
         refreshAfterPayment();
     }
 
+    function persistClientData() {
+        try { localStorage.setItem("ispBillingClientData", JSON.stringify(clients)); }
+        catch (error) { console.warn("Billing data could not be saved in this browser.", error); }
+    }
     function updateClientTotals(client) {
         client.totalDue = client.invoices.reduce((s,i)=> s + i.due, 0);
         client.paymentStatus = client.totalDue === 0 ? "PAID" : (client.invoices.some(i=>i.status==="partial") ? "PARTIAL" : "UNPAID");
         client.status = client.totalDue === 0 ? "ACTIVE" : "EXPIRED";
+        persistClientData();
     }
 
     function refreshAfterPayment() {
         closePaymentModal();
         if (selectedClient && selectedMonth) {
-            document.getElementById("monthGrid").innerHTML = selectedClient.invoices.map(inv => {
-                const label = inv.status === "paid" ? "🔒 PAID" : (inv.status === "partial" ? "🟡 PARTIAL" : "🔴 UNPAID");
-                return `<button type="button" class="month-btn status-${inv.status}" onclick="selectMonth(${inv.year}, ${inv.monthIndex}, '${inv.month}')">${inv.month}<br><small>${label}</small></button>`;
-            }).join("");
+            renderRechargeMonths();
             document.getElementById("unpaidInvoicesList").innerHTML = `<div style="text-align:center;padding:18px;color:#155724">✅ ${selectedInvoice.month} payment status updated.</div>`;
         }
         renderClientTable(document.getElementById("searchInput").value.toLowerCase());
     }
 
+    function viewRechargeHistory(clientId) {
+        const client = clients.find(c => c.id === clientId);
+        if (!client) return;
+        const paidInvoices = client.invoices.filter(inv => inv.paidAmount > 0);
+        let historyHtml = `<div class="invoice-history-grid">`;
+        if (paidInvoices.length === 0) {
+            historyHtml += `<div style="text-align:center;padding:28px;color:#666">No recharge payments recorded for this client.</div>`;
+        } else {
+            paidInvoices.forEach(inv => {
+                historyHtml += `
+                    <div class="invoice-item-modal" onclick="showInvoiceDetail(${client.id}, '${inv.invoiceId}')" style="cursor:pointer;">
+                        <div class="invoice-month">💰 Recharge — ${inv.month}</div>
+                        <div class="invoice-details">
+                            <span>Invoice: ${inv.invoiceId}</span>
+                            <span>Paid: ${inv.paidAmount} ৳</span>
+                            <span>Remaining Due: ${inv.due} ৳</span>
+                            <span class="status-badge ${inv.status === 'paid' ? 'status-paid' : 'status-partial'}">${inv.status.toUpperCase()}</span>
+                        </div>
+                        <div><small>Payment recorded | Bill date: ${inv.billingDate}</small></div>
+                    </div>`;
+            });
+        }
+        historyHtml += `</div>`;
+        document.getElementById("invoiceDetailBody").innerHTML = `<h4>${client.name} (${client.pppoeId}) - Recharge History</h4>${historyHtml}`;
+        document.getElementById("invoiceDetailModal").classList.add("active");
+    }
     function viewInvoiceHistory(clientId) {
         const client = clients.find(c => c.id === clientId);
-        let historyHtml = `<div style="max-height:500px;overflow-y:auto;">`;
+        let historyHtml = `<div class="invoice-history-grid">`;
         client.invoices.forEach(inv => {
             historyHtml += `
                 <div class="invoice-item-modal" onclick="showInvoiceDetail(${client.id}, '${inv.invoiceId}')" style="cursor:pointer;">
@@ -833,6 +1096,7 @@
                     <div class="invoice-details">
                         <span>💰 Amount: ${inv.amount}</span>
                         <span>💳 Paid: ${inv.paidAmount}</span>
+                        <span>🏷️ Discount: ${inv.discount || 0}</span>
                         <span>⚠️ Due: ${inv.due}</span>
                         <span class="status-badge ${inv.status === 'paid' ? 'status-paid' : (inv.status === 'partial' ? 'status-partial' : 'status-unpaid')}">${inv.status.toUpperCase()}</span>
                     </div>
@@ -847,31 +1111,35 @@
 
     function showInvoiceDetail(clientId, invoiceId) {
         const client = clients.find(c => c.id === clientId);
+        if (!client) return;
         const inv = client.invoices.find(i => i.invoiceId === invoiceId);
+        if (!inv) return;
+        const invoiceStatusClass = inv.status === "paid" ? "status-paid" : (inv.status === "partial" ? "status-partial" : "status-unpaid");
         document.getElementById("invoiceDetailBody").innerHTML = `
             <div class="invoice-detail-grid">
-                <div class="detail-card"><h4>📋 Bill Information</h4>
+                <div class="detail-card"><h4>📋 Invoice Information</h4>
+                    <div class="detail-row"><span>Invoice ID:</span><span>${inv.invoiceId}</span></div>
                     <div class="detail-row"><span>Bill Month:</span><span>${inv.month}</span></div>
-                    <div class="detail-row"><span>Create Date:</span><span>${inv.billingDate}</span></div>
+                    <div class="detail-row"><span>Bill Date:</span><span>${inv.billingDate}</span></div>
                     <div class="detail-row"><span>Expire Date:</span><span>${inv.expireDate}</span></div>
-                    <div class="detail-row"><span>Package:</span><span>${client.package}</span></div>
-                    <div class="detail-row"><span>Amount:</span><span>${inv.amount} ৳</span></div>
                     <div class="detail-row"><span>Bill Type:</span><span>INTERNET_BILL</span></div>
                 </div>
-                <div class="detail-card"><h4>💰 Payment Details</h4>
-                    <div class="detail-row"><span>Fee:</span><span>${inv.amount} ৳</span></div>
-                    <div class="detail-row"><span>Balance:</span><span>0.00</span></div>
-                    <div class="detail-row"><span>Due:</span><span>${inv.due} ৳</span></div>
-                    <div class="detail-row"><span>Status:</span><span>${client.status}</span></div>
-                    <div class="detail-row"><span>Payment:</span><span>${inv.status.toUpperCase()}</span></div>
+                <div class="detail-card"><h4>💰 Payment & Status</h4>
+                    <div class="detail-row"><span>Package:</span><span>${client.package}</span></div>
+                    <div class="detail-row"><span>Invoice Amount:</span><span>${inv.amount} ৳</span></div>
+                    <div class="detail-row"><span>Paid Amount:</span><span>${inv.paidAmount} ৳</span></div>
+                    <div class="detail-row"><span>Discount:</span><span>${inv.discount || 0} ৳</span></div>
+                    <div class="detail-row"><span>Remaining Due:</span><span>${inv.due} ৳</span></div>
+                    <div class="detail-row"><span>Invoice Status:</span><span class="status-badge ${invoiceStatusClass}">${inv.status.toUpperCase()}${inv.status === "paid" ? " 🔒" : ""}</span></div>
+                    <div class="detail-row"><span>Connection Status:</span><span>${client.status}</span></div>
                 </div>
             </div>
             <div class="detail-card"><h4>👤 Client Info</h4>
-                <div class="detail-row"><span>Name:</span><span>${client.name}</span></div>
+                <div class="detail-row"><span>Client:</span><span>${client.name}</span></div>
                 <div class="detail-row"><span>PPPoE:</span><span>${client.pppoeId}</span></div>
                 <div class="detail-row"><span>Mobile:</span><span>${client.mobile}</span></div>
-            </div>
-        `;
+            </div>`;
+        document.getElementById("invoiceDetailModal").classList.add("active");
     }
 
     function closeModals() {
@@ -879,9 +1147,16 @@
     }
 
     document.getElementById("searchInput").addEventListener("input", (e) => renderClientTable(e.target.value.toLowerCase()));
+    document.getElementById("invoiceAllocationOrder").value = invoiceAllocationOrder;
+    document.getElementById("manualRechargeOrder").value = manualRechargeOrder;
     renderClientTable("");
-
     window.openRechargeModal = openRechargeModal;
+    window.openCustomerPaymentModal = openCustomerPaymentModal;
+    window.closeCustomerPaymentModal = closeCustomerPaymentModal;
+    window.recordCustomerPayment = recordCustomerPayment;
+    window.saveInvoiceAllocationOrder = saveInvoiceAllocationOrder;
+    window.saveManualRechargeOrder = saveManualRechargeOrder;
+    window.adjustPaymentForDiscount = adjustPaymentForDiscount;
     window.selectMonth = selectMonth;
     window.selectInvoiceForPayment = selectInvoiceForPayment;
     window.makeInvoiceUnpaid = makeInvoiceUnpaid;
@@ -889,6 +1164,7 @@
     window.processFullPayment = processFullPayment;
     window.processPartialPayment = processPartialPayment;
     window.viewInvoiceHistory = viewInvoiceHistory;
+    window.viewRechargeHistory = viewRechargeHistory;
     window.showInvoiceDetail = showInvoiceDetail;
     window.closeModals = closeModals;
 </script>
