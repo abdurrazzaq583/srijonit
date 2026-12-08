@@ -1,0 +1,88 @@
+{
+ "at": "2026-12-08T17:59:37.569Z",
+ "delta": {
+  "<hotspot-01873913181>": {
+   "queueType": "default-small/default-small",
+   "max": "20000000/20000000",
+   "droppedDelta": "0/0",
+   "bytesDelta": "89788/68417",
+   "rateNow": "0/0"
+  },
+  "<hotspot-01779059510>": {
+   "queueType": "default-small/default-small",
+   "max": "20000000/20000000",
+   "droppedDelta": "0/941",
+   "bytesDelta": "523951/19981184",
+   "rateNow": "29080/2104"
+  },
+  "<hotspot-01642529252>": {
+   "queueType": "default-small/default-small",
+   "max": "20000000/20000000",
+   "droppedDelta": "0/0",
+   "bytesDelta": "366303/15217835",
+   "rateNow": "31368/2124112"
+  },
+  "hs-<hotspot1>": {
+   "queueType": "hotspot-default/hotspot-default",
+   "max": "0/0",
+   "droppedDelta": "0/0",
+   "bytesDelta": "134980/41565",
+   "rateNow": "11936/4088"
+  }
+ },
+ "leases": {
+  "count": 4,
+  "expires": [
+   "12m45s",
+   "11m43s",
+   "13m2s",
+   "57m51s"
+  ],
+  "status": [
+   "bound"
+  ]
+ },
+ "hotspotProfile": [
+  {
+   "name": "default",
+   "loginBy": "mac,cookie,http-pap",
+   "useRadius": "true",
+   "acct": "true"
+  },
+  {
+   "name": "hsprof1",
+   "loginBy": "cookie,http-pap,mac-cookie",
+   "useRadius": "true",
+   "acct": "true"
+  }
+ ],
+ "userProfile": [
+  {
+   "name": "default",
+   "keepalive": "1h",
+   "shared": "1"
+  }
+ ],
+ "dhcpServer": [
+  {
+   "name": "dhcp1",
+   "iface": "hs_vlan",
+   "lease": "1h",
+   "pool": "hs-pool-15"
+  }
+ ],
+ "queueType": {
+  "name": "default-small",
+  "kind": "pfifo",
+  "pfifoLimit": "50"
+ },
+ "activeCount": 3,
+ "logLast250": {
+  "macLoginFail": 12,
+  "keepaliveLogout": 9,
+  "lostLease": 7,
+  "loggedIn": 7,
+  "firstTime": "22:20:58",
+  "lastTime": "23:57:38"
+ }
+}
