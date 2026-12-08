@@ -115,3 +115,46 @@ hs-ether6           : addresses-per-mac=10 idle=15m keepalive=10m invalid=false
 | AP বদলালে login page বন্ধ হবে? | ❌ **এখনো পুরোপুরি না** — `keepalive=10m` বেশি লম্বা, আর CoA/PoD ছাড়া handover তাৎক্ষণিক নয় |
 | `addresses-per-mac=10` ঠিক আছে? | ⚠️ কাজ চালাবে, তবে pool-ঝুঁকির কারণে **3** সুপারিশ |
 | রোলব্যাক সম্ভব? | ✅ `before-policy-2026-12-08.backup` |
+
+---
+
+## ৭. পরবর্তী সমন্বয় — 2026-12-09 00:0x
+
+ব্যবহারকারীর নির্দেশে দুটি মান কমানো হয়েছে:
+
+| প্রপার্টি | আগে | এখন |
+|---|---|---|
+| `keepalive-timeout` (৩টি user profile + ৬টি server) | `10m` | **`2m`** |
+| `addresses-per-mac` (৬টি server) | `10` | **`3`** |
+| `mac-cookie-timeout` | `2w` | `2w` (অপরিবর্তিত) |
+
+**Verify (পরে):**
+
+```
+default / TNR / Unlimited-Hossain : mac-cookie-timeout=2w keepalive=2m idle=none shared=1
+hotspot1 … hs-ether6              : addresses-per-mac=3 keepalive=2m idle=15m invalid=false
+```
+
+**মনিটরিং (প্রতি ৪৫ সেকেন্ড):**
+
+| সময় | Active |
+|---|---|
+| T+0 | 564 |
+| T+45s | 566 |
+| T+90s | 563 |
+| T+135s | 566 |
+
+কোনো mass-disconnect নেই; ghost session ধীরে ধীরে পরিষ্কার হচ্ছে।
+
+### এখনকার অবস্থা
+
+| লক্ষ্য | অবস্থা |
+|---|---|
+| ৯ দিন অফলাইন → login নয় | ✅ (`mac-cookie-timeout=2w`) |
+| AP roam-এ পুরনো session দ্রুত মরা | ✅ (`keepalive=2m` → সর্বোচ্চ ২ মিনিট) |
+| IP conflict এড়ানো | ✅ (`addresses-per-mac=3`, pool-ঝুঁকি কম) |
+| roam-এ **তাৎক্ষণিক** handover | ❌ এখনো billing end-এর **CoA/PoD** বাকি |
+| `login-by`-তে `mac` জনিত `user not found` | ❌ এখনো আছে (৫৭) |
+
+> `no more sessions` এখনো ~১২৫ (rolling log window) — কারণ roam-এর প্রথম ২ মিনিটে পুরনো session active থাকে। শেষ ধাপ: billing end থেকে নতুন login-এ পুরনো session **CoA-disconnect**।
+
