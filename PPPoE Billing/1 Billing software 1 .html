@@ -388,8 +388,19 @@
 
         .invoice-details > span { display: inline-flex; align-items: center; }
         .invoice-item-modal small { display: block; margin-top: 10px; color: #666; }
-        #paymentSection { background: #f8f9fa; border-radius: 10px; padding: 18px; }
-        #paymentSection .payment-options { margin-bottom: 0; }
+        #paymentSection { background:#f8f9fa; border:1px solid #e1e6ea; border-radius:9px; padding:9px 11px; margin:0 0 10px; }
+        #paymentInvoiceSummary .invoice-item-modal { margin:0 0 7px; padding:7px 9px; cursor:default; }
+        #paymentInvoiceSummary .invoice-month { font-size:12px; margin-bottom:4px; }
+        #paymentInvoiceSummary .invoice-details { font-size:10px; gap:4px 12px; margin-top:3px; }
+        #paymentInvoiceSummary .invoice-item-modal small { margin-top:4px; font-size:10px; }
+        .manual-payment-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; align-items:end; }
+        #paymentSection .form-group { margin:0; }
+        #paymentSection .form-group label { font-size:10px; margin-bottom:3px; }
+        #paymentSection input, #paymentSection select { padding:7px 8px; font-size:11px; }
+        #paymentSection .payment-options { grid-column:1 / -1; gap:8px; margin:0; }
+        #paymentSection .payment-options button { padding:8px 6px; font-size:11px; }
+        .payment-help { display:block; margin-top:5px; color:#666; font-size:10px; }
+        @media (max-width:620px) { .manual-payment-grid { grid-template-columns:1fr 1fr; } }
 
         .payment-section {
             margin-top: 20px;
@@ -575,34 +586,28 @@
     <div class="modal-content">
         <div class="modal-header"><h3>💰 Monthly Recharge</h3><button class="close-modal" onclick="closeModals()">✕</button></div>
         <div class="modal-body">
-            <div id="clientInfo" style="background:#f8f9fa;padding:15px;border-radius:12px;margin-bottom:20px;"></div>
+            <div id="clientInfo" style="background:#f8f9fa;padding:15px;border-radius:12px;margin-bottom:12px;"></div>
+            <div class="payment-section" id="paymentSection" style="display:none">
+                <div id="paymentInvoiceSummary"></div>
+                <div class="manual-payment-grid">
+                    <div class="form-group"><label for="paymentAmount">Recharge Amount *</label><input type="number" id="paymentAmount" placeholder="Enter amount" min="1"></div>
+                    <div class="form-group"><label for="manualDiscount">Discount (৳)</label><input id="manualDiscount" type="number" min="0" step="1" value="0" oninput="adjustPaymentForDiscount()"></div>
+                    <div class="form-group"><label for="paymentMethod">Payment Method</label><select id="paymentMethod"><option>Cash</option><option>Bank Transfer</option><option>Mobile Banking</option></select></div>
+                    <div class="payment-options">
+                        <button class="btn btn-primary" onclick="processFullPayment()">✅ Pay Full Invoice</button>
+                        <button class="btn btn-outline" onclick="processPartialPayment()">🔄 Pay Partially</button>
+                    </div>
+                </div>
+                <small class="payment-help">Discount reduces this invoice. For partial payment, enter the amount received.</small>
+            </div>
             <div class="form-group"><label>Select Month *</label>
                 <div class="month-grid" id="monthGrid"></div>
             </div>
-            <div id="unpaidInvoicesList" class="invoice-list-modal"></div>
 
         </div>
     </div>
 </div>
 
-<!-- Unpaid and partial invoice payment modal -->
-<div id="paymentModal" class="modal" style="z-index:1100">
-    <div class="modal-content" style="max-width:560px">
-        <div class="modal-header"><h3>💰 Invoice Payment</h3><button class="close-modal" onclick="closePaymentModal()">✕</button></div>
-        <div class="modal-body">
-            <div id="paymentInvoiceSummary" class="invoice-list-modal"></div>
-            <div class="payment-section" id="paymentSection" style="display:block">
-                <div class="form-group"><label for="paymentAmount">Recharge Amount *</label><input type="number" id="paymentAmount" placeholder="Enter amount" min="1"></div>
-                <div class="form-group"><label for="manualDiscount">Discount (৳)</label><input id="manualDiscount" type="number" min="0" step="1" value="0" oninput="adjustPaymentForDiscount()"><small>Discount reduces this invoice. For partial payment, enter the received amount below.</small></div>
-                <div class="form-group"><label for="paymentMethod">Payment Method</label><select id="paymentMethod"><option>Cash</option><option>Bank Transfer</option><option>Mobile Banking</option></select></div>
-                <div class="payment-options">
-                    <button class="btn btn-primary" onclick="processFullPayment()">✅ Pay Full Invoice</button>
-                    <button class="btn btn-outline" onclick="processPartialPayment()">🔄 Pay Partially</button>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
 <!-- Paid invoice confirmation modal -->
 <div id="paidConfirmModal" class="modal">
     <div class="modal-content">
@@ -799,6 +804,7 @@
         selectedClient = clients.find(c => c.id === clientId);
         selectedInvoice = null;
         selectedMonth = null;
+        closePaymentModal();
         
         document.getElementById("clientInfo").innerHTML = `
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
@@ -812,7 +818,6 @@
         `;
         
         renderRechargeMonths();
-        document.getElementById("unpaidInvoicesList").innerHTML = `<div style="text-align:center;padding:30px;color:#666;">📅 Select a month to view its invoice and payment options</div>`;
         document.getElementById("rechargeModal").classList.add("active");
         const pendingInvoices = selectedClient.invoices
             .filter(inv => inv.status !== "paid" && inv.due > 0)
@@ -833,27 +838,16 @@
         document.querySelectorAll(".month-btn").forEach(btn => btn.classList.remove("selected"));
         const chosen = document.querySelector(`.month-btn[data-month-key="${year}-${month}"]`);
         if (chosen) chosen.classList.add("selected");
-
         if (!selectedInvoice) {
-            document.getElementById("unpaidInvoicesList").innerHTML = `<div style="padding:18px">No invoice found for ${displayName}.</div>`;
-                return;
-        }
-
-        const inv = selectedInvoice;
-        document.getElementById("unpaidInvoicesList").innerHTML = `
-            <div class="invoice-item-modal">
-                <div class="invoice-month">📆 ${inv.month}</div>
-                <div class="invoice-details">
-                    <span>💰 Amount: ${inv.amount} ৳</span><span>💳 Paid: ${inv.paidAmount} ৳</span><span>⚠️ Due: ${inv.due} ৳</span>
-                    <span class="status-badge status-${inv.status}">${inv.status.toUpperCase()}${inv.status === "paid" ? " 🔒" : ""}</span>
-                </div><div><small>Expire: ${inv.expireDate}</small></div>
-            </div>`;
-
-        if (inv.status === "paid") {
-                openPaidConfirmModal(inv);
+            closePaymentModal();
             return;
         }
-        openPaymentModal(inv);
+        if (selectedInvoice.status === "paid") {
+            closePaymentModal();
+            openPaidConfirmModal(selectedInvoice);
+            return;
+        }
+        openPaymentModal(selectedInvoice);
     }
 
     function openPaymentModal(inv) {
@@ -871,11 +865,11 @@
             </div>`;
         document.getElementById("paymentAmount").value = inv.due;
         document.getElementById("manualDiscount").value = 0;
-        document.getElementById("paymentModal").classList.add("active");
+        document.getElementById("paymentSection").style.display = "block";
     }
 
     function closePaymentModal() {
-        document.getElementById("paymentModal").classList.remove("active");
+        document.getElementById("paymentSection").style.display = "none";
     }
     function openPaidConfirmModal(inv) {
         document.getElementById("paidConfirmBody").innerHTML = `
@@ -1052,11 +1046,9 @@
     }
 
     function refreshAfterPayment() {
-        closePaymentModal();
-        if (selectedClient && selectedMonth) {
-            renderRechargeMonths();
-            document.getElementById("unpaidInvoicesList").innerHTML = `<div style="text-align:center;padding:18px;color:#155724">✅ ${selectedInvoice.month} payment status updated.</div>`;
-        }
+        renderRechargeMonths();
+        if (selectedInvoice && selectedInvoice.status !== "paid") openPaymentModal(selectedInvoice);
+        else closePaymentModal();
         renderClientTable(document.getElementById("searchInput").value.toLowerCase());
     }
 
