@@ -1,0 +1,1109 @@
+{
+ "note": "Sanitized read-only snapshot for vpn.torongo.app:50006. Secrets/passwords removed.",
+ "capturedAt": "2026-12-08T17:47:16.204Z",
+ "system": {
+  "identity": "Mikroitk_Zim-335c6211-daf5-4651-9f43-d001ffd7c44b",
+  "router": {
+   "routerboard": "true",
+   "model": "1100AHx2",
+   "serial-number": "7197061ABE9F",
+   "firmware-type": "p2020",
+   "factory-firmware": "3.24",
+   "current-firmware": "7.16",
+   "upgrade-firmware": "6.49.18"
+  },
+  "resource": {
+   "uptime": "11h12m28s",
+   "version": "6.49.18 (long-term)",
+   "build-time": "Feb/27/2025 15:58:10",
+   "factory-software": "6.34.3",
+   "free-memory": "1552793600",
+   "total-memory": "1610612736",
+   "cpu": "e500v2",
+   "cpu-count": "2",
+   "cpu-frequency": "1066",
+   "cpu-load": "3",
+   "free-hdd-space": "85229568",
+   "total-hdd-space": "134217728",
+   "architecture-name": "powerpc",
+   "board-name": "RB1100AHx2",
+   "platform": "MikroTik"
+  },
+  "clock": {
+   "time": "23:39:34",
+   "date": "dec/08/2026",
+   "time-zone-autodetect": "true",
+   "time-zone-name": "Asia/Dhaka",
+   "gmt-offset": "+06:00",
+   "dst-active": "false"
+  }
+ },
+ "interfaces": [
+  {
+   "name": "ether1",
+   "type": "ether",
+   "mtu": "1500",
+   "l2mtu": "1598",
+   "running": "false",
+   "disabled": "false"
+  },
+  {
+   "name": "ether2",
+   "type": "ether",
+   "mtu": "1500",
+   "l2mtu": "1598",
+   "running": "false",
+   "disabled": "false"
+  },
+  {
+   "name": "ether3",
+   "type": "ether",
+   "mtu": "1500",
+   "l2mtu": "1598",
+   "running": "false",
+   "disabled": "false"
+  },
+  {
+   "name": "ether4",
+   "type": "ether",
+   "mtu": "1500",
+   "l2mtu": "1598",
+   "running": "false",
+   "disabled": "false"
+  },
+  {
+   "name": "ether5",
+   "type": "ether",
+   "mtu": "1500",
+   "l2mtu": "1598",
+   "running": "false",
+   "disabled": "false"
+  },
+  {
+   "name": "ether6",
+   "type": "ether",
+   "mtu": "1500",
+   "l2mtu": "1598",
+   "running": "false",
+   "disabled": "false"
+  },
+  {
+   "name": "ether7",
+   "type": "ether",
+   "mtu": "1500",
+   "l2mtu": "1598",
+   "running": "false",
+   "disabled": "false"
+  },
+  {
+   "name": "ether8",
+   "type": "ether",
+   "mtu": "1500",
+   "l2mtu": "1598",
+   "running": "false",
+   "disabled": "false"
+  },
+  {
+   "name": "ether9",
+   "type": "ether",
+   "mtu": "1500",
+   "l2mtu": "1598",
+   "running": "false",
+   "disabled": "false"
+  },
+  {
+   "name": "ether10",
+   "type": "ether",
+   "mtu": "1500",
+   "l2mtu": "1598",
+   "running": "false",
+   "disabled": "false"
+  },
+  {
+   "name": "ether11",
+   "type": "ether",
+   "mtu": "1500",
+   "l2mtu": "1600",
+   "running": "false",
+   "disabled": "false"
+  },
+  {
+   "name": "ether12",
+   "type": "ether",
+   "mtu": "1500",
+   "l2mtu": "1600",
+   "running": "false",
+   "disabled": "false"
+  },
+  {
+   "name": "ether13",
+   "type": "ether",
+   "mtu": "1500",
+   "l2mtu": "1600",
+   "running": "true",
+   "disabled": "false"
+  },
+  {
+   "name": "P2P_Dhaka",
+   "type": "vlan",
+   "mtu": "1500",
+   "l2mtu": "1596",
+   "running": "true",
+   "disabled": "false"
+  },
+  {
+   "name": "TorongoVPN",
+   "type": "sstp-out",
+   "mtu": "1500",
+   "running": "true",
+   "disabled": "false"
+  },
+  {
+   "name": "hs_vlan",
+   "type": "vlan",
+   "mtu": "1500",
+   "l2mtu": "1596",
+   "running": "true",
+   "disabled": "false"
+  }
+ ],
+ "ethernet": [
+  {
+   "name": "ether1",
+   "speed": "1Gbps",
+   "fullDuplex": "true",
+   "autoNeg": "true"
+  },
+  {
+   "name": "ether2",
+   "speed": "1Gbps",
+   "fullDuplex": "true",
+   "autoNeg": "true"
+  },
+  {
+   "name": "ether3",
+   "speed": "1Gbps",
+   "fullDuplex": "true",
+   "autoNeg": "true"
+  },
+  {
+   "name": "ether4",
+   "speed": "1Gbps",
+   "fullDuplex": "true",
+   "autoNeg": "true"
+  },
+  {
+   "name": "ether5",
+   "speed": "1Gbps",
+   "fullDuplex": "true",
+   "autoNeg": "true"
+  },
+  {
+   "name": "ether6",
+   "speed": "1Gbps",
+   "fullDuplex": "true",
+   "autoNeg": "true"
+  },
+  {
+   "name": "ether7",
+   "speed": "1Gbps",
+   "fullDuplex": "true",
+   "autoNeg": "true"
+  },
+  {
+   "name": "ether8",
+   "speed": "1Gbps",
+   "fullDuplex": "true",
+   "autoNeg": "true"
+  },
+  {
+   "name": "ether9",
+   "speed": "1Gbps",
+   "fullDuplex": "true",
+   "autoNeg": "true"
+  },
+  {
+   "name": "ether10",
+   "speed": "1Gbps",
+   "fullDuplex": "true",
+   "autoNeg": "true"
+  },
+  {
+   "name": "ether11",
+   "speed": "100Mbps",
+   "fullDuplex": "true",
+   "autoNeg": "true"
+  },
+  {
+   "name": "ether12",
+   "speed": "100Mbps",
+   "fullDuplex": "true",
+   "autoNeg": "true"
+  },
+  {
+   "name": "ether13",
+   "speed": "100Mbps",
+   "fullDuplex": "true",
+   "autoNeg": "true"
+  }
+ ],
+ "vlans": [
+  {
+   "name": "P2P_Dhaka",
+   "vlanId": "3901",
+   "parent": "ether13",
+   "mtu": "1500"
+  },
+  {
+   "name": "hs_vlan",
+   "vlanId": "600",
+   "parent": "ether13",
+   "mtu": "1500"
+  }
+ ],
+ "addresses": [
+  {
+   "iface": "ether1",
+   "address": "192.168.88.1/24"
+  },
+  {
+   "iface": "P2P_Dhaka",
+   "address": "172.30.30.10/30"
+  },
+  {
+   "iface": "hs_vlan",
+   "address": "10.5.50.1/24"
+  },
+  {
+   "iface": "TorongoVPN",
+   "address": "10.10.0.7/32"
+  }
+ ],
+ "routes": [
+  {
+   "dst": "0.0.0.0/0",
+   "gw": "172.30.30.9",
+   "distance": "1",
+   "active": "true"
+  },
+  {
+   "dst": "10.5.50.0/24",
+   "gw": "hs_vlan",
+   "distance": "0",
+   "active": "true"
+  },
+  {
+   "dst": "10.10.0.1/32",
+   "gw": "TorongoVPN",
+   "distance": "0",
+   "active": "true"
+  },
+  {
+   "dst": "172.30.30.8/30",
+   "gw": "P2P_Dhaka",
+   "distance": "0",
+   "active": "true"
+  },
+  {
+   "dst": "192.168.88.0/24",
+   "gw": "ether1",
+   "distance": "255",
+   "active": "false"
+  }
+ ],
+ "dns": {
+  "servers": "8.8.8.8,1.1.1.1",
+  "dynamic-servers": "",
+  "use-doh-server": "",
+  "verify-doh-cert": "false",
+  "allow-remote-requests": "true",
+  "max-udp-packet-size": "4096",
+  "query-server-timeout": "2s",
+  "query-total-timeout": "10s",
+  "max-concurrent-queries": "100",
+  "max-concurrent-tcp-sessions": "20",
+  "cache-size": "2048",
+  "cache-max-ttl": "1w",
+  "cache-used": "209"
+ },
+ "ipSettings": {
+  "ip-forward": "true",
+  "send-redirects": "true",
+  "accept-source-route": "false",
+  "accept-redirects": "false",
+  "secure-redirects": "true",
+  "rp-filter": "no",
+  "tcp-syncookies": "false",
+  "max-neighbor-entries": "8192",
+  "arp-timeout": "30s",
+  "icmp-rate-limit": "10",
+  "icmp-rate-mask": "0x1818",
+  "route-cache": "true",
+  "allow-fast-path": "true",
+  "ipv4-fast-path-active": "false",
+  "ipv4-fast-path-packets": "0",
+  "ipv4-fast-path-bytes": "0",
+  "ipv4-fasttrack-active": "false",
+  "ipv4-fasttrack-packets": "0",
+  "ipv4-fasttrack-bytes": "0"
+ },
+ "conntrack": {
+  "enabled": "auto",
+  "tcp-syn-sent-timeout": "5s",
+  "tcp-syn-received-timeout": "5s",
+  "tcp-established-timeout": "1d",
+  "tcp-fin-wait-timeout": "10s",
+  "tcp-close-wait-timeout": "10s",
+  "tcp-last-ack-timeout": "10s",
+  "tcp-time-wait-timeout": "10s",
+  "tcp-close-timeout": "10s",
+  "tcp-max-retrans-timeout": "5m",
+  "tcp-unacked-timeout": "5m",
+  "loose-tcp-tracking": "true",
+  "udp-timeout": "10s",
+  "udp-stream-timeout": "3m",
+  "icmp-timeout": "10s",
+  "generic-timeout": "10m",
+  "max-entries": "1048576",
+  "total-entries": "281"
+ },
+ "radius": [
+  {
+   "address": "188.42.81.135",
+   "service": "login,hotspot",
+   "authPort": "2812",
+   "acctPort": "2813",
+   "timeout": "3s",
+   "protocol": "udp",
+   "msgAuth": "yes-for-request-resp",
+   "disabled": "false"
+  }
+ ],
+ "radiusIncoming": [
+  {
+   "accept": "true",
+   "port": "4799"
+  }
+ ],
+ "hotspotServers": [
+  {
+   ".id": "*1",
+   "name": "hotspot1",
+   "interface": "hs_vlan",
+   "address-pool": "hs-pool-15",
+   "profile": "hsprof1",
+   "idle-timeout": "1h",
+   "keepalive-timeout": "none",
+   "login-timeout": "none",
+   "addresses-per-mac": "2",
+   "proxy-status": "running",
+   "invalid": "false",
+   "HTTPS": "false",
+   "disabled": "false"
+  }
+ ],
+ "hotspotProfiles": [
+  {
+   ".id": "*0",
+   "name": "default",
+   "hotspot-address": "0.0.0.0",
+   "dns-name": "",
+   "html-directory": "hotspot",
+   "html-directory-override": "",
+   "rate-limit": "",
+   "http-proxy": "0.0.0.0:0",
+   "smtp-server": "0.0.0.0",
+   "login-by": "mac,cookie,http-pap",
+   "mac-auth-mode": "mac-as-username",
+   "mac-auth-password": "",
+   "http-cookie-lifetime": "3d",
+   "split-user-domain": "false",
+   "use-radius": "true",
+   "radius-accounting": "true",
+   "radius-interim-update": "5m",
+   "nas-port-type": "wireless-802.11",
+   "radius-default-domain": "",
+   "radius-location-id": "",
+   "radius-location-name": "",
+   "radius-mac-format": "XX:XX:XX:XX:XX:XX",
+   "default": "true"
+  },
+  {
+   ".id": "*1",
+   "name": "hsprof1",
+   "hotspot-address": "10.5.50.1",
+   "dns-name": "",
+   "html-directory": "hotspot/Radius Hasan Wifi",
+   "html-directory-override": "",
+   "rate-limit": "",
+   "http-proxy": "0.0.0.0:0",
+   "smtp-server": "0.0.0.0",
+   "login-by": "mac,cookie,http-pap,mac-cookie",
+   "mac-auth-mode": "mac-as-username",
+   "mac-auth-password": "",
+   "http-cookie-lifetime": "3d",
+   "split-user-domain": "false",
+   "use-radius": "true",
+   "radius-accounting": "true",
+   "radius-interim-update": "5m",
+   "nas-port-type": "wireless-802.11",
+   "radius-default-domain": "",
+   "radius-location-id": "",
+   "radius-location-name": "",
+   "radius-mac-format": "XX:XX:XX:XX:XX:XX"
+  }
+ ],
+ "hotspotUserProfiles": [
+  {
+   ".id": "*0",
+   "name": "default",
+   "idle-timeout": "none",
+   "keepalive-timeout": "15m",
+   "status-autorefresh": "1m",
+   "shared-users": "1",
+   "add-mac-cookie": "true",
+   "mac-cookie-timeout": "3d",
+   "address-list": "",
+   "transparent-proxy": "false",
+   "default": "true"
+  }
+ ],
+ "pool": [
+  {
+   ".id": "*1",
+   "name": "hs_pool",
+   "ranges": "10.10.0.2-10.10.0.254"
+  },
+  {
+   ".id": "*2",
+   "name": "hs-pool-15",
+   "ranges": "10.5.50.2-10.5.50.254"
+  }
+ ],
+ "dhcp": [
+  {
+   ".id": "*1",
+   "name": "dhcp1",
+   "interface": "hs_vlan",
+   "lease-time": "20m",
+   "address-pool": "hs-pool-15",
+   "authoritative": "yes",
+   "use-radius": "no",
+   "lease-script": "",
+   "dynamic": "false",
+   "invalid": "false",
+   "disabled": "false"
+  }
+ ],
+ "dhcpNetwork": [
+  {
+   ".id": "*1",
+   "address": "10.5.50.0/24",
+   "gateway": "10.5.50.1",
+   "dns-server": "10.5.50.1",
+   "wins-server": "",
+   "ntp-server": "",
+   "caps-manager": "",
+   "dhcp-option": "",
+   "dynamic": "false",
+   "comment": "hotspot network"
+  }
+ ],
+ "walledGarden": [
+  {
+   ".id": "*C",
+   "dst-address": "210.4.69.194",
+   "action": "allow",
+   "hits": "0",
+   "dynamic": "true",
+   "disabled": "false"
+  },
+  {
+   ".id": "*B",
+   "action": "allow",
+   "hits": "0",
+   "dynamic": "false",
+   "disabled": "true",
+   "comment": "place hotspot rules here"
+  },
+  {
+   ".id": "*1",
+   "dst-host": "torongo.app",
+   "dst-port": "443",
+   "action": "allow",
+   "hits": "351",
+   "dynamic": "false",
+   "disabled": "false"
+  },
+  {
+   ".id": "*D",
+   "dst-host": "*.bkash.com",
+   "action": "allow",
+   "hits": "0",
+   "dynamic": "false",
+   "disabled": "false",
+   "comment": "bKash Main Domain"
+  },
+  {
+   ".id": "*E",
+   "dst-host": "*.bka.sh",
+   "action": "allow",
+   "hits": "0",
+   "dynamic": "false",
+   "disabled": "false",
+   "comment": "bKash Payment Gateway"
+  },
+  {
+   ".id": "*F",
+   "dst-host": "*.cloudfront.net",
+   "action": "allow",
+   "hits": "118",
+   "dynamic": "false",
+   "disabled": "false",
+   "comment": "bKash CDN Assets"
+  }
+ ],
+ "queues": {
+  "simple": [
+   {
+    ".id": "*5A",
+    "name": "<hotspot-01717520706>",
+    "target": "10.5.50.211/32",
+    "parent": "none",
+    "packet-marks": "",
+    "priority": "8/8",
+    "queue": "default-small/default-small",
+    "limit-at": "20000000/20000000",
+    "max-limit": "20000000/20000000",
+    "burst-limit": "0/0",
+    "burst-threshold": "0/0",
+    "burst-time": "0s/0s",
+    "bucket-size": "0.1/0.1",
+    "bytes": "815811/14066649",
+    "total-bytes": "0",
+    "packets": "3239/12477",
+    "total-packets": "0",
+    "dropped": "0/0",
+    "total-dropped": "0",
+    "rate": "0/0",
+    "total-rate": "0",
+    "packet-rate": "0/0",
+    "total-packet-rate": "0",
+    "queued-packets": "0/0",
+    "total-queued-packets": "0",
+    "queued-bytes": "0/0",
+    "total-queued-bytes": "0",
+    "invalid": "false",
+    "dynamic": "true",
+    "disabled": "false"
+   },
+   {
+    ".id": "*58",
+    "name": "<hotspot-01936551240>",
+    "target": "10.5.50.141/32",
+    "parent": "none",
+    "packet-marks": "",
+    "priority": "8/8",
+    "queue": "default-small/default-small",
+    "limit-at": "20000000/20000000",
+    "max-limit": "20000000/20000000",
+    "burst-limit": "0/0",
+    "burst-threshold": "0/0",
+    "burst-time": "0s/0s",
+    "bucket-size": "0.1/0.1",
+    "bytes": "4961/7173",
+    "total-bytes": "0",
+    "packets": "75/88",
+    "total-packets": "0",
+    "dropped": "0/0",
+    "total-dropped": "0",
+    "rate": "0/0",
+    "total-rate": "0",
+    "packet-rate": "0/0",
+    "total-packet-rate": "0",
+    "queued-packets": "0/0",
+    "total-queued-packets": "0",
+    "queued-bytes": "0/0",
+    "total-queued-bytes": "0",
+    "invalid": "false",
+    "dynamic": "true",
+    "disabled": "false"
+   },
+   {
+    ".id": "*4E",
+    "name": "<hotspot-01873913181>",
+    "target": "10.5.50.157/32",
+    "parent": "none",
+    "packet-marks": "",
+    "priority": "8/8",
+    "queue": "default-small/default-small",
+    "limit-at": "20000000/20000000",
+    "max-limit": "20000000/20000000",
+    "burst-limit": "0/0",
+    "burst-threshold": "0/0",
+    "burst-time": "0s/0s",
+    "bucket-size": "0.1/0.1",
+    "bytes": "20208503/360001305",
+    "total-bytes": "0",
+    "packets": "128724/300608",
+    "total-packets": "0",
+    "dropped": "0/1681",
+    "total-dropped": "0",
+    "rate": "352/192",
+    "total-rate": "0",
+    "packet-rate": "0/0",
+    "total-packet-rate": "0",
+    "queued-packets": "0/0",
+    "total-queued-packets": "0",
+    "queued-bytes": "0/0",
+    "total-queued-bytes": "0",
+    "invalid": "false",
+    "dynamic": "true",
+    "disabled": "false"
+   },
+   {
+    ".id": "*45",
+    "name": "<hotspot-01779059510>",
+    "target": "10.5.50.132/32",
+    "parent": "none",
+    "packet-marks": "",
+    "priority": "8/8",
+    "queue": "default-small/default-small",
+    "limit-at": "20000000/20000000",
+    "max-limit": "20000000/20000000",
+    "burst-limit": "0/0",
+    "burst-threshold": "0/0",
+    "burst-time": "0s/0s",
+    "bucket-size": "0.1/0.1",
+    "bytes": "31377557/1298489599",
+    "total-bytes": "0",
+    "packets": "246088/1043603",
+    "total-packets": "0",
+    "dropped": "0/39826",
+    "total-dropped": "0",
+    "rate": "39152/4485760",
+    "total-rate": "0",
+    "packet-rate": "53/439",
+    "total-packet-rate": "0",
+    "queued-packets": "0/0",
+    "total-queued-packets": "0",
+    "queued-bytes": "0/0",
+    "total-queued-bytes": "0",
+    "invalid": "false",
+    "dynamic": "true",
+    "disabled": "false"
+   },
+   {
+    ".id": "*25",
+    "name": "<hotspot-01642529252>",
+    "target": "10.5.50.90/32",
+    "parent": "none",
+    "packet-marks": "",
+    "priority": "8/8",
+    "queue": "default-small/default-small",
+    "limit-at": "20000000/20000000",
+    "max-limit": "20000000/20000000",
+    "burst-limit": "0/0",
+    "burst-threshold": "0/0",
+    "burst-time": "0s/0s",
+    "bucket-size": "0.1/0.1",
+    "bytes": "68965243/1493124802",
+    "total-bytes": "0",
+    "packets": "354957/1216174",
+    "total-packets": "0",
+    "dropped": "0/11962",
+    "total-dropped": "0",
+    "rate": "7104/204200",
+    "total-rate": "0",
+    "packet-rate": "4/22",
+    "total-packet-rate": "0",
+    "queued-packets": "0/0",
+    "total-queued-packets": "0",
+    "queued-bytes": "0/0",
+    "total-queued-bytes": "0",
+    "invalid": "false",
+    "dynamic": "true",
+    "disabled": "false"
+   },
+   {
+    ".id": "*1",
+    "name": "hs-<hotspot1>",
+    "target": "hs_vlan",
+    "parent": "none",
+    "packet-marks": "",
+    "priority": "8/8",
+    "queue": "hotspot-default/hotspot-default",
+    "limit-at": "0/0",
+    "max-limit": "0/0",
+    "burst-limit": "0/0",
+    "burst-threshold": "0/0",
+    "burst-time": "0s/0s",
+    "bucket-size": "0.1/0.1",
+    "bytes": "174064867/780308408",
+    "total-bytes": "0",
+    "packets": "943139/1170856",
+    "total-packets": "0",
+    "dropped": "0/0",
+    "total-dropped": "0",
+    "rate": "0/0",
+    "total-rate": "0",
+    "packet-rate": "0/0",
+    "total-packet-rate": "0",
+    "queued-packets": "0/0",
+    "total-queued-packets": "0",
+    "queued-bytes": "0/0",
+    "total-queued-bytes": "0",
+    "invalid": "false",
+    "dynamic": "true",
+    "disabled": "false"
+   }
+  ],
+  "tree": [],
+  "types": [
+   {
+    "name": "default",
+    "kind": "pfifo",
+    "pfifoLimit": "50",
+    "pcqRate": "",
+    "classifier": ""
+   },
+   {
+    "name": "ethernet-default",
+    "kind": "pfifo",
+    "pfifoLimit": "50",
+    "pcqRate": "",
+    "classifier": ""
+   },
+   {
+    "name": "wireless-default",
+    "kind": "sfq",
+    "pfifoLimit": "",
+    "pcqRate": "",
+    "classifier": ""
+   },
+   {
+    "name": "synchronous-default",
+    "kind": "red",
+    "pfifoLimit": "",
+    "pcqRate": "",
+    "classifier": ""
+   },
+   {
+    "name": "hotspot-default",
+    "kind": "sfq",
+    "pfifoLimit": "",
+    "pcqRate": "",
+    "classifier": ""
+   },
+   {
+    "name": "pcq-upload-default",
+    "kind": "pcq",
+    "pfifoLimit": "",
+    "pcqRate": "0",
+    "classifier": "src-address"
+   },
+   {
+    "name": "pcq-download-default",
+    "kind": "pcq",
+    "pfifoLimit": "",
+    "pcqRate": "0",
+    "classifier": "dst-address"
+   },
+   {
+    "name": "only-hardware-queue",
+    "kind": "none",
+    "pfifoLimit": "",
+    "pcqRate": "",
+    "classifier": ""
+   },
+   {
+    "name": "multi-queue-ethernet-default",
+    "kind": "mq-pfifo",
+    "pfifoLimit": "",
+    "pcqRate": "",
+    "classifier": ""
+   },
+   {
+    "name": "default-small",
+    "kind": "pfifo",
+    "pfifoLimit": "10",
+    "pcqRate": "",
+    "classifier": ""
+   }
+  ],
+  "stats": [
+   {
+    ".id": "*5A",
+    "name": "<hotspot-01717520706>",
+    "target": "10.5.50.211/32",
+    "parent": "none",
+    "packet-marks": "",
+    "priority": "8/8",
+    "queue": "default-small/default-small",
+    "limit-at": "20000000/20000000",
+    "max-limit": "20000000/20000000",
+    "burst-limit": "0/0",
+    "burst-threshold": "0/0",
+    "burst-time": "0s/0s",
+    "bucket-size": "0.1/0.1",
+    "bytes": "815811/14066649",
+    "total-bytes": "0",
+    "packets": "3239/12477",
+    "total-packets": "0",
+    "dropped": "0/0",
+    "total-dropped": "0",
+    "rate": "0/0",
+    "total-rate": "0",
+    "packet-rate": "0/0",
+    "total-packet-rate": "0",
+    "queued-packets": "0/0",
+    "total-queued-packets": "0",
+    "queued-bytes": "0/0",
+    "total-queued-bytes": "0",
+    "invalid": "false",
+    "dynamic": "true",
+    "disabled": "false"
+   },
+   {
+    ".id": "*4E",
+    "name": "<hotspot-01873913181>",
+    "target": "10.5.50.157/32",
+    "parent": "none",
+    "packet-marks": "",
+    "priority": "8/8",
+    "queue": "default-small/default-small",
+    "limit-at": "20000000/20000000",
+    "max-limit": "20000000/20000000",
+    "burst-limit": "0/0",
+    "burst-threshold": "0/0",
+    "burst-time": "0s/0s",
+    "bucket-size": "0.1/0.1",
+    "bytes": "20213138/360008121",
+    "total-bytes": "0",
+    "packets": "128770/300641",
+    "total-packets": "0",
+    "dropped": "0/1681",
+    "total-dropped": "0",
+    "rate": "264/488",
+    "total-rate": "0",
+    "packet-rate": "0/1",
+    "total-packet-rate": "0",
+    "queued-packets": "0/0",
+    "total-queued-packets": "0",
+    "queued-bytes": "0/0",
+    "total-queued-bytes": "0",
+    "invalid": "false",
+    "dynamic": "true",
+    "disabled": "false"
+   },
+   {
+    ".id": "*45",
+    "name": "<hotspot-01779059510>",
+    "target": "10.5.50.132/32",
+    "parent": "none",
+    "packet-marks": "",
+    "priority": "8/8",
+    "queue": "default-small/default-small",
+    "limit-at": "20000000/20000000",
+    "max-limit": "20000000/20000000",
+    "burst-limit": "0/0",
+    "burst-threshold": "0/0",
+    "burst-time": "0s/0s",
+    "bucket-size": "0.1/0.1",
+    "bytes": "32286908/1324556794",
+    "total-bytes": "0",
+    "packets": "253356/1064664",
+    "total-packets": "0",
+    "dropped": "0/44307",
+    "total-dropped": "0",
+    "rate": "90000/562232",
+    "total-rate": "0",
+    "packet-rate": "18/62",
+    "total-packet-rate": "0",
+    "queued-packets": "0/0",
+    "total-queued-packets": "0",
+    "queued-bytes": "0/0",
+    "total-queued-bytes": "0",
+    "invalid": "false",
+    "dynamic": "true",
+    "disabled": "false"
+   },
+   {
+    ".id": "*25",
+    "name": "<hotspot-01642529252>",
+    "target": "10.5.50.90/32",
+    "parent": "none",
+    "packet-marks": "",
+    "priority": "8/8",
+    "queue": "default-small/default-small",
+    "limit-at": "20000000/20000000",
+    "max-limit": "20000000/20000000",
+    "burst-limit": "0/0",
+    "burst-threshold": "0/0",
+    "burst-time": "0s/0s",
+    "bucket-size": "0.1/0.1",
+    "bytes": "69143566/1495156491",
+    "total-bytes": "0",
+    "packets": "355975/1217938",
+    "total-packets": "0",
+    "dropped": "0/11962",
+    "total-dropped": "0",
+    "rate": "72072/76416",
+    "total-rate": "0",
+    "packet-rate": "23/19",
+    "total-packet-rate": "0",
+    "queued-packets": "0/0",
+    "total-queued-packets": "0",
+    "queued-bytes": "0/0",
+    "total-queued-bytes": "0",
+    "invalid": "false",
+    "dynamic": "true",
+    "disabled": "false"
+   },
+   {
+    ".id": "*1",
+    "name": "hs-<hotspot1>",
+    "target": "hs_vlan",
+    "parent": "none",
+    "packet-marks": "",
+    "priority": "8/8",
+    "queue": "hotspot-default/hotspot-default",
+    "limit-at": "0/0",
+    "max-limit": "0/0",
+    "burst-limit": "0/0",
+    "burst-threshold": "0/0",
+    "burst-time": "0s/0s",
+    "bucket-size": "0.1/0.1",
+    "bytes": "174187843/780346299",
+    "total-bytes": "0",
+    "packets": "943838/1171533",
+    "total-packets": "0",
+    "dropped": "0/0",
+    "total-dropped": "0",
+    "rate": "0/0",
+    "total-rate": "0",
+    "packet-rate": "0/0",
+    "total-packet-rate": "0",
+    "queued-packets": "0/0",
+    "total-queued-packets": "0",
+    "queued-bytes": "0/0",
+    "total-queued-bytes": "0",
+    "invalid": "false",
+    "dynamic": "true",
+    "disabled": "false"
+   }
+  ]
+ },
+ "mangle": [
+  {
+   "chain": "prerouting",
+   "action": "jump",
+   "jump": "HS-TTL-CHECK",
+   "comment": "HS-TTL: check",
+   "packets": "4402902",
+   "bytes": "1091021100"
+  },
+  {
+   "chain": "HS-TTL-CHECK",
+   "action": "return",
+   "comment": "HS-TTL: already blocked",
+   "packets": "16478",
+   "bytes": "4390268"
+  },
+  {
+   "chain": "HS-TTL-CHECK",
+   "action": "return",
+   "ttl": "equal:64",
+   "comment": "HS-TTL: ttl64 allow",
+   "packets": "4376536",
+   "bytes": "1085022274"
+  },
+  {
+   "chain": "HS-TTL-CHECK",
+   "action": "return",
+   "ttl": "equal:128",
+   "comment": "HS-TTL: ttl128 allow",
+   "packets": "0",
+   "bytes": "0"
+  },
+  {
+   "chain": "HS-TTL-CHECK",
+   "action": "return",
+   "ttl": "equal:1",
+   "comment": "HS-TTL: ttl1 allow",
+   "packets": "2017",
+   "bytes": "86192"
+  },
+  {
+   "chain": "HS-TTL-CHECK",
+   "action": "return",
+   "ttl": "equal:255",
+   "comment": "HS-TTL: ttl255 allow",
+   "packets": "7861",
+   "bytes": "1518938"
+  },
+  {
+   "chain": "HS-TTL-CHECK",
+   "action": "add-src-to-address-list",
+   "list": "HS-TTL-BLOCKED",
+   "timeout": "5m",
+   "comment": "HS-TTL: mark tethered",
+   "packets": "10",
+   "bytes": "3428"
+  }
+ ],
+ "filterStatic": [
+  {
+   "chain": "input",
+   "action": "accept",
+   "comment": "Allow Torongo RADIUS PoD",
+   "protocol": "udp",
+   "dstPort": "4799",
+   "packets": "0",
+   "bytes": "0"
+  },
+  {
+   "chain": "unused-hs-chain",
+   "action": "passthrough",
+   "comment": "place hotspot rules here",
+   "packets": "0",
+   "bytes": "0",
+   "disabled": "true"
+  },
+  {
+   "chain": "forward",
+   "action": "drop",
+   "comment": "HS-TTL: DROP tethered",
+   "srcList": "HS-TTL-BLOCKED",
+   "inIface": "hs_vlan",
+   "packets": "11958",
+   "bytes": "3462908"
+  }
+ ],
+ "nat": [
+  {
+   "chain": "unused-hs-chain",
+   "action": "passthrough",
+   "comment": "place hotspot rules here",
+   "bytes": "0"
+  },
+  {
+   "chain": "srcnat",
+   "action": "masquerade",
+   "src": "10.5.50.0/24",
+   "comment": "masquerade hotspot network",
+   "bytes": "10327693"
+  },
+  {
+   "chain": "srcnat",
+   "action": "masquerade",
+   "out": "P2P_Dhaka",
+   "bytes": "2058068"
+  }
+ ],
+ "services": [],
+ "activeAtCapture": 5,
+ "logStats": {
+  "lines": 0
+ }
+}
