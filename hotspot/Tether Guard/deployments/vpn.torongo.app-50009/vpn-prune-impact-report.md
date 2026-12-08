@@ -151,3 +151,70 @@ REMOVE (dead config):
 ```
 
 > **উত্তর এক লাইনে:** হ্যাঁ, বাদ দিতে পারেন — কিন্তু "বাকি সব" থেকে **`TNRSOFT_Remote LT2P`-কে বাদ দেবেন না** (সেটি panel sync টানেল, চালু আছে)। শুধু **৫টি disabled tunnel + ডেড `vpnX`** মুছলে WhatsApp/IMO টানেল ও আপনার access — দুটোই **১০০% অপরিবর্তিত** থাকবে।
+
+---
+
+## ৭. হালনাগাদ সিদ্ধান্ত (2026-12-09 01:10): `TNRSOFT_Remote LT2P`-ও disable করা হবে
+
+**আপনার সিদ্ধান্ত:** শুধু `Torongo-VPN` + `TNRVoice` চালু থাকবে; `TNRSOFT_Remote LT2P` (panel user-push tunnel) disable/remove করা হবে।
+**প্রশ্ন:** এতে `TNRVoice` (WhatsApp/IMO)-এর ওপর কোনো প্রভাব পড়বে?
+
+### ✅ উত্তর: **না — শূন্য প্রভাব।** দুটি সম্পূর্ণ বিচ্ছিন্ন টানেল
+
+| যাচাই | ফলাফল |
+|---|---|
+| `VoiceRoute` টেবিলের gateway | **`TNRVoice`** একমাত্র — panel tunnel নয় |
+| mangle `*75` / `*76` / `*35` (mark-routing) | সবই `VoiceRoute` — panel tunnel-এর কোনো mention নেই |
+| `srcnat masquerade out-interface=TNRVoice` | শুধু `TNRVoice` |
+| route overlap | panel tunnel-এর একমাত্র route = `10.255.0.1/32` (connected); TNRVoice traffic `10.254.x` / marked traffic — **কোনো ওভারল্যাপ নেই** |
+| Interface traffic | `TNRSOFT_Remote LT2P` ≈ **456 bps rx / 488 bps tx** (শুধু control/API) — VoIP ট্রাফিক এখানে যায় না |
+| netwatch / script / scheduler | **০টি** — কোনো জায়গায় এই টানেল monitor/নির্ভর করা নেই |
+| RADIUS | `188.42.81.135` **reachable সরাসরি WAN দিয়ে** (ping 2/2), pool tunnel-নিরপেক্ষ |
+| hotspot auth | `use-radius=true` (৯ profile), interim 5m → RADIUS cloud WAN দিয়ে, টানেল-নিরপেক্ষ |
+
+**তাই:** WhatsApp/IMO/VoIP, hotspot login, DNS, RADIUS accounting — সবই আগের মতোই চলবে।
+
+### ⚠️ যা সত্যিই বন্ধ হবে (TNRVoice-এর সাথে সম্পর্কহীন)
+
+| প্রভাব | বিস্তারিত |
+|---|---|
+| Panel → router **user push** বন্ধ | `tnrsoftApi-hNj` আর `10.255.0.1` থেকে API-তে ঢুকতে পারবে না → নতুন user/প্যাকেজ/disable panel থেকে রাউটারে আসবে না |
+| Panel-এ router **online/usage** দেখা | বন্ধ (রাউটার offline দেখাবে) |
+| রাউটারে থাকা **৪৬৫ local user** | জমে থাকবে, আর আপডেট হবে না — পুরনো/expired user-ও লোকাল login করতে পারবে (revenue leak-এর ঝুঁকি) |
+| **১৭৪ local-auth active session** | চলতে থাকবে, নতুন login-ও হবে (user যতক্ষণ লোকালে আছে) |
+| **৩৮৩ RADIUS session** | ✅ অপরিবর্তিত (panel RADIUS দিয়েই নিয়ন্ত্রিত) |
+| RADIUS **PoD / disconnect** | ✅ অপরিবর্তিত (PoD WAN দিয়ে আলাদা পথে আসে) |
+| **রিকভারি পথ** | ⚠️ একটি কমবে — শুধু `Torongo-VPN` + onsite থাকবে |
+| CPU/RAM | সামান্য কমবে (একটি tunnel বন্ধ) |
+
+### পরামর্শ (নিরাপদ ক্রম)
+
+```
+# ১) ব্যাকআপ (এটি ছাড়া কিছুই করবেন না)
+/system backup save name=before-panel-tunnel-off-2026-12-09
+/export file=before-panel-tunnel-off-2026-12-09
+
+# ২) প্রথমে remove নয় — disable (ফিরিয়ে আনা এক কমান্ডে)
+/interface l2tp-client disable [find name="TNRSOFT_Remote LT2P"]
+
+# ৩) ২৪–৪৮ ঘণ্টা দেখুন: WhatsApp/IMO, hotspot login, RADIUS OK কি না
+# ৪) সমস্যা হলে সাথে সাথে ফেরান:
+/interface l2tp-client enable [find name="TNRSOFT_Remote LT2P"]
+
+# ৫) সব ঠিক থাকলে পরে remove করতে পারেন
+/interface l2tp-client remove [find name="TNRSOFT_Remote LT2P"]
+```
+
+> **আগে ঠিক করুন:** বন্ধ করার আগে panel-এ "router offline" হলে panel কোনো user auto-disable/expire করে কি না — জেনে নিন। আর রাউটারের ৪৬৫ local user নিয়ে সিদ্ধান্ত নিন (রাখবেন নাকি মুছবেন) — কারণ sync বন্ধ হলে এরা স্থায়ী হয়ে যাবে।
+
+### ৭.১ চূড়ান্ত টার্গেট কনফিগ
+
+```
+Torongo-VPN     sstp-out  → আপনার winbox/API access          ✅ চালু
+TNRVoice        l2tp-out  → WhatsApp/IMO/VoIP (VoiceRoute)   ✅ চালু
+
+TNRSOFT_Remote LT2P  → disable (panel user-push)             ⛔ বন্ধ
+TNRSOFT_Remote / _b_L2TP / l2tp-out1 / sstp-out1 / pptp-out1 ⛔ মুছে ফেলা
+routing-table vpnX + address-list vpnX                        ⛔ ডেড কনফিগ, মুছে ফেলা
+PPTP server (inbound, secret ০)                               ⛔ বন্ধ করা ভালো
+```
