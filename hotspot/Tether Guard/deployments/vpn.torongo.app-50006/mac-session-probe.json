@@ -1,0 +1,87 @@
+{
+ "captured": {
+  "name": "hotspot1",
+  "addressesPerMac": "2",
+  "keepalive": "none",
+  "idle": "1h"
+ },
+ "sharedUsersZero": {
+  "accepted": true,
+  "value": "unlimited"
+ },
+ "hotspotServer": {
+  "name": "hotspot1",
+  "addressesPerMac": "2",
+  "keepalive": "none",
+  "idle": "1h"
+ },
+ "activeSessions": 5,
+ "perMac": [
+  {
+   "mac": "94:C5:A6:xx:xx:xx",
+   "sessions": 1,
+   "uptime": [
+    "42m52s"
+   ]
+  },
+  {
+   "mac": "6E:53:96:xx:xx:xx",
+   "sessions": 1,
+   "uptime": [
+    "3h36m15s"
+   ]
+  },
+  {
+   "mac": "6C:24:A6:xx:xx:xx",
+   "sessions": 1,
+   "uptime": [
+    "1h24s"
+   ]
+  },
+  {
+   "mac": "0C:C6:FD:xx:xx:xx",
+   "sessions": 1,
+   "uptime": [
+    "3h12m13s"
+   ]
+  },
+  {
+   "mac": "2E:A4:C8:xx:xx:xx",
+   "sessions": 1,
+   "uptime": [
+    "1h7m18s"
+   ]
+  }
+ ],
+ "multiSessionMacs": 0,
+ "hosts": 6,
+ "hostsPerMacMulti": 0,
+ "cookies": 46,
+ "profiles": [
+  {
+   "name": "default",
+   "sharedUsers": "1",
+   "keepalive": "1h",
+   "idle": "none",
+   "macCookie": "true",
+   "macCookieTimeout": "3d"
+  }
+ ],
+ "serverProfiles": [
+  {
+   "name": "default",
+   "loginBy": "mac,cookie,http-pap",
+   "macAuthMode": "mac-as-username",
+   "useRadius": "true",
+   "cookieLife": "3d"
+  },
+  {
+   "name": "hsprof1",
+   "loginBy": "cookie,http-pap,mac-cookie",
+   "useRadius": "true",
+   "cookieLife": "3d"
+  }
+ ],
+ "scripts": [],
+ "schedulers": []
+}
