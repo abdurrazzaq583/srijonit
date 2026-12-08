@@ -393,6 +393,17 @@
         #paymentInvoiceSummary .invoice-month { font-size:12px; margin-bottom:4px; }
         #paymentInvoiceSummary .invoice-details { font-size:10px; gap:4px 12px; margin-top:3px; }
         #paymentInvoiceSummary .invoice-item-modal small { margin-top:4px; font-size:10px; }
+        .payment-picker-row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:7px; font-size:11px; }
+        .pending-invoice-picker { position:relative; }
+        #pendingInvoicePickerButton { background:white; border:1px solid #cbd5df; border-radius:6px; padding:6px 10px; color:#17384b; font-size:10px; cursor:pointer; }
+        .pending-invoice-dropdown { position:absolute; top:calc(100% + 4px); right:0; width:260px; max-height:220px; overflow-y:auto; background:white; border:1px solid #ccd4dc; border-radius:8px; box-shadow:0 5px 16px rgba(0,0,0,.18); z-index:1300; padding:5px; }
+        .pending-invoice-option { display:flex; align-items:center; gap:7px; padding:7px 6px; border-bottom:1px solid #edf0f2; cursor:pointer; font-size:11px; }
+        .pending-invoice-option:last-child { border-bottom:0; }
+        .pending-invoice-option:hover { background:#f5f8fa; }
+        .pending-invoice-option input { width:auto; margin:0; }
+        .pending-invoice-option small { margin-left:auto; color:#555; white-space:nowrap; }
+        .selected-invoice-line { display:flex; justify-content:space-between; gap:8px; font-size:10px; padding:3px 0; }
+        .selected-invoice-list { max-height:75px; overflow-y:auto; margin:3px 0; }
         .manual-payment-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; align-items:end; }
         #paymentSection .form-group { margin:0; }
         #paymentSection .form-group label { font-size:10px; margin-bottom:3px; }
@@ -588,17 +599,24 @@
         <div class="modal-body">
             <div id="clientInfo" style="background:#f8f9fa;padding:15px;border-radius:12px;margin-bottom:12px;"></div>
             <div class="payment-section" id="paymentSection" style="display:none">
+                <div class="payment-picker-row">
+                    <strong>Invoices to pay</strong>
+                    <div class="pending-invoice-picker">
+                        <button type="button" id="pendingInvoicePickerButton" onclick="togglePendingInvoiceDropdown()">Select unpaid months ▾</button>
+                        <div id="pendingInvoiceDropdown" class="pending-invoice-dropdown" style="display:none"></div>
+                    </div>
+                </div>
                 <div id="paymentInvoiceSummary"></div>
-                <div class="manual-payment-grid">
+                <div class="manual-payment-grid" id="manualPaymentControls">
                     <div class="form-group"><label for="paymentAmount">Recharge Amount *</label><input type="number" id="paymentAmount" placeholder="Enter amount" min="1"></div>
                     <div class="form-group"><label for="manualDiscount">Discount (৳)</label><input id="manualDiscount" type="number" min="0" step="1" value="0" oninput="adjustPaymentForDiscount()"></div>
                     <div class="form-group"><label for="paymentMethod">Payment Method</label><select id="paymentMethod"><option>Cash</option><option>Bank Transfer</option><option>Mobile Banking</option></select></div>
                     <div class="payment-options">
-                        <button class="btn btn-primary" onclick="processFullPayment()">✅ Pay Full Invoice</button>
+                        <button class="btn btn-primary" onclick="processFullPayment()">✅ Pay Full Selected</button>
                         <button class="btn btn-outline" onclick="processPartialPayment()">🔄 Pay Partially</button>
                     </div>
                 </div>
-                <small class="payment-help">Discount reduces this invoice. For partial payment, enter the amount received.</small>
+                <small class="payment-help" id="manualPaymentHelp">Discount reduces this invoice. For partial payment, enter the amount received.</small>
             </div>
             <div class="form-group"><label>Select Month *</label>
                 <div class="month-grid" id="monthGrid"></div>
@@ -633,6 +651,7 @@
     let clients = [];
     let selectedClient = null;
     let selectedInvoice = null;
+    let selectedInvoices = [];
     let selectedMonth = null;
     let invoiceAllocationOrder = localStorage.getItem("invoiceAllocationOrder") === "newest" ? "newest" : "oldest";
     let manualRechargeOrder = localStorage.getItem("manualRechargeOrder") === "newest" ? "newest" : "oldest";
@@ -803,6 +822,7 @@
     function openRechargeModal(clientId) {
         selectedClient = clients.find(c => c.id === clientId);
         selectedInvoice = null;
+        selectedInvoices = [];
         selectedMonth = null;
         closePaymentModal();
         
@@ -818,6 +838,7 @@
         `;
         
         renderRechargeMonths();
+        renderPendingInvoiceDropdown();
         document.getElementById("rechargeModal").classList.add("active");
         const pendingInvoices = selectedClient.invoices
             .filter(inv => inv.status !== "paid" && inv.due > 0)
@@ -832,40 +853,104 @@
         }
     }
 
+    function getPendingRechargeInvoices() {
+        if (!selectedClient) return [];
+        return selectedClient.invoices
+            .filter(inv => (inv.status === "unpaid" || inv.status === "partial") && inv.due > 0)
+            .sort((a, b) => {
+                const monthA = a.year * 12 + a.monthIndex;
+                const monthB = b.year * 12 + b.monthIndex;
+                return manualRechargeOrder === "newest" ? monthB - monthA : monthA - monthB;
+            });
+    }
+
+    function renderPendingInvoiceDropdown() {
+        const menu = document.getElementById("pendingInvoiceDropdown");
+        if (!menu || !selectedClient) return;
+        const selectedIds = new Set(selectedInvoices.map(inv => inv.invoiceId));
+        const pending = getPendingRechargeInvoices();
+        menu.innerHTML = pending.length ? pending.map(inv => `
+            <label class="pending-invoice-option">
+                <input type="checkbox" value="${inv.invoiceId}" ${selectedIds.has(inv.invoiceId) ? "checked" : ""} onchange="handlePendingInvoiceSelection()">
+                <span>${inv.month}</span>
+                <span class="status-badge status-${inv.status}">${inv.status.toUpperCase()}</span>
+                <small>Due: ${inv.due} ৳</small>
+            </label>`).join("") : `<div style="padding:10px;color:#666;font-size:11px">No unpaid or partial invoices.</div>`;
+        updatePendingInvoicePickerLabel();
+    }
+
+    function updatePendingInvoicePickerLabel() {
+        const button = document.getElementById("pendingInvoicePickerButton");
+        if (!button) return;
+        const count = selectedInvoices.length;
+        button.textContent = count ? `${count} invoice${count === 1 ? "" : "s"} selected ▾` : "Select unpaid/partial months ▾";
+    }
+
+    function togglePendingInvoiceDropdown() {
+        const menu = document.getElementById("pendingInvoiceDropdown");
+        menu.style.display = menu.style.display === "block" ? "none" : "block";
+    }
+
+    function handlePendingInvoiceSelection() {
+        const checkedIds = [...document.querySelectorAll("#pendingInvoiceDropdown input[type=checkbox]:checked")].map(input => input.value);
+        const pending = getPendingRechargeInvoices();
+        selectedInvoices = pending.filter(inv => checkedIds.includes(inv.invoiceId));
+        selectedInvoice = selectedInvoices[0] || null;
+        selectedMonth = selectedInvoice ? {year:selectedInvoice.year, month:selectedInvoice.monthIndex, displayName:selectedInvoice.month} : null;
+        document.querySelectorAll(".month-btn").forEach(btn => btn.classList.remove("selected"));
+        if (selectedMonth) {
+            const chosen = document.querySelector(`.month-btn[data-month-key="${selectedMonth.year}-${selectedMonth.month}"]`);
+            if (chosen) chosen.classList.add("selected");
+        }
+        renderPendingInvoiceDropdown();
+        if (selectedInvoices.length) openPaymentModal(selectedInvoices);
+        else {
+            document.getElementById("paymentInvoiceSummary").innerHTML = `<div class="invoice-item-modal" style="cursor:default;font-size:11px">Select one or more unpaid/partial invoice months from the dropdown.</div>`;
+            document.getElementById("paymentAmount").value = 0;
+            document.getElementById("manualDiscount").value = 0;
+            document.getElementById("paymentSection").style.display = "block";
+        }
+    }
+
     function selectMonth(year, month, displayName) {
         selectedMonth = {year, month, displayName};
         selectedInvoice = selectedClient.invoices.find(inv => inv.year === year && inv.monthIndex === month);
         document.querySelectorAll(".month-btn").forEach(btn => btn.classList.remove("selected"));
         const chosen = document.querySelector(`.month-btn[data-month-key="${year}-${month}"]`);
         if (chosen) chosen.classList.add("selected");
-        if (!selectedInvoice) {
-            closePaymentModal();
-            return;
-        }
+        if (!selectedInvoice) { closePaymentModal(); return; }
         if (selectedInvoice.status === "paid") {
+            selectedInvoices = [];
+            renderPendingInvoiceDropdown();
             closePaymentModal();
             openPaidConfirmModal(selectedInvoice);
             return;
         }
-        openPaymentModal(selectedInvoice);
+        selectedInvoices = [selectedInvoice];
+        renderPendingInvoiceDropdown();
+        openPaymentModal(selectedInvoices);
     }
 
-    function openPaymentModal(inv) {
+    function openPaymentModal(invoices) {
+        selectedInvoices = (Array.isArray(invoices) ? invoices : [invoices]).filter(inv => inv && inv.due > 0 && inv.status !== "paid");
+        selectedInvoice = selectedInvoices[0] || null;
+        if (!selectedInvoices.length) { closePaymentModal(); return; }
+        const totalDue = selectedInvoices.reduce((sum, inv) => sum + inv.due, 0);
+        const invoiceLines = selectedInvoices.map(inv => `
+            <div class="selected-invoice-line">
+                <strong>${inv.month} · ${inv.status.toUpperCase()}</strong>
+                <span>Bill ${inv.amount} | Paid ${inv.paidAmount} | Discount ${inv.discount || 0} | Due ${inv.due} ৳</span>
+            </div>`).join("");
         document.getElementById("paymentInvoiceSummary").innerHTML = `
             <div class="invoice-item-modal" style="cursor:default">
-                <div class="invoice-month">📆 ${inv.month}</div>
-                <div class="invoice-details">
-                    <span>💰 Amount: ${inv.amount} ৳</span>
-                    <span>💳 Paid: ${inv.paidAmount} ৳</span>
-                    <span>🏷️ Discount: ${inv.discount || 0} ৳</span>
-                    <span>⚠️ Due: ${inv.due} ৳</span>
-                    <span class="status-badge status-${inv.status}">${inv.status.toUpperCase()}</span>
-                </div>
-                <div><small>Expire: ${inv.expireDate}</small></div>
+                <div class="invoice-month">📆 ${selectedInvoices.length} invoice${selectedInvoices.length === 1 ? "" : "s"} selected</div>
+                <div class="selected-invoice-list">${invoiceLines}</div>
+                <div class="invoice-details"><strong>Total selected due: ${totalDue} ৳</strong></div>
             </div>`;
-        document.getElementById("paymentAmount").value = inv.due;
+        document.getElementById("paymentAmount").value = totalDue;
         document.getElementById("manualDiscount").value = 0;
         document.getElementById("paymentSection").style.display = "block";
+        updatePendingInvoicePickerLabel();
     }
 
     function closePaymentModal() {
@@ -901,6 +986,7 @@
         if (choice === "no") return;
         if (!selectedInvoice || selectedInvoice.status !== "paid") return;
         selectedInvoice.paidAmount = 0;
+        selectedInvoices = [selectedInvoice];
         selectedInvoice.discount = 0;
         selectedInvoice.due = selectedInvoice.amount;
         selectedInvoice.status = "unpaid";
@@ -993,44 +1079,65 @@
             : `৳${amount} added to customer balance. No invoice was part-paid.`;
         alert(`Payment recorded. ${result}`);
     }
+    function getSelectedInvoiceDue() {
+        return selectedInvoices.reduce((sum, inv) => sum + Math.max(0, inv.due), 0);
+    }
+
     function adjustPaymentForDiscount() {
-        if (!selectedInvoice) return;
+        const totalDue = getSelectedInvoiceDue();
         const discount = Number(document.getElementById("manualDiscount").value || 0);
-        if (Number.isFinite(discount) && discount >= 0 && discount <= selectedInvoice.due) {
-            document.getElementById("paymentAmount").value = selectedInvoice.due - discount;
+        if (Number.isFinite(discount) && discount >= 0 && discount <= totalDue) {
+            document.getElementById("paymentAmount").value = totalDue - discount;
         }
     }
 
+    function applySelectedInvoicePayment(amountReceived, totalDiscount) {
+        const orderedInvoices = [...selectedInvoices].sort((a, b) => {
+            const monthA = a.year * 12 + a.monthIndex;
+            const monthB = b.year * 12 + b.monthIndex;
+            return manualRechargeOrder === "newest" ? monthB - monthA : monthA - monthB;
+        });
+        let discountLeft = totalDiscount;
+        let paymentLeft = amountReceived;
+        orderedInvoices.forEach(inv => {
+            const invoiceDue = inv.due;
+            const discountApplied = Math.min(invoiceDue, discountLeft);
+            inv.discount = Number(inv.discount || 0) + discountApplied;
+            discountLeft -= discountApplied;
+            const paymentApplied = Math.min(invoiceDue - discountApplied, paymentLeft);
+            inv.paidAmount += paymentApplied;
+            paymentLeft -= paymentApplied;
+            inv.due = Math.max(0, inv.amount - inv.paidAmount - inv.discount);
+            inv.status = inv.due === 0 ? "paid" : ((inv.paidAmount > 0 || inv.discount > 0) ? "partial" : "unpaid");
+        });
+    }
+
     function processFullPayment() {
-        if (!selectedInvoice) { alert("Please select an invoice first!"); return; }
-        if (selectedInvoice.status === "paid" || selectedInvoice.due <= 0) { alert("This invoice is already paid!"); return; }
+        selectedInvoices = selectedInvoices.filter(inv => inv.status !== "paid" && inv.due > 0);
+        if (!selectedInvoices.length) { alert("Select one or more unpaid/partial invoices first."); return; }
+        const totalDue = getSelectedInvoiceDue();
         const discount = Number(document.getElementById("manualDiscount").value || 0);
-        if (!Number.isFinite(discount) || discount < 0 || discount > selectedInvoice.due) { alert("Discount must be between 0 and the remaining due."); return; }
-        const amountReceived = selectedInvoice.due - discount;
-        selectedInvoice.discount = Number(selectedInvoice.discount || 0) + discount;
-        selectedInvoice.paidAmount += amountReceived;
-        selectedInvoice.due = 0;
-        selectedInvoice.status = "paid";
+        if (!Number.isFinite(discount) || discount < 0 || discount > totalDue) { alert("Discount must be between 0 and the selected invoices' total due."); return; }
+        const amountReceived = totalDue - discount;
+        applySelectedInvoicePayment(amountReceived, discount);
         updateClientTotals(selectedClient);
-        alert(`✅ Invoice paid. Received: ${amountReceived} ৳ | Discount: ${discount} ৳ | ${selectedInvoice.month}`);
+        alert(`✅ ${selectedInvoices.length} selected invoice(s) fully paid. Received: ${amountReceived} ৳ | Discount: ${discount} ৳`);
         refreshAfterPayment();
     }
 
     function processPartialPayment() {
-        if (!selectedInvoice) { alert("Please select an invoice first!"); return; }
-        if (selectedInvoice.status === "paid") { alert("This invoice is already paid!"); return; }
+        selectedInvoices = selectedInvoices.filter(inv => inv.status !== "paid" && inv.due > 0);
+        if (!selectedInvoices.length) { alert("Select one or more unpaid/partial invoices first."); return; }
+        const totalDue = getSelectedInvoiceDue();
         const amount = Number(document.getElementById("paymentAmount").value);
         const discount = Number(document.getElementById("manualDiscount").value || 0);
-        if (!Number.isFinite(discount) || discount < 0 || discount > selectedInvoice.due) { alert("Discount must be between 0 and the remaining due."); return; }
-        const remainingAfterDiscount = selectedInvoice.due - discount;
+        if (!Number.isFinite(discount) || discount < 0 || discount > totalDue) { alert("Discount must be between 0 and the selected invoices' total due."); return; }
+        const remainingAfterDiscount = totalDue - discount;
         if (!Number.isFinite(amount) || amount <= 0) { alert("Enter a valid payment amount!"); return; }
-        if (amount > remainingAfterDiscount) { alert("Payment exceeds the remaining due after discount!"); return; }
-        selectedInvoice.discount = Number(selectedInvoice.discount || 0) + discount;
-        selectedInvoice.paidAmount += amount;
-        selectedInvoice.due = Math.max(0, selectedInvoice.amount - selectedInvoice.paidAmount - selectedInvoice.discount);
-        selectedInvoice.status = selectedInvoice.due <= 0 ? "paid" : "partial";
+        if (amount > remainingAfterDiscount) { alert("Payment exceeds selected invoices' remaining due after discount!"); return; }
+        applySelectedInvoicePayment(amount, discount);
         updateClientTotals(selectedClient);
-        alert(`🔄 Payment: ${amount} ৳ | Discount: ${discount} ৳ | Remaining due: ${selectedInvoice.due} ৳`);
+        alert(`🔄 Payment: ${amount} ৳ | Discount: ${discount} ৳ | Remaining selected due: ${getSelectedInvoiceDue()} ৳`);
         refreshAfterPayment();
     }
 
@@ -1047,8 +1154,16 @@
 
     function refreshAfterPayment() {
         renderRechargeMonths();
-        if (selectedInvoice && selectedInvoice.status !== "paid") openPaymentModal(selectedInvoice);
-        else closePaymentModal();
+        selectedInvoices = selectedInvoices.filter(inv => inv.status !== "paid" && inv.due > 0);
+        selectedInvoice = selectedInvoices[0] || null;
+        renderPendingInvoiceDropdown();
+        if (selectedInvoices.length) openPaymentModal(selectedInvoices);
+        else {
+            document.getElementById("paymentInvoiceSummary").innerHTML = `<div class="invoice-item-modal" style="cursor:default;font-size:11px">Select one or more unpaid/partial invoice months from the dropdown.</div>`;
+            document.getElementById("paymentAmount").value = 0;
+            document.getElementById("manualDiscount").value = 0;
+            document.getElementById("paymentSection").style.display = "block";
+        }
         renderClientTable(document.getElementById("searchInput").value.toLowerCase());
     }
 
@@ -1149,6 +1264,8 @@
     window.saveInvoiceAllocationOrder = saveInvoiceAllocationOrder;
     window.saveManualRechargeOrder = saveManualRechargeOrder;
     window.adjustPaymentForDiscount = adjustPaymentForDiscount;
+    window.togglePendingInvoiceDropdown = togglePendingInvoiceDropdown;
+    window.handlePendingInvoiceSelection = handlePendingInvoiceSelection;
     window.selectMonth = selectMonth;
     window.selectInvoiceForPayment = selectInvoiceForPayment;
     window.makeInvoiceUnpaid = makeInvoiceUnpaid;
