@@ -28,6 +28,10 @@ apni package onujayi speed control korte paren.
 > (MikroTik management) add kora hoyeche — purono `10.10.0.0/16` config er kono
 > change chara. Live SSTP login test pass. Details: **`MUMBAI-SERVER-LIVE.md`**.
 
+> **Notun server (3.111.146.233, CHR 7.25.2) — plan ready:** ৪টি `WhatsApp Tunnel`
+> + ৪টি `Remote VPN` বানানোর ধাপে ধাপে রোডম্যাপ: **`NEW-SERVER-ROADMAP.md`**.
+> এখনো ওই সার্ভারে কিছু করা হয়নি — শুধু প্ল্যান।
+
 ---
 
 ## 1. Kon VPN type use korben?
