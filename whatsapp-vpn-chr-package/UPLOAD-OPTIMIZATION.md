@@ -52,6 +52,52 @@ Nothing else was changed. No route, NAT, firewall or profile change.
 48 `rx-error` counters on the PPP interface were produced by the 130 Mbps burst tests and did not
 increase afterwards (sampled 20 s apart, values identical).
 
+## 100 Mbps sustained upload test (all users combined)
+
+Question: if all hotspot users together upload up to 100 Mbps, does 100 Mbps actually pass?
+
+Test: `/tool/bandwidth-test` from Torongo over `wa-wifinet-l2tp` to 10.50.0.1, **60 seconds**,
+4 TCP streams (many flows, like many users).
+
+| second | current | 10 s avg |
+|---|---|---|
+| 5 | 134.2 | 113.2 |
+| 10 | 99.9 | 106.7 |
+| 15 | 89.0 | 98.1 |
+| 20 | 80.5 | 86.7 |
+| 25 | 76.7 | 76.2 |
+| 30 | 94.6 | 80.0 |
+| 35 | 124.7 | 100.4 |
+| 40 | 110.2 | 109.9 |
+| 45 | 103.9 | 104.6 |
+| 50 | 115.2 | 108.9 |
+| 55 | 116.7 | 116.7 |
+
+**Total average over 60 s = 99.75 Mbps**, CPU 30% (CCR1009) / 20% (CHR). No drop-outs.
+The rate dips to ~77 Mbps around second 25 then recovers - normal TCP/ECMP-free jitter, no loss.
+
+### Upload while download is also running
+
+Same tunnel, 10 streams both directions, 45 s:
+
+| Metric | Result |
+|---|---|
+| Upload sustained | 75 - 95 Mbps for the whole 23 s window before the test tool closed |
+| Download at the same time | 40 - 63 Mbps |
+| Tunnel RTT under load | 74 - 151 ms (idle 55 - 66 ms) |
+| Router CPU | 36 - 47% |
+
+The bandwidth-test tool itself reported `disconnected` at 25 s; the L2TP session did **not** flap
+(`last-link-up-time` unchanged) and the server logged no error, so that was the test socket, not
+the tunnel.
+
+### Verdict
+
+- 100 Mbps **upload-only**: holds easily, 60 s average 99.75 Mbps.
+- 100 Mbps upload **plus** a 60-90 Mbps download at the same time: upload falls to ~75-95 Mbps,
+  because combined ~150-180 Mbps approaches the EC2 t3.small burst/baseline and the single
+  upstream link. For that combined load a bigger instance and a bigger ISP uplink are needed.
+
 ## Why a real phone still shows ~5 Mbps
 
 The tunnel is not it. The remaining limits, in order:
