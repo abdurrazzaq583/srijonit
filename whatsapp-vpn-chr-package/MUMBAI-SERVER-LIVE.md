@@ -80,6 +80,44 @@ WA-TUN 6 drop everything else  drop                                  src=10.20.0
 > ফলাফল: `10.20.0.x` টানেল ইউজার শুধু **WhatsApp/Meta + DNS + ping** করতে পারবে;
 > বাকি সব ইন্টারনেট traffic drop। (Torongo Core VPN-এর হুবহু একই ডিজাইন।)
 
+### ১.৪ L2TP টানেল (Torongo ↔ Mumbai) — ২০২৬-১২-১০ এ ঠিক করা
+
+| আইটেম | মান |
+|---|---|
+| Torongo side | `/interface/l2tp-client` `wa-mumbai-l2tp` (was `disabled=yes`) |
+| Connect-to | `m-vpn.torongo.app` |
+| Tunnel IP | `10.60.0.100` (Torongo) ↔ `10.60.0.1` (Mumbai) |
+| Server session | `WhatsApp Tunnel L2TP 2`, MPPE128 stateless, mtu/mru 1450 |
+| Profile | `WhatsApp Tunnel L2TP` → `1000M/1000M` |
+| Pool | `wa-l2tp-pool` = `10.60.0.10 – 10.60.0.100` |
+| NAT (Torongo) | `masquerade out=wa-mumbai-l2tp`, comment `WA-MUM-L2TP` |
+| MSS clamp (Torongo) | `change-mss 1410` (আগে 1360 ছিল, wifinet-এর সাথে মিলিয়ে) |
+| Routes (Torongo) | ৩৪টি WhatsApp range, comment `WA-MUM-L2TP` |
+| Distance | **`2` (backup)** — wifinet `WA-WIF-L2TP` `1` (primary), ২০২৬-১২-১০ এ বদলানো |
+
+**কেন কাজ করছিল না:** কনফিগ ঠিকই ছিল, শুধু Torongo-র L2TP ক্লায়েন্ট
+`disabled=yes` ছিল। চালু করা মাত্র সেশন কানেক্ট হয়েছে এবং লাইভ ইউজার ট্রাফিক
+নিচ্ছে (~৩৫ Mbps)। সার্ভার সাইডে কিছু বদলাতে হয়নি।
+
+**API অ্যাক্সেস:** `api 8728` সার্ভারে enabled, কিন্তু `Block-Public-API` +
+`allowed_api` লিস্টের কারণে বাইরের IP ব্লকড ছিল। আমাদের ISP subnet
+`103.121.63.0/24` (`comment=opencode-mgmt`) লিস্টে যোগ করার পর
+`m-vpn.torongo.app:8728` (`tg_api_sys`) কাজ করছে।
+
+> Mumbai-র `Drop-All-Other-Input` রুলের **আগে** temp accept rule না বসালে
+> bandwidth-test-এর ট্রাফিক ড্রপ হয় — টেস্টের সময় মনে রাখতে হবে।
+
+**মাপা capacity (২০ TCP stream, ৮s, Torongo → 10.60.0.1):**
+
+| দিক | ফল |
+|---|---|
+| Upload | ~৬৯.৯ Mbps |
+| Download | ~৬৯.১ Mbps |
+| RTT | ~১৯৪ ms (tunnel) / ১৫২ ms (public) |
+
+> wifinet টানেলের RTT ~৬০ ms এবং capacity ~১৩০ Mbps, তাই Mumbai টানেল
+> **backup/secondary** হিসেবে রাখাই ভালো।
+
 ---
 
 ## ২) যাচাই (verification) — লাইভ প্রমাণ
@@ -166,7 +204,9 @@ Pass   : credentials.txt থেকে
 
 **সিকিউরিটি নোট:** কাজ করার সময় আপনার Winbox থেকে একটি রুল যোগ করা হয়েছিল:
 `Admin-Allow-BD` — `103.187.68.0/24` থেকে 22/8291/8728 খোলা রাখে (brute-force
-blacklist-এ পড়া এড়াতে)। কাজ শেষ, চাইলে এটি মুছে ফেলতে পারেন:
+blacklist-এ পড়া এড়াতে)। API (8728) বাইরে থেকে ব্যবহার করতে `opencode-mgmt`
+কমেন্টে `allowed_api` লিস্টে আমাদের ISP subnet যোগ করা হয়েছে
+(`103.121.63.0/24`, 2026-12-10)। কাজ শেষ, চাইলে এগুলো মুছে ফেলতে পারেন:
 
 ```rsc
 /ip firewall filter remove [find where comment="Admin-Allow-BD"]
