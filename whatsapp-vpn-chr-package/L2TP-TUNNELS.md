@@ -31,13 +31,18 @@ Credentials are **not** in this file; they live in the runtime folder
 
 ## Status / known blockers
 
-- Mumbai server-side L2TP is **not built yet** — API 8728 is blocked from the assistant's IP,
-  so a paste-ready script (`l2tp-mumbai-paste.txt`, runtime folder) was supplied to run in
-  Winbox -> New Terminal on the Mumbai router.
+- **Mumbai L2TP: LIVE (2026-12-10 01:20 local).** Built by pasting `l2tp-mumbai-paste.txt`
+  in Winbox -> New Terminal on `TRG-Edge-01` (RouterOS 7.15.2). Verified from Torongo:
+  `wa-mumbai-l2tp` = connected, `MPPE128 stateless`, `10.60.0.100 <-> 10.60.0.1`, mtu 1450,
+  all 34 `WA-MUM-L2TP` routes active, NAT valid, `tx-queue-drop=0`, `tx-drop=23`.
+  Snapshot: tunnel rx 8.3 Mbps / tx 2.29 Mbps while WAN was rx 173 / tx 14.4 Mbps.
 - wifinet L2TP client stays `disconnected` until **UDP 1701** is allowed inbound in the AWS
   Security Group of the wifinet-10036 instance.
-- Until both servers answer, `wa-wifinet-l2tp` / `wa-mumbai-l2tp` remain `running=false` and
-  their routes stay `inactive` (harmless: the 34 routes at distance 1/2 are not installed).
+- Both SSTP WhatsApp tunnels are currently disabled by the operator (`terminating` / disabled);
+  their 34 routes stay inactive and do not interfere with the L2TP routes.
+- Note: Mumbai L2TP routes are `distance=1`, same as the existing Mumbai SSTP routes. If the
+  Mumbai SSTP tunnel is re-enabled both become active and RouterOS will ECMP-load-balance them;
+  bump one side to `distance=2` in that case.
 
 ## Verify from Torongo
 
