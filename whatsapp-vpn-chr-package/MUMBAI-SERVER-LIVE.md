@@ -135,6 +135,22 @@ Pass   : credentials.txt থেকে
 > Self-signed certificate (`edge-cert`) ব্যবহার হচ্ছে। Windows-এ প্রথমবার
 > "certificate cannot be verified" এলে **Continue** চাপলেই কানেক্ট হবে।
 
+**MikroTik রাউটার (customer) — এক-ক্লিক সেটআপ:**
+
+`41-client-mumbai-tunnel.rsc` ফাইলটি customer-এর MikroTik-এ Winbox → New Terminal-এ
+পেস্ট করলেই হয়। শুধু দুটো লাইন বদলাতে হবে:
+
+```rsc
+:local vpnUser   "Tunnel-VPN-001"      # customer-এর অ্যাকাউন্ট
+:local vpnPass   "PASTE-PASSWORD-HERE" # credentials.txt থেকে
+```
+
+স্ক্রিপ্টটি নিজেই করে: SSTP client + ৩৪টি WhatsApp route + NAT + forward allow
+(drop rule-এর আগে) + MSS clamp। Re-run safe (duplicate হয় না)। ভেতরে টেস্ট করা
+হয়েছে Torongo-তে (temporary copy) — interface `running=true`, route `active`,
+তিনটি ফায়ারওয়াল/NAT/Mangle অবজেক্ট তৈরি, এবং Mumbai-তে সেশন `10.20.0.250`।
+রোলব্যাক কমান্ড স্ক্রিপ্টের শেষে আছে।
+
 ---
 
 ## ৪) অ্যাক্সেস
