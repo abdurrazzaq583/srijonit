@@ -1,0 +1,72 @@
+# L2TP WhatsApp Tunnels (added 2026-12-10)
+
+Purpose: UDP-based tunnel option next to the existing SSTP tunnels, so upload/latency can be
+compared. **Additive only** — the two SSTP tunnels (`Torongo-Tunnel-VPN`, `wa-mumbai-50`) and
+`TNRVoice` are untouched.
+
+## Design
+
+| | wifinet-10036 (AWS, `wifinet-10036.torongo.app`) | Mumbai (`m-vpn.torongo.app`, 45.79.121.156) |
+|---|---|---|
+| Server side | L2TP server enabled, UDP 1701 | L2TP server enabled, UDP 1701 |
+| Pool | `wa-l2tp-pool` = `10.50.0.10-10.50.0.100` | `wa-l2tp-pool` = `10.60.0.10-10.60.0.100` |
+| Local address | `10.50.0.1` | `10.60.0.1` |
+| Profile | `WhatsApp Tunnel L2TP` — 1000M/1000M, MPPE, MSS clamp | `WhatsApp Tunnel L2TP` — 1000M/1000M, MPPE, MSS clamp |
+| PPP user | `WhatsApp Tunnel L2TP 1` | `WhatsApp Tunnel L2TP 2` |
+| Tunnel filter | WA_DST + DNS only, rest dropped | WA_DST + DNS only, rest dropped |
+| NAT | masquerade `10.50.0.0/24` -> ether1 | masquerade `10.60.0.0/24` -> ether1 |
+
+Torongo client interfaces:
+
+| Client | Server | Routes | Distance |
+|---|---|---|---|
+| `wa-wifinet-l2tp` | wifinet-10036 | 34 WA CIDRs, comment `WA-WIF-L2TP` | 2 (backup) |
+| `wa-mumbai-l2tp` | Mumbai | 34 WA CIDRs, comment `WA-MUM-L2TP` | 1 (primary) |
+
+Both clients: `profile=default-encryption`, `use-ipsec=no`, `add-default-route=no`,
+mtu/mru 1450, plus one masquerade rule and one `change-mss=1360` mangle rule each.
+
+Credentials are **not** in this file; they live in the runtime folder
+(`C:\Users\HJ\AppData\Local\opencode-runtime\...`).
+
+## Status / known blockers
+
+- Mumbai server-side L2TP is **not built yet** — API 8728 is blocked from the assistant's IP,
+  so a paste-ready script (`l2tp-mumbai-paste.txt`, runtime folder) was supplied to run in
+  Winbox -> New Terminal on the Mumbai router.
+- wifinet L2TP client stays `disconnected` until **UDP 1701** is allowed inbound in the AWS
+  Security Group of the wifinet-10036 instance.
+- Until both servers answer, `wa-wifinet-l2tp` / `wa-mumbai-l2tp` remain `running=false` and
+  their routes stay `inactive` (harmless: the 34 routes at distance 1/2 are not installed).
+
+## Verify from Torongo
+
+```
+/interface l2tp-client monitor wa-mumbai-l2tp once
+/interface l2tp-client monitor wa-wifinet-l2tp once
+/ip route print where comment=WA-MUM-L2TP
+/ip firewall nat print where comment=WA-MUM-L2TP
+```
+
+## Rollback (only the L2TP objects)
+
+```
+/interface l2tp-client remove [find where comment="WA-WIF-L2TP"]
+/interface l2tp-client remove [find where comment="WA-MUM-L2TP"]
+/ip route remove [find where comment="WA-WIF-L2TP"]
+/ip route remove [find where comment="WA-MUM-L2TP"]
+/ip firewall nat remove [find where comment="WA-WIF-L2TP"]
+/ip firewall nat remove [find where comment="WA-MUM-L2TP"]
+/ip firewall mangle remove [find where comment="WA-WIF-L2TP"]
+/ip firewall mangle remove [find where comment="WA-MUM-L2TP"]
+```
+
+Server side (per server):
+
+```
+/ppp secret remove [find where comment~"WA-SRV WhatsApp Tunnel L2TP"]
+/ppp profile remove [find where name="WhatsApp Tunnel L2TP"]
+/ip pool remove [find where name="wa-l2tp-pool"]
+/ip firewall nat remove [find where comment~"WA-SRV NAT L2TP"]
+/ip firewall filter remove [find where comment~"WA-SRV L2TP"]
+```
