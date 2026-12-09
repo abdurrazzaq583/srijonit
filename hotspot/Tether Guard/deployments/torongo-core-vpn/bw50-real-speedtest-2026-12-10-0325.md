@@ -74,7 +74,38 @@
 
 ---
 
-## 5. Rollback (policy routing বন্ধ, tunnel standby)
+## 5. ✅ Rollback প্রয়োগ হয়েছে (2026-12-10 03:20)
+
+ব্যবহারকারীর সম্মতিতে policy routing **বন্ধ করা হয়েছে**:
+
+| সরানো হয়েছে | সংখ্যা |
+|---|---|
+| Mangle `C-bw50` (mark-routing) + `C-bw50-mss` (MSS clamp) | ২টি |
+| Route `0.0.0.0/0 via bw50 routing-mark=bw50-tun` | ১টি |
+
+| রাখা হয়েছে (standby) | অবস্থা |
+|---|---|
+| Interface `bw50` | running, `10.10.0.15/32` |
+| Hub profile `bw-50m` + secret + NAT | অপরিবর্তিত |
+| Address list `YT-META-GOOGLE` | ৫৪টি এন্ট্রি |
+| Backup `before-bw50-20261210-0250.backup` (দুই রাউটার) | অপরিবর্তিত |
+
+**যাচাই (rollback-এর পরে):**
+- ৪৫ সেকেন্ডে tunnel rx = **0 KB**, `P2P_Dhaka` rx = 0.10 MB → hotspot ট্রাফিক আর tunnel দিয়ে যাচ্ছে না
+- ১ জন active ইউজার (10.5.50.85, 20m)
+- Direct 6-stream = **93.1 Mbps** ✅
+- Default route আবার `172.30.30.9` (`P2P_Dhaka`), marked route নেই
+
+### আবার চালু করতে চাইলে (২ কমান্ড)
+```
+/ip firewall address-list set [find list="YT-META-GOOGLE"] ...   # list আগেই আছে
+/ip firewall mangle add chain=prerouting src-address=10.5.50.0/24 dst-address-list=YT-META-GOOGLE action=mark-routing new-routing-mark=bw50-tun passthrough=no comment="C-bw50: YT/Meta/Google -> 50M tunnel"
+/ip route add dst-address=0.0.0.0/0 gateway=bw50 routing-mark=bw50-tun distance=1 comment="C-bw50: marked default via 50M tunnel"
+```
+
+---
+
+## 6. পুরোটা ফিরিয়ে নিতে চাইলে
 
 ```
 /ip firewall mangle remove [find comment~"C-bw50"]
