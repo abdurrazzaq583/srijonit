@@ -38,6 +38,19 @@
 - **RouterOS 7.x**-এ টেস্ট করা (7.15 / 7.20)। 6.x-ও কাজ করার কথা, তবে টেস্ট করা হয়নি।
 - Server DNS না resolve করলে Advanced-এ `45.79.121.156` দিন।
 - **Mumbai সার্ভারে এই স্ক্রিপ্ট চালাবেন না** — এটা ক্লায়েন্ট রাউটারের জন্য।
-- Rollback কমান্ড তৈরি স্ক্রিপ্টের একদম শেষে কমেন্ট আকারে আছে।
+- জেনারেট হওয়া স্ক্রিপ্টে কোনো কমেন্ট থাকে না — শুধু কমান্ড, সরাসরি পেস্ট করার জন্য।
 - জেনারেটরের আউটপুট `41-client-mumbai-tunnel.rsc`-এর (টেস্ট করা) বডির সাথে
   byte-identical — শুধু user/pass/server বসানো হয়।
+
+## রোলব্যাক
+
+সব মুছতে চাইলে রাউটারের টার্মিনালে:
+
+```rsc
+/interface sstp-client remove [find where name="wa-mumbai"]
+/ip route remove [find where comment="wa-mumbai"]
+/ip firewall nat remove [find where comment="wa-mumbai"]
+/ip firewall filter remove [find where comment="wa-mumbai"]
+/ip firewall mangle remove [find where comment="wa-mumbai"]
+/ip firewall address-list remove [find where list="wa_dst_mum"]
+```

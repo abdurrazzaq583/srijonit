@@ -149,7 +149,7 @@ Pass   : credentials.txt থেকে
 (drop rule-এর আগে) + MSS clamp। Re-run safe (duplicate হয় না)। ভেতরে টেস্ট করা
 হয়েছে Torongo-তে (temporary copy) — interface `running=true`, route `active`,
 তিনটি ফায়ারওয়াল/NAT/Mangle অবজেক্ট তৈরি, এবং Mumbai-তে সেশন `10.20.0.250`।
-রোলব্যাক কমান্ড স্ক্রিপ্টের শেষে আছে।
+রোলব্যাক কমান্ড §৫-এ আছে। স্ক্রিপ্টে কোনো কমেন্ট নেই — শুধু কমান্ড।
 
 > আরও সহজ: `HT Docs\wa-tunnel-script-generator\index.html` — এই জেনারেটরে শুধু
 > user + pass বসালেই উপরের স্ক্রিপ্ট নিজে থেকে তৈরি হয় (কপি/ডাউনলোড সহ)।
