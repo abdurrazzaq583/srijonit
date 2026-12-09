@@ -98,6 +98,81 @@ the tunnel.
   because combined ~150-180 Mbps approaches the EC2 t3.small burst/baseline and the single
   upstream link. For that combined load a bigger instance and a bigger ISP uplink are needed.
 
+## Maximum combined throughput (upload + download at the same time)
+
+Test: `/tool/bandwidth-test` from Torongo over `wa-wifinet-l2tp` to 10.50.0.1, 20 TCP streams,
+`direction=both`, 60 seconds. Per-second samples.
+
+| second | upload | download | combined |
+|---|---|---|---|
+| 3 | 96.2 | 68.6 | 164.8 |
+| 6 | 99.1 | 58.7 | 157.7 |
+| 9 | 99.8 | 53.0 | 152.8 |
+| 12 | 85.4 | 46.9 | 132.3 |
+| 15 | 70.4 | 58.7 | 129.1 |
+| 18 | 72.6 | 60.3 | 132.9 |
+| 21 | 49.3 | 42.1 | 91.5 |
+| 24 | 74.7 | 67.8 | 142.5 |
+| 27 | 65.7 | 63.0 | 128.7 |
+| 30 | 78.3 | 54.8 | 133.1 |
+| 33 | 67.8 | 45.5 | 113.3 |
+| 36 | 61.6 | 53.0 | 114.6 |
+| 39 | 50.6 | 48.6 | 99.2 |
+| 42 | 50.4 | 48.7 | 99.0 |
+| 45 | 58.1 | 53.5 | 111.6 |
+| 48 | 62.7 | 47.3 | 110.0 |
+| 51 | 59.2 | 53.7 | 113.0 |
+| 54 | 90.9 | 74.4 | 165.3 |
+| 57 | 81.1 | 62.7 | 143.9 |
+
+| Metric | Value |
+|---|---|
+| **Peak combined** | **183.6 Mbps** |
+| Peak upload | 117.2 Mbps |
+| Peak download | 74.4 Mbps |
+| **Average combined over 58 s** | **130.9 Mbps** |
+| Average upload / download | 73.4 / 57.5 Mbps |
+| CPU during test | 42% Torongo / 28% CHR |
+
+### Reference tests at the same time (to find the single ceiling)
+
+| Test | peak | average |
+|---|---|---|
+| TCP download only, 20 streams, 30 s | 182.1 Mbps | 135.1 Mbps |
+| UDP upload only, 20 streams, 20 s | 183.5 Mbps | 153.6 Mbps |
+| TCP upload only, 20 streams, 60 s (4 streams) | 134.2 Mbps | 99.75 Mbps |
+| TCP both, 20 streams, 15 s (re-check after load) | 149.2 Mbps | - |
+
+**The ceiling is the same ~183-185 Mbps whether the traffic is upload, download, TCP or UDP.**
+That means the limit is one shared component, not the direction: the `t3.small` CHR. AWS gives
+t3.small a ~128 Mbps network **baseline** and bursts above it only while credits last - which is
+exactly why the sustained average lands at ~131-135 Mbps and short bursts reach ~183 Mbps.
+The ISP line is not the limit: `ether7-WAN` was measured at 394 Mbps rx at one point during the
+test (other hotspot users), so the uplink has headroom.
+
+### Warning: the L2TP session flapped under maximum load
+
+While running these tests the L2TP session was re-established twice:
+
+```
+23:47:16 wa-wifinet-l2tp: terminating... - hungup
+23:53:58 wa-wifinet-l2tp: terminating... - hungup
+23:53:59 wa-wifinet-l2tp: terminating... - hungup
+23:54:01 wa-wifinet-l2tp: connected
+```
+
+Both flaps happened right after sustained load above ~130 Mbps. The server logged the same
+`hungup` and no firewall drop, so it is the PPP session being declared dead, not a config block.
+Most likely cause: the instance is throttled above its baseline, L2TP keepalive packets are lost,
+and the session is torn down (`keepalive-timeout=30` server / `60` client).
+
+Practical guidance:
+
+- Keep long-running load per tunnel **below about 120 Mbps** to stay inside the t3.small baseline.
+- For continuous 150-200 Mbps combined, move the CHR to **t3.medium** (256 Mbps baseline) or larger.
+- Optional: raise `/interface/l2tp-server/server` `keepalive-timeout` (currently 30) if flaps are seen
+  at lower load, but that only hides real packet loss.
+
 ## Why a real phone still shows ~5 Mbps
 
 The tunnel is not it. The remaining limits, in order:
