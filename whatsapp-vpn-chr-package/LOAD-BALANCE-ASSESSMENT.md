@@ -50,7 +50,8 @@ lifetime. Different flows can use different tunnels at the same time.
 ## What does NOT break
 
 Both tunnels NAT out of the same public IP on the server, so WhatsApp still sees one source IP.
-MSS is clamped to 1360 on both, so the 1400/1450 MTU difference does not black-hole packets.
+MSS is clamped on both (wifinet L2TP now `1410`, SSTP `1360`), so the 1400/1450 MTU difference does
+not black-hole packets.
 
 ## Verdict
 

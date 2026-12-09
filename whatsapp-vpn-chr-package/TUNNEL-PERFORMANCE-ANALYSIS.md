@@ -31,7 +31,7 @@ config. Sustained heavier use needs a larger instance (t3.medium ~256 Mbps basel
 | PPP profile (wifinet) `WhatsApp Tunnel L2TP` | `rate-limit=1000M/1000M`, dynamic queue `dropped=0/0` |
 | Torongo `wa-wifinet-l2tp` | connected, MPPE128, mtu/mru 1450, `tx-drop=0`, `tx-queue-drop=0`, `tx-error=0` |
 | WA routes | 34/34 `WA-WIF-L2TP` valid at distance=2 (backup), 34/34 `WA-MUM-L2TP` distance=1 |
-| NAT + MSS clamp | masquerade valid, `change-mss=1360` present |
+| NAT + MSS clamp | masquerade valid, `change-mss` present (`1360` then, raised to `1410` on 2026-12-10) |
 | Server WA-only firewall | `WA-SRV L2TP 3 whatsapp only` matching, `WA-SRV L2TP 6 drop other = 0 packets` |
 | Interface queues | PPP interfaces `no-queue`, none of them dropping |
 

@@ -24,7 +24,8 @@ Torongo client interfaces:
 | `wa-mumbai-l2tp` | Mumbai | 34 WA CIDRs, comment `WA-MUM-L2TP` | 1 (primary) |
 
 Both clients: `profile=default-encryption`, `use-ipsec=no`, `add-default-route=no`,
-mtu/mru 1450, plus one masquerade rule and one `change-mss=1360` mangle rule each.
+mtu/mru 1450, plus one masquerade rule and one `change-mss` mangle rule each
+(wifinet L2TP: `1410` since 2026-12-10 upload tuning; Mumbai L2TP still `1360`).
 
 Credentials are **not** in this file; they live in the runtime folder
 (`C:\Users\HJ\AppData\Local\opencode-runtime\...`).
