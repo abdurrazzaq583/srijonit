@@ -23,6 +23,11 @@ apni package onujayi speed control korte paren.
 > e kono change chara. Ki ki bosano holo, client steps, test ar rollback:
 > **`SERVER-LIVE-wa-tunnels.md`** dekun.
 
+> **Notun Mumbai server done (2026-12-09):** `TRG-Edge-01` / `m-vpn.torongo.app` /
+> `45.79.121.156` e ৮ tier-er **৫০টি WhatsApp tunnel** + **১০টি remote-access VPN**
+> (MikroTik management) add kora hoyeche — purono `10.10.0.0/16` config er kono
+> change chara. Live SSTP login test pass. Details: **`MUMBAI-SERVER-LIVE.md`**.
+
 ---
 
 ## 1. Kon VPN type use korben?
