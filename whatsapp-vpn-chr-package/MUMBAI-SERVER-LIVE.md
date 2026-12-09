@@ -107,13 +107,23 @@ WA-TUN 6 drop everything else  drop                                  src=10.20.0
 > Mumbai-র `Drop-All-Other-Input` রুলের **আগে** temp accept rule না বসালে
 > bandwidth-test-এর ট্রাফিক ড্রপ হয় — টেস্টের সময় মনে রাখতে হবে।
 
-**মাপা capacity (২০ TCP stream, ৮s, Torongo → 10.60.0.1):**
+**মাপা capacity (Torongo → 10.60.0.1, টেস্টের সময় wifinet primary থাকায় এই টানেলে কোনো লাইভ ট্রাফিক ছিল না):**
 
-| দিক | ফল |
-|---|---|
-| Upload | ~৬৯.৯ Mbps |
-| Download | ~৬৯.১ Mbps |
-| RTT | ~১৯৪ ms (tunnel) / ১৫২ ms (public) |
+| টেস্ট | গড় | নোট |
+|---|---|---|
+| **UDP upload x20, 20s** | **~১৪৫ Mbps** | **সর্বোচ্চ upload** |
+| UDP upload x10, 20s | ~১৪১ Mbps | স্থির |
+| UDP upload x50, 20s | ~১৩০ Mbps | বেশি স্ট্রীমে সামান্য কম |
+| **UDP download x20, 20s** | **~১০৯ Mbps** | **সর্বোচ্চ download** |
+| UDP download x10/x50 | ~১০১ / ১০৯ Mbps | স্থির |
+| TCP upload x20 / x50 | ~৭৫ / ~৮৩ Mbps | RTT-সীমিত |
+| TCP download x20 / x50 | ~৮৮ / ~৭১ Mbps | RTT-সীমিত |
+| TCP download x100 | ~৭৩ Mbps | — |
+| TCP both x20 (15s) | up ~৬৩ + down ~৩১ = **~১০৩ Mbps** | combined |
+
+**সারসংক্ষেপ:** max upload **~১৪৫ Mbps**, max download **~১০৯ Mbps** (UDP);
+TCP-তে RTT ১৯৪ms-এর কারণে প্রতি-ফ্লো থ্রুপুট কম, তাই upload ~৮৩ / download ~৯৬ Mbps।
+RTT: ~১৯৪ ms (tunnel) / ১৫২ ms (public)।
 
 > wifinet টানেলের RTT ~৬০ ms এবং capacity ~১৩০ Mbps, তাই Mumbai টানেল
 > **backup/secondary** হিসেবে রাখাই ভালো।
