@@ -61,10 +61,16 @@
 
 | Profile | Service | Rate limit | কাজ |
 |---|---|---|---|
-| `WhatsApp Tunnel` | sstp | `10M/10M` (ডিফল্ট) | WhatsApp-only টানেল |
-| `Remote VPN` | sstp | `10M/10M` | সার্ভারে ঢুকে ম্যানেজ করা |
+| `WhatsApp Tunnel` | sstp | **`1000M/1000M`** (১ Gbps) | WhatsApp-only টানেল |
+| `Remote VPN` | sstp | **`1000M/1000M`** (১ Gbps) | সার্ভারে ঢুকে ম্যানেজ করা |
 
-> আলাদা স্পিড লাগলে secret-এর উপরেই `rate-limit` বসানো যাবে (profile না বদলিয়ে)।
+> **সিদ্ধান্ত (2026-12-09):** দুই প্রোফাইলেই `1000M/1000M` — ব্যবহারিকভাবে **আনলিমিটেড**।
+> পরে কোনো ইউজারকে কম স্পিডে বাঁধতে চাইলে তার secret-এর উপরেই `rate-limit` বসাব
+> (profile না বদলিয়ে), যেমন `/ppp secret set [find name="WhatsApp Tunnel VPN 3"] rate-limit=20M/20M`।
+
+> ⚠️ **বাস্তব সীমা:** `1000M` সেট করলেও আসল গতি ঠিক করবে —
+> (১) EC2 t3.small-এর network burst, (২) CHR **license** (free CHR = 1 Mbps!),
+> (৩) SSTP এনক্রিপশনের CPU খরচ। তাই license-টা P-Unlimited/P10 কিনা recon-এ দেখা হবে।
 
 ### ১.৩ Firewall (Mumbai-তে টেস্ট করা মডেল)
 
@@ -185,11 +191,11 @@ WA-SRV 6  drop                 drop    src=10.30.0.0/24
 
 ## ৮) ৩টা ছোট সিদ্ধান্ত — আপনার উত্তর দরকার
 
-| প্রশ্ন | ডিফল্ট (না বললে এটাই) |
+| প্রশ্ন | সিদ্ধান্ত |
 |---|---|
-| WhatsApp Tunnel-এর স্পিড? | `10M/10M` |
-| Remote VPN-এর স্পিড? | `10M/10M` |
-| Remote VPN দিয়ে শুধু Winbox, নাকি SSH/API-ও? | তিনটাই (8291, 22, 8728) |
+| WhatsApp Tunnel-এর স্পিড? | ✅ **`1000M/1000M`** |
+| Remote VPN-এর স্পিড? | ✅ **`1000M/1000M`** |
+| Remote VPN দিয়ে শুধু Winbox, নাকি SSH/API-ও? | ডিফল্ট: তিনটাই (8291, 22, 8728) — আলাদা কিছু বললে বদলাব |
 
 ---
 
