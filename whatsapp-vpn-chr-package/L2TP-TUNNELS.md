@@ -37,7 +37,9 @@ Credentials are **not** in this file; they live in the runtime folder
   all 34 `WA-MUM-L2TP` routes active, NAT valid, `tx-queue-drop=0`, `tx-drop=23`.
   Snapshot: tunnel rx 8.3 Mbps / tx 2.29 Mbps while WAN was rx 173 / tx 14.4 Mbps.
 - wifinet L2TP client stays `disconnected` until **UDP 1701** is allowed inbound in the AWS
-  Security Group of the wifinet-10036 instance.
+  Security Group of the wifinet-10036 instance. Proof (2026-12-10): the server-side rule
+  `WA-SRV L2TP allow` still shows `packets=0`, i.e. the L2TP packets never reach the router.
+  Required rule: `Custom UDP`, port `1701`, source `142.154.34.183/32` (Torongo public IP).
 - Both SSTP WhatsApp tunnels are currently disabled by the operator (`terminating` / disabled);
   their 34 routes stay inactive and do not interfere with the L2TP routes.
 - Note: Mumbai L2TP routes are `distance=1`, same as the existing Mumbai SSTP routes. If the
