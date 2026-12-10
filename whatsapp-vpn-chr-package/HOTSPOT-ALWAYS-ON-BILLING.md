@@ -202,7 +202,61 @@
 
 ---
 
-## সংশ্লিষ্ট ফাইল
+## ১১) লাইভ অডিট — ২০২৬-১২-১০ (ইউজারের পরিবর্তনের পর)
+
+### ১১.১ পরিবর্তনের লগ (Winbox, `Torongo@10.10.0.1`)
+
+| সময় | কী বদলানো হয়েছে |
+|---|---|
+| 07:11:08 | `TNRVoice` L2TP ক্লায়েন্ট `disabled=yes` |
+| 07:17:39 | hotspot **user profile default**: `mac-cookie-timeout=4w2d` (৩০ দিন) |
+| 07:17:56–07:18:52 | ৯টি hotspot **profile**: `http-cookie-lifetime=4w2d` |
+| 07:19:22–07:19:49 | ৬টি hotspot **server**: `idle-timeout=none`, `keepalive-timeout=none`, `login-timeout=none` |
+
+### ১১.২ লাইভ ফল
+
+| মেট্রিক | মান |
+|---|---|
+| Active session | **৩৭৪** |
+| MAC cookies | **১২৫৭** |
+| Login-by | `mac-cookie` ২৪৩ · `mac` ৭৬ · `http-pap` ৩৬ · `cookie` ১৫ |
+| Tunnel (Mumbai) | connected, `10.60.0.99 ↔ 10.60.0.1`, ৩৪/৩৪ route active, ~৩৪ Mbps লাইভ |
+| RADIUS | `188.42.81.135`, auth `2812` / acct `2813`, CoA port `4799` |
+| **CoA/Disconnect requests** | **০ (শূন্য)** |
+| Walled-garden | ১টি (`*torongo.app`) |
+
+### ১১.৩ ⚠️ ধরা পড়া সমস্যা
+
+1. **RADIUS-ই টাইমআউট পাঠাচ্ছে, রাউটার সেটিং ওভাররাইড হচ্ছে:**
+   - ৩২০টি সেশনে `idle-timeout=3h`, `keepalive-timeout=3h`
+   - ৩৬টি সেশনে `idle-timeout=15m`, `keepalive-timeout=2m`
+   - মাত্র ১৮টি নতুন সেশনে টাইমআউট নেই
+   - অর্থাৎ user-profile/server-এর `none` শুধু RADIUS-নিরপেক্ষ সেশনে কাজ করছে।
+     **RADIUS প্ল্যানে `Idle-Timeout=0` / `Keepalive-Timeout=0` পাঠাতে হবে।**
+2. **মেয়াদ-শেষে কাটা এখনো নিশ্চিত নয়:** কোথাও `session-timeout` নেই এবং
+   `CoA/Disconnect requests = 0`। ফলে মেয়াদ শেষ হলেও **চলমান সেশন চলতেই থাকতে পারে**
+   (বিশেষ করে যে ইউজার সারাক্ষণ ট্রাফিক করে)। RADIUS Disconnect (port 4799) টেস্ট করা জরুরি।
+3. **Server-level `idle/keepalive=none`** মানে unauthorized host entry কখনো পরিষ্কার হয় না →
+   host table বাড়তে থাকবে। server-level-এ `5m–1h` রাখা ভালো (authorized ইউজারের মান
+   RADIUS/profile থেকে আসবে)।
+4. **Walled-garden-এ পেমেন্ট সাইট নেই** → মেয়াদ শেষে ইউজার অনলাইনে বিল দিতে পারবে না।
+5. `06:42:31`-এ একবার `login failed: RADIUS server is not responding` — মনিটর করুন।
+6. `TNRVoice` এখন `disabled=yes` — ইচ্ছাকৃত হলে ঠিক; প্রোডাকশন ভয়েস হলে খেয়াল করুন।
+7. System identity এখন `Mikroitk1-05b71e65-ddf5-449d-a86e-634cf0849557` — অটো-জেনারেটেড
+   নামের মতো; আপনি নামকরণ না করলে একবার যাচাই করুন।
+
+### ১১.৪ কাঙ্ক্ষিত (always-on) সেটিংস
+
+| জায়গা | মান |
+|---|---|
+| RADIUS plan/profile | `Idle-Timeout=0`, `Session-Timeout=0`, `Keepalive` পাঠাবে না |
+| Hotspot user profile | `session-timeout=0`, `idle-timeout=none`, `keepalive-timeout=none` |
+| Hotspot server (unauth) | `idle-timeout=5m–1h`, `keepalive-timeout=5m–1h` |
+| মেয়াদ শেষ | RADIUS **Disconnect** (port 4799) — CoA monitor-এ requests বাড়তে হবে |
+
+---
+
+
 
 - `whatsapp-vpn-chr-package/README.md` — হটস্পট প্যাকেজ ও বিলিং নোট (§৭)
 - `whatsapp-vpn-chr-package/TUNNEL-PERFORMANCE-ANALYSIS.md` — RADIUS per-user 100M/100M লিমিট
