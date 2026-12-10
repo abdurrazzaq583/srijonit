@@ -258,10 +258,32 @@
         }
 
         .action-buttons {
-            display: flex;
-            gap: 6px;
-            flex-wrap: wrap;
+            display: grid;
+            grid-template-columns: repeat(3, 34px);
+            gap: 4px;
+            min-width: 120px;
+            justify-content: center;
+            align-content: center;
         }
+        .action-icon {
+            width: 32px;
+            height: 30px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            font-size: 17px;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .action-icon:hover { background: #edf3ff; transform: translateY(-1px); }
+        .action-settlement { color: #069b88; }
+        .action-history, .action-report, .action-edit { color: #0878e8; }
+        .action-payment, .action-recharge { color: #e98700; }
+        .free-action-label { font-size: 12px; align-self: center; }
 
         /* Modal */
         .modal {
@@ -655,7 +677,19 @@
     </div>
 </div>
 
-<!-- Paid invoice confirmation modal -->
+<!-- Billing Date Settlement Modal -->
+<div id="billingDateSettlementModal" class="modal">
+  <div class="modal-content" style="max-width:560px">
+    <div class="modal-header"><h3>📆 Billing Date Settlement</h3><button class="close-modal" onclick="closeBillingDateSettlement()">✕</button></div>
+    <div class="modal-body">
+      <div id="billingDateSettlementInfo" class="detail-card"></div>
+      <div class="payment-options" style="margin-top:14px">
+        <button class="btn btn-primary" onclick="confirmBillingDateSettlement()">✅ Create Settlement & Start Next Cycle</button>
+        <button class="btn btn-outline" onclick="closeBillingDateSettlement()">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div><!-- Paid invoice confirmation modal -->
 <div id="paidConfirmModal" class="modal">
     <div class="modal-content">
         <div class="modal-header"><h3>🔒 Paid Invoice</h3><button class="close-modal" onclick="makeInvoiceUnpaid('cancel')">✕</button></div>
@@ -686,6 +720,7 @@
     let manualRechargeOrder = localStorage.getItem("manualRechargeOrder") === "newest" ? "newest" : "oldest";
     let customerPaymentClientId = null;
     let editingClientId = null;
+    let billingSettlementClientId = null;
     let invoiceCreateDay = Math.min(5, Math.max(1, Number(localStorage.getItem("invoiceCreateDay") || 1)));
     const savedBillingMode=localStorage.getItem("billingModeSetting");
     let billingModeSetting = ["prepaid","postpaid","free"].includes(savedBillingMode) ? savedBillingMode : "postpaid";
@@ -829,7 +864,24 @@
         if(client.invoices.some(inv=>inv.invoiceId===invoiceId))return null;
         const label=`Settlement ${settlementDateLabel(settlement.start)} – ${settlementDateLabel(settlement.end)}`;
         return {invoiceId,invoiceType:"billing-settlement",month:label,monthIndex:settlement.start.getMonth(),year:settlement.start.getFullYear(),amount:settlement.amount,paidAmount:0,status:"unpaid",billingDate:new Date().toLocaleDateString("en-US",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}),expireDate:settlementDateLabel(settlement.end),dueDate:endISO,periodStart:startISO,periodEnd:endISO,discount:0,due:settlement.amount,paymentHistory:[]};
-    }    function invoicesForNewCustomer(client) {
+    }
+    function openBillingDateSettlement(clientId){
+        const client=clients.find(c=>c.id===clientId);if(!client||client.billingType!=="prepaid"||client.billingPolicy!=="date-to-date")return;
+        billingSettlementClientId=clientId;const settlement=calculateBillingSettlement(client,client.packagePrice),nextMonth=settlement.end.toLocaleDateString("en-US",{month:"long",year:"numeric"});
+        const amountLine=settlement.amount>0?`Settlement invoice: ৳${settlement.amount}`:"Settlement invoice: ৳0 (no bridge days)";
+        document.getElementById("billingDateSettlementInfo").innerHTML=`<h4>${client.name} (${client.pppoeId})</h4><div class="detail-row"><span>Current cycle:</span><span>Prepaid · Date-to-Date</span></div><div class="detail-row"><span>Settlement period:</span><strong>${settlementDateLabel(settlement.start)} – ${settlementDateLabel(settlement.end)}</strong></div><div class="detail-row"><span>${amountLine}</span><span>Unpaid by default</span></div><div class="detail-row"><span>Next regular billing:</span><strong>${settlementDateLabel(settlement.end)} (1st of ${nextMonth})</strong></div><small>Save করলে billing cycle Start-of-Month হবে। Settlement invoice Recharge ও Invoice Report-এ দেখা যাবে।</small>`;
+        document.getElementById("billingDateSettlementModal").classList.add("active");
+    }
+    function closeBillingDateSettlement(){document.getElementById("billingDateSettlementModal").classList.remove("active");billingSettlementClientId=null;}
+    function confirmBillingDateSettlement(){
+        const client=clients.find(c=>c.id===billingSettlementClientId);if(!client||client.billingType!=="prepaid"||client.billingPolicy!=="date-to-date"){closeBillingDateSettlement();return;}
+        const settlement=calculateBillingSettlement(client,client.packagePrice),invoice=createBillingSettlementInvoice(client,settlement);
+        client.billingPolicy="start-of-month";client.billingAnchorDate=localISODate(settlement.end);if(invoice)client.invoices.push(invoice);
+        const known=new Set(client.invoices.map(inv=>inv.invoiceId));invoicesForNewCustomer(client).forEach(inv=>{if(!known.has(inv.invoiceId))client.invoices.push(inv);});
+        updateClientTotals(client);persistClientData();closeBillingDateSettlement();renderClientTable(document.getElementById("searchInput").value.toLowerCase());
+        alert(invoice?`Settlement invoice ৳${invoice.amount} তৈরি হয়েছে। পরবর্তী regular billing ${settlementDateLabel(settlement.end)} থেকে শুরু হবে।`:`Settlement due নেই। পরবর্তী regular billing ${settlementDateLabel(settlement.end)} থেকে শুরু হবে।`);
+    }
+    function invoicesForNewCustomer(client) {
         if(client.billingType==="free")return [];
         const activation = parseLocalDate(client.billingAnchorDate || client.activationDate), today = parseLocalDate(localISODate(new Date())), rows=[];
         const names=["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -870,6 +922,17 @@
         user22Scenario.connectionDate=activationDate;user22Scenario.activationDate=activationDate;user22Scenario.billingType=billingModeSetting;user22Scenario.billingPolicy="start-of-month";user22Scenario.autoOff=false;user22Scenario.accountStatus="active";user22Scenario.customerPaymentState="unpaid";user22Scenario.internetEnabled=true;user22Scenario.status="ACTIVE";user22Scenario.invoices=invoicesForNewCustomer(user22Scenario);user22Scenario.demoActivationScenarioVersion=1;updateClientTotals(user22Scenario);
     }
     persistClientData();
+    let settlementTest=clients.find(c=>c.pppoeId==="TEST_SETTLEMENT");
+    if(!settlementTest){
+        const today=new Date(),activationDate=localISODate(new Date(today.getFullYear(),today.getMonth()-5,17)),id=Math.max(0,...clients.map(c=>Number(c.id)||0))+1;
+        settlementTest={id,name:"Settlement Test",pppoeId:"TEST_SETTLEMENT",mobile:"",zone:zones[0],package:"50Mbps",packagePrice:500,connectionDate:activationDate,activationDate,billingType:"prepaid",billingPolicy:"date-to-date",accountStatus:"active",customerPaymentState:"paid",autoOff:false,internetEnabled:true,status:"ACTIVE",paymentStatus:"PAID",expireDate:"—",balance:0,payments:[],invoices:[],demoSettlementTestVersion:1};
+        settlementTest.invoices=invoicesForNewCustomer(settlementTest);
+        settlementTest.invoices.forEach(inv=>{inv.paidAmount=inv.amount;inv.due=0;inv.status="paid";inv.paidAtSetup=true;inv.paymentHistory=[{type:"payment",amount:inv.amount,method:"Test setup",reference:"",source:"demo",recordedAt:new Date().toISOString(),dateLabel:"Demo payment"}];});
+        clients.push(settlementTest);updateClientTotals(settlementTest);
+        billingModeSetting="prepaid";homeBillingMode="prepaid";localStorage.setItem("billingModeSetting","prepaid");localStorage.setItem("homeBillingMode","prepaid");
+    }
+    if(settlementTest.demoSettlementTestVersion!==2){const today=new Date(),activationDate=localISODate(new Date(today.getFullYear(),today.getMonth()-5,17));settlementTest.name="Settlement Test";settlementTest.package="50Mbps";settlementTest.packagePrice=500;settlementTest.connectionDate=activationDate;settlementTest.activationDate=activationDate;settlementTest.billingType="prepaid";settlementTest.billingPolicy="date-to-date";delete settlementTest.billingAnchorDate;settlementTest.accountStatus="active";settlementTest.customerPaymentState="paid";settlementTest.autoOff=false;settlementTest.internetEnabled=true;settlementTest.invoices=invoicesForNewCustomer(settlementTest);settlementTest.invoices.forEach(inv=>{inv.paidAmount=inv.amount;inv.due=0;inv.status="paid";inv.paidAtSetup=true;inv.paymentHistory=[{type:"payment",amount:inv.amount,method:"Test setup",reference:"",source:"demo",recordedAt:new Date().toISOString(),dateLabel:"Demo payment"}];});settlementTest.demoSettlementTestVersion=2;billingModeSetting="prepaid";homeBillingMode="prepaid";localStorage.setItem("billingModeSetting","prepaid");localStorage.setItem("homeBillingMode","prepaid");updateClientTotals(settlementTest);}
+    persistClientData();
     function setCustomerRadio(name,value){const radio=document.querySelector(`input[name="${name}"][value="${value}"]`);if(radio)radio.checked=true;}
     function openCustomerCreateModal() {
         editingClientId=null;const today=localISODate(new Date()),isFree=billingModeSetting==="free";
@@ -878,18 +941,18 @@
         document.getElementById("newClientPackage").innerHTML=isFree?`<option value="Free" data-price="0">Free — 0 ৳</option>`:packages.filter(p=>p.price>0).map(p=>`<option value="${p.name}" data-price="${p.price}">${p.name} — ${p.price} ৳</option>`).join("");
         const billingSelect=document.getElementById("newClientBillingType");billingSelect.innerHTML=`<option value="${billingModeSetting}">${billingModeSetting==="prepaid"?"Prepaid":billingModeSetting==="postpaid"?"Postpaid":"Free"}</option>`;billingSelect.value=billingModeSetting;
         document.getElementById("prepaidAutoOffGroup").style.display=billingModeSetting==="prepaid"?"block":"none";document.getElementById("monthlyBillGroup").style.display=isFree?"none":"block";document.getElementById("newClientPrice").disabled=isFree;if(isFree)document.getElementById("newClientPrice").value=0;
-        document.getElementById("billingPolicyGroup").style.display=isFree?"none":"block";document.getElementById("paymentStatusGroup").style.display=isFree?"none":"block";document.getElementById("customerCreateNote").innerText=isFree?"Free user-এর মাসিক bill, invoice বা expire date থাকবে না।":"Activation date থেকে আজ পর্যন্ত প্রযোজ্য cycle invoice তৈরি হবে।";
+        document.getElementById("billingPolicyGroup").style.display=isFree?"none":"block";document.getElementById("billingSettlementNotice").style.display="none";document.getElementById("paymentStatusGroup").style.display=isFree?"none":"block";document.getElementById("customerCreateNote").innerText=isFree?"Free user-এর মাসিক bill, invoice বা expire date থাকবে না।":"Activation date থেকে আজ পর্যন্ত প্রযোজ্য cycle invoice তৈরি হবে।";
         document.getElementById("customerCreateTitle").innerText="👤 Create Customer";document.getElementById("customerSaveButton").innerText=isFree?"🆓 Create Free User":"✅ Create Customer & Invoices";document.getElementById("newClientPppoe").readOnly=false;
         syncNewClientPrice();setCustomerRadio("newCustomerPaymentState","unpaid");setCustomerRadio("newCustomerAccountState","active");setCustomerRadio("prepaidAutoOff","yes");document.getElementById("customerCreateModal").classList.add("active");
     }    function openEditCustomerModal(clientId){
         const client=clients.find(c=>c.id===clientId);if(!client)return;
-        openCustomerCreateModal();editingClientId=clientId;
+        openCustomerCreateModal();editingClientId=clientId;document.getElementById("billingPolicyGroup").style.display="none";document.getElementById("billingSettlementNotice").style.display="none";
         document.getElementById("customerCreateTitle").innerText="✏️ Edit Customer";document.getElementById("customerSaveButton").innerText="💾 Save Customer Changes";
         document.getElementById("newClientName").value=client.name;document.getElementById("newClientPppoe").value=client.pppoeId;document.getElementById("newClientPppoe").readOnly=true;document.getElementById("newClientMobile").value=client.mobile||"";
         const zone=document.getElementById("newClientZone");if(!Array.from(zone.options).some(o=>o.value===client.zone)){zone.add(new Option(client.zone,client.zone));}zone.value=client.zone;
         const packageSelect=document.getElementById("newClientPackage");if(!Array.from(packageSelect.options).some(o=>o.value===client.package)){packageSelect.add(new Option(client.package,client.package));}packageSelect.value=client.package;document.getElementById("newClientPrice").value=client.packagePrice;
         document.getElementById("newClientConnectionDate").value=client.connectionDate||"";document.getElementById("newClientActivationDate").value=client.activationDate||"";document.getElementById("newClientBillingType").value=client.billingType||billingModeSetting;document.getElementById("newClientBillingPolicy").value=client.billingPolicy||"date-to-date";
-        setCustomerRadio("newCustomerPaymentState",client.customerPaymentState||"unpaid");setCustomerRadio("newCustomerAccountState",client.accountStatus||"active");setCustomerRadio("prepaidAutoOff",client.autoOff===false?"no":"yes");previewBillingSettlement();
+        setCustomerRadio("newCustomerPaymentState",client.customerPaymentState||"unpaid");setCustomerRadio("newCustomerAccountState",client.accountStatus||"active");setCustomerRadio("prepaidAutoOff",client.autoOff===false?"no":"yes");
     }
     function syncNewClientPrice(){const s=document.getElementById("newClientPackage");if(s&&s.selectedOptions[0]&&s.selectedOptions[0].dataset.price)document.getElementById("newClientPrice").value=s.selectedOptions[0].dataset.price;}
     function createCustomer() {
@@ -904,13 +967,11 @@
         const fields={name,pppoeId,mobile:document.getElementById("newClientMobile").value.trim(),zone:document.getElementById("newClientZone").value,package:document.getElementById("newClientPackage").value,packagePrice:price,connectionDate,activationDate,billingType,billingPolicy:billingModeSetting==="free"?"none":document.getElementById("newClientBillingPolicy").value,accountStatus,customerPaymentState,autoOff};
         if(editingClientId!==null){
             const client=clients.find(c=>c.id===editingClientId);if(!client)return;
-            const movingToMonthStart=client.billingType==="prepaid"&&client.billingPolicy==="date-to-date"&&billingType==="prepaid"&&fields.billingPolicy==="start-of-month";
-            const settlement=movingToMonthStart?calculateBillingSettlement(client,price):null;
             Object.assign(client,fields);client.internetEnabled=accountStatus!=="inactive";client.status=accountStatus==="inactive"?"INACTIVE":"ACTIVE";
-            if(movingToMonthStart){client.billingAnchorDate=localISODate(settlement.end);const settlementInvoice=createBillingSettlementInvoice(client,settlement);if(settlementInvoice)client.invoices.push(settlementInvoice);}
             const existingIds=new Set(client.invoices.map(inv=>inv.invoiceId));invoicesForNewCustomer(client).forEach(inv=>{if(!existingIds.has(inv.invoiceId))client.invoices.push(inv);});
             if(customerPaymentState==="paid")client.invoices.forEach(inv=>{inv.paidAmount=inv.amount;inv.due=0;inv.status="paid";inv.paidAtSetup=true;});
-            updateClientTotals(client);persistClientData();editingClientId=null;        }else{
+            updateClientTotals(client);persistClientData();editingClientId=null;
+        }else{
             const id=Math.max(0,...clients.map(c=>Number(c.id)||0))+1;
             const client={id,...fields,internetEnabled:accountStatus!=="inactive",status:accountStatus==="inactive"?"INACTIVE":"ACTIVE",paymentStatus:"UNPAID",expireDate:"—",balance:0,payments:[],invoices:[]};
             client.invoices=invoicesForNewCustomer(client);
@@ -919,7 +980,8 @@
         }
         persistClientData();closeModals();renderClientTable(document.getElementById("searchInput").value.toLowerCase());
         ["newClientName","newClientPppoe","newClientMobile"].forEach(id=>document.getElementById(id).value="");
-    }    function saveInvoiceCreateDay(value){invoiceCreateDay=Math.min(5,Math.max(1,Number(value)||1));localStorage.setItem("invoiceCreateDay",String(invoiceCreateDay));}
+    }
+    function saveInvoiceCreateDay(value){invoiceCreateDay=Math.min(5,Math.max(1,Number(value)||1));localStorage.setItem("invoiceCreateDay",String(invoiceCreateDay));}
     function goHome(){saveBillingModeSetting(homeBillingMode);}
     function saveBillingModeSetting(value){const next=["prepaid","postpaid","free"].includes(value)?value:"postpaid";if(next!=="free"){homeBillingMode=next;localStorage.setItem("homeBillingMode",homeBillingMode);}else if(billingModeSetting!=="free"){homeBillingMode=billingModeSetting;localStorage.setItem("homeBillingMode",homeBillingMode);}billingModeSetting=next;localStorage.setItem("billingModeSetting",billingModeSetting);document.getElementById("billingModeSetting").value=billingModeSetting;renderClientTable(document.getElementById("searchInput").value.toLowerCase());}
     clients.forEach(c=>{ if((c.billingType==="prepaid"||c.billingType==="postpaid")&&c.activationDate){ const generated=invoicesForNewCustomer(c); const known=new Set(c.invoices.map(inv=>inv.invoiceId)); generated.forEach(inv=>{const existing=c.invoices.find(saved=>saved.invoiceId===inv.invoiceId);if(!existing)c.invoices.push(inv);else if(!existing.dueDate){existing.dueDate=inv.dueDate;existing.expireDate=inv.expireDate;existing.periodStart=inv.periodStart;existing.periodEnd=inv.periodEnd;}}); updateClientTotals(c); } });
@@ -961,7 +1023,7 @@
                 <td>${renderMonthLinks(c, c.invoices.filter(inv => inv.status === "paid"), "—")}</td>
                 <td>${renderMonthLinks(c, c.invoices.filter(inv => inv.status === "unpaid" || inv.status === "partial"), "—")}</td>
                 <td class="action-buttons">
-                    ${c.billingType==="free"?`<span class="status-badge status-paid">🆓 Free user</span><button class="btn btn-outline btn-sm" onclick="openEditCustomerModal(${c.id})">✏️ Edit</button>`:`<button class="btn btn-outline btn-sm" onclick="viewRechargeHistory(${c.id})">🧾 Recharge History</button><button class="btn btn-outline btn-sm" onclick="openEditCustomerModal(${c.id})">✏️ Edit</button><button class="btn btn-outline btn-sm" onclick="openCustomerPaymentModal(${c.id})">💳 Make Payment</button><button class="btn btn-primary btn-sm" onclick="openRechargeModal(${c.id})">💰 Recharge</button><button class="btn btn-outline btn-sm" onclick="viewInvoiceHistory(${c.id})">📋 Bill Invoice Report</button>`}
+                    ${c.billingType==="free"?`<span class="free-action-label" title="Free service">🆓 Free</span><button class="action-icon action-edit" title="Edit customer" aria-label="Edit customer" onclick="openEditCustomerModal(${c.id})">✏️</button>`:`${c.billingType==="prepaid"&&c.billingPolicy==="date-to-date"?`<button class="action-icon action-settlement" title="Billing Date Settlement" aria-label="Billing Date Settlement" onclick="openBillingDateSettlement(${c.id})">📆</button>`:""}<button class="action-icon action-history" title="Recharge History" aria-label="Recharge History" onclick="viewRechargeHistory(${c.id})">🧾</button><button class="action-icon action-edit" title="Edit customer" aria-label="Edit customer" onclick="openEditCustomerModal(${c.id})">✏️</button><button class="action-icon action-payment" title="Make Payment" aria-label="Make Payment" onclick="openCustomerPaymentModal(${c.id})">💳</button><button class="action-icon action-recharge" title="Recharge" aria-label="Recharge" onclick="openRechargeModal(${c.id})">💰</button><button class="action-icon action-report" title="Bill Invoice Report" aria-label="Bill Invoice Report" onclick="viewInvoiceHistory(${c.id})">📋</button>`}
                 </td>
             </tr>`;
         }).join("");
@@ -972,7 +1034,7 @@
             const status = inv.status;
             const label = status === "paid" ? "🔒 PAID" : (status === "partial" ? "🟡 PARTIAL" : "🔴 UNPAID");
             const shortMonth = new Date(inv.year, inv.monthIndex).toLocaleString("en", {month:"short"});
-            return `<button type="button" class="month-btn status-${status}" data-month-key="${inv.year}-${inv.monthIndex}" title="${inv.month}" onclick="selectMonth(${inv.year}, ${inv.monthIndex}, '${inv.month}')">${shortMonth} ${inv.year}<br><small>${label}</small></button>`;
+            return `<button type="button" class="month-btn status-${status}" data-month-key="${inv.year}-${inv.monthIndex}" title="${inv.month}" onclick="selectInvoiceById('${inv.invoiceId}')" data-invoice-key="${inv.invoiceId}">${shortMonth} ${inv.year}<br><small>${label}</small></button>`;
         }).join("");
     }
 
@@ -1011,7 +1073,7 @@
             });
         if (pendingInvoices.length) {
             const invoice = pendingInvoices[0];
-            selectMonth(invoice.year, invoice.monthIndex, invoice.month);
+            selectInvoiceById(invoice.invoiceId);
         }
     }
 
@@ -1061,7 +1123,7 @@
         selectedMonth = selectedInvoice ? {year:selectedInvoice.year, month:selectedInvoice.monthIndex, displayName:selectedInvoice.month} : null;
         document.querySelectorAll(".month-btn").forEach(btn => btn.classList.remove("selected"));
         if (selectedMonth) {
-            const chosen = document.querySelector(`.month-btn[data-month-key="${selectedMonth.year}-${selectedMonth.month}"]`);
+            const chosen = selectedInvoice ? document.querySelector(`.month-btn[data-invoice-key="${selectedInvoice.invoiceId}"]`) : document.querySelector(`.month-btn[data-month-key="${selectedMonth.year}-${selectedMonth.month}"]`);
             if (chosen) chosen.classList.add("selected");
         }
         renderPendingInvoiceDropdown();
@@ -1074,25 +1136,14 @@
         }
     }
 
-    function selectMonth(year, month, displayName) {
-        selectedMonth = {year, month, displayName};
-        selectedInvoice = selectedClient.invoices.find(inv => inv.year === year && inv.monthIndex === month);
-        document.querySelectorAll(".month-btn").forEach(btn => btn.classList.remove("selected"));
-        const chosen = document.querySelector(`.month-btn[data-month-key="${year}-${month}"]`);
-        if (chosen) chosen.classList.add("selected");
-        if (!selectedInvoice) { closePaymentModal(); return; }
-        if (selectedInvoice.status === "paid") {
-            selectedInvoices = [];
-            renderPendingInvoiceDropdown();
-            closePaymentModal();
-            openPaidConfirmModal(selectedInvoice);
-            return;
-        }
-        selectedInvoices = [selectedInvoice];
-        renderPendingInvoiceDropdown();
-        openPaymentModal(selectedInvoices);
+    function selectInvoiceById(invoiceId){
+        selectedInvoice=selectedClient?.invoices.find(inv=>inv.invoiceId===invoiceId);if(!selectedInvoice)return;
+        selectedMonth={year:selectedInvoice.year,month:selectedInvoice.monthIndex,displayName:selectedInvoice.month};
+        document.querySelectorAll(".month-btn").forEach(btn=>btn.classList.remove("selected"));const chosen=document.querySelector(`.month-btn[data-invoice-key="${invoiceId}"]`);if(chosen)chosen.classList.add("selected");
+        if(selectedInvoice.status==="paid"){selectedInvoices=[];renderPendingInvoiceDropdown();closePaymentModal();openPaidConfirmModal(selectedInvoice);return;}
+        selectedInvoices=[selectedInvoice];renderPendingInvoiceDropdown();openPaymentModal(selectedInvoices);
     }
-
+    function selectMonth(year,month,displayName){const invoice=selectedClient?.invoices.find(inv=>inv.year===year&&inv.monthIndex===month&&inv.month===displayName);if(invoice)selectInvoiceById(invoice.invoiceId);}
     function openPaymentModal(invoices) {
         selectedInvoices = (Array.isArray(invoices) ? invoices : [invoices]).filter(inv => inv && inv.due > 0 && inv.status !== "paid");
         selectedInvoice = selectedInvoices[0] || null;
@@ -1241,7 +1292,8 @@
             if(paymentApplied>0)recordInvoiceEvent(inv,{type:"payment",amount:paymentApplied,method,reference:"",source:"manual-recharge"});
             inv.paidAmount+=paymentApplied;inv.due=Math.max(0,inv.amount-inv.paidAmount-inv.discount);inv.status=inv.due===0?"paid":((inv.paidAmount>0||inv.discount>0)?"partial":"unpaid");
         });
-    }    function processFullPayment() {
+    }
+    function processFullPayment() {
         selectedInvoices = selectedInvoices.filter(inv => inv.status !== "paid" && inv.due > 0);
         if (!selectedInvoices.length) { alert("Select one or more unpaid/partial invoices first."); return; }
         const totalDue = getSelectedInvoiceDue();
@@ -1310,7 +1362,8 @@
         const events=Array.isArray(inv.paymentHistory)?inv.paymentHistory:[];
         if(!events.length)return inv.paidAmount>0?`<div><small>Payment history: ৳${inv.paidAmount} previously recorded; individual dates are unavailable.</small></div>`:`<div><small>No payment recorded yet.</small></div>`;
         return `<div class="invoice-payment-history" style="margin-top:8px;padding:8px;background:#fff;border-radius:6px"><strong>Payment History</strong>${events.map(event=>`<div class="payment-history-row" style="display:grid;grid-template-columns:1.4fr 1fr .8fr;gap:8px;padding:5px 0;border-bottom:1px solid #eee"><span>${event.dateLabel||event.recordedAt||"Date unavailable"}</span><span>${event.type==="reversal"?"Reversed":event.type==="discount"?"Discount":"Paid"}: ${event.amount} ৳</span><span>${event.method||"—"}</span>${event.reference?`<span>Ref: ${event.reference}</span>`:""}</div>`).join("")}</div>`;
-    }    function viewRechargeHistory(clientId) {
+    }
+    function viewRechargeHistory(clientId) {
         const client = clients.find(c => c.id === clientId);
         if (!client) return;
         const paidInvoices = client.invoices.filter(inv => inv.paidAmount > 0 || (Array.isArray(inv.paymentHistory) && inv.paymentHistory.length > 0));
@@ -1373,7 +1426,7 @@
                     <div class="detail-row"><span>Bill Month:</span><span>${inv.month}</span></div>
                     <div class="detail-row"><span>Bill Date:</span><span>${inv.billingDate}</span></div>
                     <div class="detail-row"><span>Due / Expire Date:</span><span>${inv.manualDueDateOverride || inv.dueDate || inv.expireDate}</span></div>
-                    <div class="detail-row"><span>Bill Type:</span><span>INTERNET_BILL</span></div>
+                    <div class="detail-row"><span>Bill Type:</span><span>${inv.invoiceType==="billing-settlement"?"BILLING_CYCLE_SETTLEMENT":"INTERNET_BILL"}</span></div>
                     <div class="detail-row"><span>Connection Date:</span><span>${client.connectionDate || "—"}</span></div>
                     <div class="detail-row"><span>Activation Date:</span><span>${client.activationDate || "—"}</span></div>
                     <div class="detail-row"><span>Billing:</span><span>${client.billingType ? client.billingType.toUpperCase()+" / "+client.billingPolicy : "Legacy demo"}</span></div>
@@ -1414,6 +1467,10 @@
     window.extendInvoiceDueDate=extendInvoiceDueDate;
     window.openCustomerCreateModal=openCustomerCreateModal;
     window.openEditCustomerModal=openEditCustomerModal;
+    window.previewBillingSettlement=previewBillingSettlement;
+    window.openBillingDateSettlement=openBillingDateSettlement;
+    window.closeBillingDateSettlement=closeBillingDateSettlement;
+    window.confirmBillingDateSettlement=confirmBillingDateSettlement;
     window.createCustomer=createCustomer;
     window.syncNewClientPrice=syncNewClientPrice;
     window.saveInvoiceCreateDay=saveInvoiceCreateDay;
@@ -1429,6 +1486,7 @@
     window.togglePendingInvoiceDropdown = togglePendingInvoiceDropdown;
     window.handlePendingInvoiceSelection = handlePendingInvoiceSelection;
     window.selectMonth = selectMonth;
+    window.selectInvoiceById=selectInvoiceById;
     window.selectInvoiceForPayment = selectInvoiceForPayment;
     window.makeInvoiceUnpaid = makeInvoiceUnpaid;
     window.requestInvoiceUnpaid=requestInvoiceUnpaid;
@@ -1442,6 +1500,17 @@
 </script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
+
 
 
 
