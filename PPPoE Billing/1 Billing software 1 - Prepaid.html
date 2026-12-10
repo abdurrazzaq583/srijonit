@@ -136,6 +136,22 @@
             box-shadow: 0 1px 3px rgba(0,0,0,0.1);
         }
 
+        .table-column-tools { display:flex; justify-content:flex-end; padding:8px 12px; position:relative; }
+        .column-visibility-button { border:1px solid #d5dbe3; background:#fff; border-radius:7px; padding:6px 10px; cursor:pointer; color:#243746; }
+        .column-visibility-menu { display:none; position:absolute; z-index:20; right:12px; top:40px; min-width:190px; padding:9px 12px; background:#fff; border:1px solid #d5dbe3; border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.16); }
+        .column-visibility-menu.open { display:grid; gap:7px; }
+        .column-visibility-menu label { display:flex; align-items:center; gap:8px; font-size:12px; cursor:pointer; }
+        .column-hidden { display:none !important; }
+        .password-visibility-button { border:0; background:transparent; padding:0 2px; cursor:pointer; font-size:12px; }
+        .client-select-cell { min-width:48px; width:48px; text-align:center !important; }
+        .client-select-stack { display:flex; flex-direction:column; align-items:center; gap:5px; }
+        .client-select-stack input, .client-select-cell input { width:16px; height:16px; accent-color:#145cff; cursor:pointer; }
+        .mac-bind-icon { width:18px; height:18px; }
+        .client-serial-pill { display:inline-block; min-width:32px; padding:2px 5px; border:1px solid #e5e8eb; border-radius:10px; background:#fff; font-size:10px; font-weight:700; line-height:15px; }
+        .client-selection-bar { display:none; align-items:center; gap:10px; padding:8px 12px; border-bottom:1px solid #e8edf2; background:#f8fbff; font-size:12px; }
+        .client-selection-bar.visible { display:flex; }
+        .client-selection-bar button { border:0; background:transparent; color:#4d5966; cursor:pointer; font-weight:600; }
+
         .client-table {
             width: 100%;
             border-collapse: collapse;
@@ -594,9 +610,14 @@
         </div>
 
         <div class="client-table-container">
+            <div id="clientSelectionBar" class="client-selection-bar"><strong id="selectedClientCount">0 selected</strong><button type="button" onclick="clearClientSelection()">✕ Cancel</button></div>
+            <div class="table-column-tools">
+                <button type="button" class="column-visibility-button" onclick="toggleColumnVisibilityMenu(event)" aria-label="Choose visible columns" title="Choose visible columns">▤ Columns</button>
+                <div id="columnVisibilityMenu" class="column-visibility-menu" onclick="event.stopPropagation()"></div>
+            </div>
             <table class="client-table">
                 <thead>
-                    <tr><th>Name</th><th>PPPoE ID</th><th>Package</th><th>Bill | Balance | Due</th><th>Expire Date</th><th>Day Left</th><th>Status</th><th>Paid Month</th><th>Unpaid Month</th><th>Actions</th></tr>
+                    <tr><th data-column="select" class="client-select-cell"><input type="checkbox" id="selectAllVisibleClients" aria-label="Select all visible clients" onchange="toggleSelectAllVisibleClients(this.checked)"></th><th data-column="client">Client</th><th data-column="zone">Zone</th><th data-column="billing">Billing</th><th data-column="charges">Balance</th><th data-column="status">Status</th><th data-column="paid">Paid Month</th><th data-column="unpaid">Unpaid Month</th><th data-column="actions">Actions</th></tr>
                 </thead>
                 <tbody id="clientTableBody"></tbody>
             </table>
@@ -612,8 +633,12 @@
       <div class="manual-payment-grid">
         <div class="form-group"><label>Customer Name *</label><input id="newClientName" required></div>
         <div class="form-group"><label>PPPoE ID *</label><input id="newClientPppoe" required></div>
-        <div class="form-group"><label>Mobile</label><input id="newClientMobile"></div><div class="form-group"><label>Email</label><input id="newClientEmail" type="email" placeholder="customer@example.com"></div>
+        <div class="form-group"><label>PPPoE MAC Address (optional)</label><input id="newClientMacAddress" placeholder="AA:BB:CC:DD:EE:FF"></div>
+        <div class="form-group"><label>PPPoE Password</label><input id="newClientPassword" type="password" autocomplete="new-password"></div>
+        <div class="form-group"><label>Mobile / Phone</label><input id="newClientMobile"></div><div class="form-group"><label>Email</label><input id="newClientEmail" type="email" placeholder="customer@example.com"></div>
         <div class="form-group"><label>Router / Zone</label><select id="newClientZone"></select></div>
+        <div class="form-group"><label>Sub zone</label><input id="newClientSubZone"></div>
+        <div class="form-group"><label>Address</label><input id="newClientAddress"></div>
         <div class="form-group"><label>Package</label><select id="newClientPackage" onchange="syncNewClientPrice()"></select></div>
         <div class="form-group" id="monthlyBillGroup"><label>Monthly Bill (৳) *</label><input id="newClientPrice" type="number" min="0" value="500" ></div>
         <div class="form-group"><label>Connection Date *</label><input id="newClientConnectionDate" type="date"></div>
@@ -715,6 +740,12 @@
     let selectedClient = null;
     let selectedInvoice = null;
     let selectedInvoices = [];
+    const CLIENT_TABLE_COLUMNS = [{key:"select",label:"Select / Serial"},{key:"client",label:"Client"},{key:"zone",label:"Zone"},{key:"billing",label:"Billing"},{key:"charges",label:"Bill | Balance | Due"},{key:"status",label:"Status"},{key:"paid",label:"Paid Month"},{key:"unpaid",label:"Unpaid Month"},{key:"actions",label:"Actions"}];
+    const CLIENT_COLUMN_VISIBILITY_KEY = "ispBillingVisibleColumns_" + APP_BILLING_MODE;
+    let visibleClientColumns = loadVisibleClientColumns();
+    let visibleClientPasswords = new Set();
+    let selectedClientIds = new Set();
+    let nextClientSerialNumber = 1001;
     let advancePaymentDraft = false;
     let advanceDraftInvoices = [];
     let selectedMonth = null;
@@ -956,6 +987,7 @@
     function setCustomerRadio(name,value){const radio=document.querySelector(`input[name="${name}"][value="${value}"]`);if(radio)radio.checked=true;}
     function openCustomerCreateModal() {
         editingClientId=null;const today=localISODate(new Date()),isFree=billingModeSetting==="free";
+        document.getElementById("newClientPassword").value="123456";["newClientMacAddress","newClientSubZone","newClientAddress"].forEach(id=>document.getElementById(id).value="");
         ["newClientConnectionDate","newClientActivationDate"].forEach(id=>{const el=document.getElementById(id);el.max=today;if(!el.value)el.value=today;});
         document.getElementById("newClientZone").innerHTML=zones.map(z=>`<option>${z}</option>`).join("");
         document.getElementById("newClientPackage").innerHTML=isFree?`<option value="Free" data-price="0">Free — 0 ৳</option>`:packages.filter(p=>p.price>0).map(p=>`<option value="${p.name}" data-price="${p.price}">${p.name} — ${p.price} ৳</option>`).join("");
@@ -968,7 +1000,7 @@
         const client=clients.find(c=>c.id===clientId);if(!client)return;
         openCustomerCreateModal();editingClientId=clientId;document.getElementById("billingSettlementNotice").style.display="none";
         document.getElementById("customerCreateTitle").innerText="✏️ Edit Customer";document.getElementById("customerSaveButton").innerText="💾 Save Customer Changes";
-        document.getElementById("newClientName").value=client.name;document.getElementById("newClientPppoe").value=client.pppoeId;document.getElementById("newClientPppoe").readOnly=true;document.getElementById("newClientMobile").value=client.mobile||"";document.getElementById("newClientEmail").value=client.email||"";
+        document.getElementById("newClientName").value=client.name;document.getElementById("newClientPppoe").value=client.pppoeId;document.getElementById("newClientPppoe").readOnly=true;document.getElementById("newClientMacAddress").value=client.macAddress||client.mac||"";document.getElementById("newClientPassword").value=client.password||"123456";document.getElementById("newClientMobile").value=client.mobile||"";document.getElementById("newClientEmail").value=client.email||"";document.getElementById("newClientSubZone").value=client.subZone||"";document.getElementById("newClientAddress").value=client.address||"";
         const zone=document.getElementById("newClientZone");if(!Array.from(zone.options).some(o=>o.value===client.zone)){zone.add(new Option(client.zone,client.zone));}zone.value=client.zone;
         const packageSelect=document.getElementById("newClientPackage");if(!Array.from(packageSelect.options).some(o=>o.value===client.package)){packageSelect.add(new Option(client.package,client.package));}packageSelect.value=client.package;document.getElementById("newClientPrice").value=client.packagePrice;
         document.getElementById("newClientConnectionDate").value=client.connectionDate||"";document.getElementById("newClientActivationDate").value=client.activationDate||"";document.getElementById("newClientBillingType").value=client.billingType||billingModeSetting;
@@ -984,7 +1016,8 @@
         const accountStatus=document.querySelector('input[name="newCustomerAccountState"]:checked')?.value||"active";
         const customerPaymentState=billingModeSetting==="free"?"free":(document.querySelector('input[name="newCustomerPaymentState"]:checked')?.value||"unpaid");
         const billingType=billingModeSetting,autoOff=billingType==="prepaid"?document.querySelector('input[name="prepaidAutoOff"]:checked')?.value!=="no":true;
-        const fields={name,pppoeId,mobile:document.getElementById("newClientMobile").value.trim(),email:document.getElementById("newClientEmail").value.trim(),zone:document.getElementById("newClientZone").value,package:document.getElementById("newClientPackage").value,packagePrice:price,connectionDate,activationDate,billingType,billingPolicy:billingModeSetting==="free"?"none":billingCyclePolicy,accountStatus,customerPaymentState,autoOff};
+        const priorClient=editingClientId!==null?clients.find(c=>c.id===editingClientId):null;
+        const fields={name,pppoeId,macAddress:document.getElementById("newClientMacAddress").value.trim(),password:document.getElementById("newClientPassword").value.trim()||priorClient?.password||"123456",mobile:document.getElementById("newClientMobile").value.trim(),email:document.getElementById("newClientEmail").value.trim(),zone:document.getElementById("newClientZone").value,subZone:document.getElementById("newClientSubZone").value.trim(),address:document.getElementById("newClientAddress").value.trim(),package:document.getElementById("newClientPackage").value,packagePrice:price,connectionDate,activationDate,billingType,billingPolicy:billingModeSetting==="free"?"none":billingCyclePolicy,accountStatus,customerPaymentState,autoOff};
         if(editingClientId!==null){
             const client=clients.find(c=>c.id===editingClientId);if(!client)return;
             Object.assign(client,fields);client.internetEnabled=accountStatus!=="inactive";client.status=accountStatus==="inactive"?"INACTIVE":"ACTIVE";
@@ -993,14 +1026,14 @@
             updateClientTotals(client);persistClientData();editingClientId=null;
         }else{
             const id=Math.max(0,...clients.map(c=>Number(c.id)||0))+1;
-            const client={id,...fields,internetEnabled:accountStatus!=="inactive",status:accountStatus==="inactive"?"INACTIVE":"ACTIVE",paymentStatus:"UNPAID",expireDate:"—",balance:0,payments:[],invoices:[]};
+            const client={id,serialNumber:nextClientSerialNumber++,...fields,internetEnabled:accountStatus!=="inactive",status:accountStatus==="inactive"?"INACTIVE":"ACTIVE",paymentStatus:"UNPAID",expireDate:"—",balance:0,payments:[],invoices:[]};
             client.invoices=[];
             if(billingCyclePolicy==="start-of-month"){const activation=parseLocalDate(client.activationDate);if(activation.getDate()<=invoiceCreateDay){client.billingAnchorDate=localISODate(new Date(activation.getFullYear(),activation.getMonth(),1));client.invoices=invoicesForNewCustomer(client);}else{client.billingAnchorDate=localISODate(new Date(activation.getFullYear(),activation.getMonth()+1,1));client.invoices=invoicesForNewCustomer(client);const settlementInvoice=createInitialBillingSettlementInvoice(client);if(settlementInvoice)client.invoices.unshift(settlementInvoice);}}else client.invoices=invoicesForNewCustomer(client);
             if(customerPaymentState==="paid")client.invoices.forEach(inv=>{inv.paidAmount=inv.amount;inv.due=0;inv.status="paid";inv.paidAtSetup=true;});
             clients.push(client);updateClientTotals(client);
         }
         persistClientData();closeModals();renderClientTable(document.getElementById("searchInput").value.toLowerCase());
-        ["newClientName","newClientPppoe","newClientMobile","newClientEmail"].forEach(id=>document.getElementById(id).value="");
+        ["newClientName","newClientPppoe","newClientMacAddress","newClientPassword","newClientMobile","newClientEmail","newClientSubZone","newClientAddress"].forEach(id=>document.getElementById(id).value="");
     }
     function applyCentralBillingPolicy(){
         clients.forEach(c=>{if(c.billingType==="prepaid"){c.billingPolicy=billingCyclePolicy;if(billingCyclePolicy==="start-of-month"&&!c.billingAnchorDate){const now=parseLocalDate(localISODate(new Date()));const deadlineThisCycle=new Date(now.getFullYear(),now.getMonth()+(prepaidPaymentDueDay<invoiceCreateDay?1:0),prepaidPaymentDueDay);const anchor=now<=deadlineThisCycle?new Date(now.getFullYear(),now.getMonth(),1):new Date(now.getFullYear(),now.getMonth()+1,1);c.billingAnchorDate=localISODate(anchor);c.billingAnchorByPolicy=true;}if(c.activationDate){const known=new Set(c.invoices.map(inv=>inv.invoiceId));invoicesForNewCustomer(c).forEach(inv=>{const sameMonth=c.invoices.some(saved=>saved.invoiceType!=="billing-settlement"&&saved.year===inv.year&&saved.monthIndex===inv.monthIndex);if(!known.has(inv.invoiceId)&&!sameMonth)c.invoices.push(inv);});c.invoices.forEach(inv=>{if(inv.due>0&&inv.invoiceType!=="billing-settlement"&&billingCyclePolicy==="start-of-month"){const period=parseLocalDate(inv.periodStart||inv.dueDate);const due=new Date(period.getFullYear(),period.getMonth()+(prepaidPaymentDueDay<invoiceCreateDay?1:0),prepaidPaymentDueDay);inv.dueDate=localISODate(due);inv.expireDate=due.toLocaleDateString("en-US",{day:"2-digit",month:"short",year:"numeric"});}if(inv.due>0&&inv.dueDate){const due=parseLocalDate(inv.manualDueDateOverride||inv.dueDate);inv.noticeDate=localISODate(new Date(due.getFullYear(),due.getMonth(),due.getDate()-prepaidNoticeDays));}});updateClientTotals(c);}}});
@@ -1038,6 +1071,31 @@
         showInvoiceDetail(clientId,invoiceId);
     }
 
+    function loadVisibleClientColumns(){
+        try{const saved=JSON.parse(localStorage.getItem(CLIENT_COLUMN_VISIBILITY_KEY)||"null");if(Array.isArray(saved)){const mapped=saved.map(key=>key==="name"||key==="pppoe"?"client":key==="billing"?"charges":["package","expire","days"].includes(key)?"billing":key);const migrated=mapped.filter((key,index,list)=>list.indexOf(key)===index&&CLIENT_TABLE_COLUMNS.some(column=>column.key===key));if(!migrated.includes("select"))migrated.unshift("select");if(!migrated.includes("zone"))migrated.push("zone");if(!migrated.includes("billing")&&["package","expire","days"].some(key=>saved.includes(key)))migrated.push("billing");return migrated.length?migrated:CLIENT_TABLE_COLUMNS.map(column=>column.key);}}catch(error){console.warn("Column visibility setting could not be loaded.",error);}return CLIENT_TABLE_COLUMNS.map(column=>column.key);
+    }
+    function populateColumnVisibilityMenu(){
+        const menu=document.getElementById("columnVisibilityMenu");if(!menu)return;menu.innerHTML=CLIENT_TABLE_COLUMNS.map(column=>`<label><input type="checkbox" value="${column.key}" ${visibleClientColumns.includes(column.key)?"checked":""} onchange="setClientColumnVisibility('${column.key}',this.checked,this)"><span>${column.label}</span></label>`).join("");applyClientColumnVisibility();
+    }
+    function toggleColumnVisibilityMenu(event){event.stopPropagation();document.getElementById("columnVisibilityMenu")?.classList.toggle("open");}
+    function setClientColumnVisibility(key,visible,checkbox){
+        if(!visible&&visibleClientColumns.length===1){if(checkbox)checkbox.checked=true;return;}
+        if(visible&&!visibleClientColumns.includes(key))visibleClientColumns.push(key);else if(!visible)visibleClientColumns=visibleClientColumns.filter(item=>item!==key);
+        try{localStorage.setItem(CLIENT_COLUMN_VISIBILITY_KEY,JSON.stringify(visibleClientColumns));}catch(error){console.warn("Column visibility setting could not be saved.",error);}applyClientColumnVisibility();
+    }
+    function applyClientColumnVisibility(){
+        document.querySelectorAll("[data-column]").forEach(cell=>cell.classList.toggle("column-hidden",!visibleClientColumns.includes(cell.dataset.column)));
+    }
+    function toggleClientPassword(clientId){if(visibleClientPasswords.has(clientId))visibleClientPasswords.delete(clientId);else visibleClientPasswords.add(clientId);renderClientTable(document.getElementById("searchInput").value.toLowerCase());}
+    function updateClientSelectionUI(visibleIds=[]){
+        const selectedCount=document.getElementById("selectedClientCount"),bar=document.getElementById("clientSelectionBar");if(selectedCount)selectedCount.innerText=selectedClientIds.size+" selected";if(bar)bar.classList.toggle("visible",selectedClientIds.size>0);
+        const header=document.getElementById("selectAllVisibleClients"),selectedVisible=visibleIds.filter(id=>selectedClientIds.has(id)).length;if(header){header.checked=visibleIds.length>0&&selectedVisible===visibleIds.length;header.indeterminate=selectedVisible>0&&selectedVisible<visibleIds.length;}
+    }
+    function toggleClientSelection(clientId,checked){if(checked)selectedClientIds.add(clientId);else selectedClientIds.delete(clientId);updateClientSelectionUI([...document.querySelectorAll(".client-row-select")].map(input=>Number(input.value)));}
+    function toggleSelectAllVisibleClients(checked){const ids=[...document.querySelectorAll(".client-row-select")].map(input=>Number(input.value));ids.forEach(id=>checked?selectedClientIds.add(id):selectedClientIds.delete(id));renderClientTable(document.getElementById("searchInput").value.toLowerCase());}
+    function clearClientSelection(){selectedClientIds.clear();renderClientTable(document.getElementById("searchInput").value.toLowerCase());}
+    document.addEventListener("click",event=>{const menu=document.getElementById("columnVisibilityMenu");if(menu&&!menu.contains(event.target)&&!event.target.closest(".column-visibility-button"))menu.classList.remove("open");});
+
     function renderClientTable(searchTerm = "") {
         const visibleClients = clients.filter(c => c.billingType === billingModeSetting);
         const filtered = visibleClients.filter(c => 
@@ -1054,21 +1112,23 @@
             const oldestUnpaid=c.invoices.filter(inv=>inv.due>0&&(inv.manualDueDateOverride||inv.dueDate)).sort((a,b)=>(a.manualDueDateOverride||a.dueDate).localeCompare(b.manualDueDateOverride||b.dueDate))[0];
             const unpaidExpiry=c.totalDue>0?(oldestUnpaid?.manualDueDateOverride||oldestUnpaid?.dueDate||c.expireDate):c.expireDate;
             const dayLeft = c.billingType && /^\d{4}-\d{2}-\d{2}$/.test(unpaidExpiry || "") ? Math.ceil((parseLocalDate(unpaidExpiry) - parseLocalDate(localISODate(new Date()))) / 86400000) : (c.billingType ? "—" : 5 + (c.id % 10));
+            const macBound=!!String(c.macAddress||c.mac||"").trim()||c.macBound===true||c.macBind===true;
             return `<tr>
-                <td><strong>${c.name}</strong><br><small>${c.id}</small></td>
-                <td>${c.pppoeId}</td>
-                <td>${c.zone}<br><small>PPPOE</small></td>
-                <td>${c.billingType==="free"?"Free":c.package}<br><small>${c.billingType==="free"?"No monthly bill":`Bill: ${c.packagePrice} | Balance: ${c.balance || 0} | Due: ${c.totalDue}`}</small></td>
-                <td>${c.billingType==="free"?"No expiry":c.expireDate}</td>
-                <td>${dayLeft}</td>
-                <td><span class="status-badge ${c.billingType==="free"||c.paymentStatus==="PAID"?"status-paid":(c.paymentStatus==="PARTIAL"?"status-partial":"status-unpaid")}">${c.billingType==="free"?"FREE":c.paymentStatus}<br>${c.status}</span><br><small>${c.billingType==="free"?"Free service — no monthly bill":`Selected: ${(c.customerPaymentState||"unpaid").toUpperCase()} / ${(c.accountStatus||"active").toUpperCase()}${c.billingType==="prepaid"?`<br>Auto Off: ${c.autoOff===false?"NO":"YES"}`:""}`}</small></td>
-                <td>${renderMonthLinks(c, c.invoices.filter(inv => inv.status === "paid"), "—")}</td>
-                <td>${renderMonthLinks(c, c.invoices.filter(inv => inv.status === "unpaid" || inv.status === "partial"), "—")}</td>
-                <td class="action-buttons">
+                <td data-column="select" class="client-select-cell"><div class="client-select-stack"><input class="client-row-select" type="checkbox" value="${c.id}" aria-label="Select ${c.name}" ${selectedClientIds.has(c.id)?"checked":""} onchange="toggleClientSelection(${c.id},this.checked)"><svg class="mac-bind-icon" style="color:${macBound?"#dc3545":"#20a348"}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${macBound?"MAC bound":"MAC unbound"}" title="${macBound?"MAC bound":"MAC unbound"}"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="${macBound?"M7 10V7a5 5 0 0 1 10 0v3":"M7 10V7a5 5 0 0 1 9-3"}"/><circle cx="12" cy="15" r="1" fill="currentColor"/><path d="M12 16v2"/></svg><span class="client-serial-pill">${c.serialNumber||"—"}</span></div></td>
+                <td data-column="client"><strong>${c.name||"—"}</strong><br><small title="PPPoE"> <span style="color:#0057d9">${c.pppoeId||"—"}</span></small><br><small title="Password">${c.password?(visibleClientPasswords.has(c.id)?c.password:"****"):"Not set"} ${c.password?`<button type="button" class="password-visibility-button" onclick="toggleClientPassword(${c.id})" title="${visibleClientPasswords.has(c.id)?"Hide":"View"} password">${visibleClientPasswords.has(c.id)?"🙈":"👁️"}</button>`:""}</small><br><small title="Phone">${c.mobile||"—"}</small></td>
+                <td data-column="zone"><strong>Zone:</strong> ${c.zone||"—"}<br><small>Sub zone: ${c.subZone||"—"}</small><br><small>Address: ${c.address||"—"}</small></td>
+                <td data-column="billing"><strong>${c.package||"—"}</strong><br><small>Expire: ${c.billingType==="free"?"No expiry":(/^\d{4}-\d{2}-\d{2}$/.test(c.expireDate||"")?c.expireDate:(oldestUnpaid?.manualDueDateOverride||oldestUnpaid?.dueDate||oldestUnpaid?.expireDate||"—"))}</small><br><small>Day Left: ${c.billingType==="free"?"—":dayLeft}</small></td>
+                <td data-column="charges">${c.billingType==="free"?"Free":`<small>Bill: ${c.packagePrice}</small><br><small>Balance: ${c.balance || 0}</small><br><small>Due: ${c.totalDue}</small>`}</td>
+                <td data-column="status"><span class="status-badge ${c.billingType==="free"||c.paymentStatus==="PAID"?"status-paid":(c.paymentStatus==="PARTIAL"?"status-partial":"status-unpaid")}" style="white-space:nowrap">${c.billingType==="free"?"FREE":c.paymentStatus} ${c.status}</span><br><small>${(c.zone||"MikroTik").replace(/\s+/g,"")} ${c.internetEnabled&&c.accountStatus!=="inactive"?"Enabled":"Disabled"}</small>${c.billingType==="prepaid"?`<br><small>Auto Off: ${c.autoOff===false?"NO":"YES"}</small>`:""}</td>
+                <td data-column="paid">${renderMonthLinks(c, c.invoices.filter(inv => inv.status === "paid"), "—")}</td>
+                <td data-column="unpaid">${renderMonthLinks(c, c.invoices.filter(inv => inv.status === "unpaid" || inv.status === "partial"), "—")}</td>
+                <td data-column="actions" class="action-buttons">
                     ${c.billingType==="free"?`<span class="free-action-label" title="Free service">🆓 Free</span><button class="action-icon action-edit" title="Edit customer" aria-label="Edit customer" onclick="openEditCustomerModal(${c.id})">✏️</button>`:`${c.billingType==="prepaid"&&c.billingPolicy==="date-to-date"?`<button class="action-icon action-settlement" title="Billing Date Settlement" aria-label="Billing Date Settlement" onclick="openBillingDateSettlement(${c.id})">📆</button>`:""}<button class="action-icon action-history" title="Recharge History" aria-label="Recharge History" onclick="viewRechargeHistory(${c.id})">🧾</button><button class="action-icon action-edit" title="Edit customer" aria-label="Edit customer" onclick="openEditCustomerModal(${c.id})">✏️</button><button class="action-icon action-payment" title="Make Payment" aria-label="Make Payment" onclick="openCustomerPaymentModal(${c.id})">💳</button><button class="action-icon action-recharge" title="Recharge" aria-label="Recharge" onclick="openRechargeModal(${c.id})">💰</button><button class="action-icon action-report" title="Bill Invoice Report" aria-label="Bill Invoice Report" onclick="viewInvoiceHistory(${c.id})">📋</button>`}
                 </td>
             </tr>`;
         }).join("");
+        applyClientColumnVisibility();
+        updateClientSelectionUI(filtered.map(c=>c.id));
     }
 
     function renderRechargeMonths() {
@@ -1132,7 +1192,7 @@
         for(let i=0;i<months;i++){const cycleStart=selectedClient.billingPolicy==="start-of-month"?new Date(nextStart.getFullYear(),nextStart.getMonth()+i,1):anchoredMonthDate(nextStart,i);const cycleEnd=selectedClient.billingPolicy==="start-of-month"?new Date(cycleStart.getFullYear(),cycleStart.getMonth()+1,1):anchoredMonthDate(nextStart,i+1);const issueDate=selectedClient.billingPolicy==="start-of-month"?new Date(cycleStart.getFullYear(),cycleStart.getMonth(),invoiceCreateDay):cycleStart;const dueDate=new Date(issueDate.getFullYear(),issueDate.getMonth()+(prepaidPaymentDueDay<issueDate.getDate()?1:0),prepaidPaymentDueDay);const startISO=localISODate(cycleStart),endISO=localISODate(cycleEnd),month=monthNames[cycleStart.getMonth()]+" "+cycleStart.getFullYear();drafts.push({invoiceId:"ADV-"+selectedClient.id+"-"+startISO.replaceAll("-",""),invoiceType:"advance-payment",month,monthIndex:cycleStart.getMonth(),year:cycleStart.getFullYear(),amount:Number(selectedClient.packagePrice),paidAmount:0,status:"unpaid",billingDate:today.toLocaleDateString("en-US",{day:"2-digit",month:"short",year:"numeric"}),expireDate:dueDate.toLocaleDateString("en-US",{day:"2-digit",month:"short",year:"numeric"}),dueDate:localISODate(dueDate),periodStart:startISO,periodEnd:endISO,discount:0,due:Number(selectedClient.packagePrice),noticeDate:localISODate(new Date(dueDate.getFullYear(),dueDate.getMonth(),dueDate.getDate()-prepaidNoticeDays)),paymentHistory:[]});}
         advancePaymentDraft=true;advanceDraftInvoices=drafts;selectedInvoices=[...drafts];selectedInvoice=selectedInvoices[0]||null;document.getElementById("advancePaymentPreview").innerText="Selected "+months+" month(s): "+drafts.map(inv=>inv.month).join(", ")+" · Total "+drafts.reduce((sum,inv)=>sum+inv.amount,0)+" ৳";renderPendingInvoiceDropdown();openPaymentModal(selectedInvoices);
     }
-    function commitAdvancePaymentDrafts(){if(!advancePaymentDraft||!selectedClient)return;advanceDraftInvoices.forEach(inv=>{if(!selectedClient.invoices.some(saved=>saved.invoiceId===inv.invoiceId))selectedClient.invoices.push(inv);});advancePaymentDraft=false;advanceDraftInvoices=[];document.getElementById("advanceMonthCount").value="";}
+    function commitAdvancePaymentDrafts(){if(!advancePaymentDraft||!selectedClient)return;selectedInvoices.forEach(inv=>{if(advanceDraftInvoices.some(draft=>draft.invoiceId===inv.invoiceId)&&!selectedClient.invoices.some(saved=>saved.invoiceId===inv.invoiceId))selectedClient.invoices.push(inv);});advancePaymentDraft=false;advanceDraftInvoices=[];document.getElementById("advanceMonthCount").value="";document.getElementById("advancePaymentPreview").innerText="Select how many months to pay in advance."; }
     function getPendingRechargeInvoices() {
         if (!selectedClient) return [];
         if(advancePaymentDraft)return advanceDraftInvoices;
@@ -1518,6 +1578,7 @@
     function extendInvoiceDueDate(clientId,invoiceId){const client=clients.find(c=>c.id===clientId), inv=client?.invoices.find(i=>i.invoiceId===invoiceId), input=document.getElementById("invoiceDueExtensionDate");if(!client||!inv||!input)return;const today=localISODate(new Date()),end=localISODate(new Date(new Date().getFullYear(),new Date().getMonth()+1,0));if(input.value<today||input.value>end){alert("Due date আজ থেকে চলতি মাসের শেষ দিনের মধ্যে দিন।");return;}inv.manualDueDateOverride=input.value;inv.expireDate=parseLocalDate(input.value).toLocaleDateString("en-US",{day:"2-digit",month:"short",year:"numeric"});updateClientTotals(client);showInvoiceDetail(clientId,invoiceId);renderClientTable(document.getElementById("searchInput").value.toLowerCase());}
 
     function closeModals() {
+        advancePaymentDraft=false;advanceDraftInvoices=[];
         document.querySelectorAll('.modal').forEach(m => m.classList.remove('active'));
     }
 
@@ -1531,6 +1592,13 @@
     document.getElementById("billingModeSetting").value = APP_BILLING_MODE;
     let billingSweepDate=localISODate(new Date());
     setInterval(()=>{const today=localISODate(new Date());if(today===billingSweepDate)return;billingSweepDate=today;clients.forEach(c=>{if(c.billingType!=="prepaid")return;const known=new Set(c.invoices.map(inv=>inv.invoiceId));invoicesForNewCustomer(c).forEach(inv=>{const sameMonth=c.invoices.some(saved=>saved.invoiceType!=="billing-settlement"&&saved.year===inv.year&&saved.monthIndex===inv.monthIndex);if(!known.has(inv.invoiceId)&&!sameMonth)c.invoices.push(inv);});updateClientTotals(c);});persistClientData();renderClientTable(document.getElementById("searchInput").value.toLowerCase());},30000);
+    clients.forEach(client=>{if(!client.password)client.password="123456";if(!client.serialNumber||!Number.isInteger(Number(client.serialNumber)))client.serialNumber=nextClientSerialNumber;nextClientSerialNumber=Math.max(nextClientSerialNumber,Number(client.serialNumber)+1);});
+    if(localStorage.getItem("prepaidMacDemoSeedVersion")!=="2"){
+        clients.filter(client=>Number(client.id)<=50&&/^HB_/.test(client.pppoeId||"")).sort((a,b)=>Number(a.serialNumber)-Number(b.serialNumber)).forEach((client,index)=>{const bound=index%2===0;if(bound)client.macAddress=`02:00:00:00:${String(Math.floor(index/100)).padStart(2,"0")}:${String(index+1).padStart(2,"0")}`;else{client.macAddress="";client.macBound=false;client.macBind=false;}});
+        localStorage.setItem("prepaidMacDemoSeedVersion","2");
+    }
+    persistClientData();
+    populateColumnVisibilityMenu();
     renderClientTable("");
     window.extendInvoiceDueDate=extendInvoiceDueDate;
     window.openCustomerCreateModal=openCustomerCreateModal;
