@@ -95,6 +95,19 @@ WA-TUN 6 drop everything else  drop                                  src=10.20.0
 | Routes (Torongo) | ৩৪টি WhatsApp range, comment `WA-MUM-L2TP` |
 | Distance | **`2` (backup)** — wifinet `WA-WIF-L2TP` `1` (primary), ২০২৬-১২-১০ এ বদলানো |
 
+> **আপডেট (২০২৬-১২-১০):** ইউজারের অনুরোধে `wa-wifinet-l2tp` এখন
+> **`disabled=yes`**, আর `wa-mumbai-l2tp` একমাত্র চালু টানেল (primary)।
+> Mumbai টানেল IP পুল থেকে অ্যাসাইন হয় — সেশন `10.60.0.99`, RTT ~১৭১ ms,
+> পিং ০% loss।
+
+> ⚠️ **শিক্ষা:** Torongo-তে L2TP ক্লায়েন্ট ইন্টারফেস **মুছে ফেললে** তার ৩৪টা
+> route-এর `gateway` খালি হয়ে যায় এবং NAT/MSS rule-এর `out-interface`
+> পুরোনো interface-id-তে আটকে `invalid` হয় (route inactive হয়ে ট্রাফিক
+> default WAN-এ চলে যেতে পারে)। একই নামে ইন্টারফেস আবার বানালেও gateway/
+> out-interface নিজে থেকে রিবাইন্ড হয় না — এগুলো আবার সেট করতে হয়:
+> `/ip route set [find comment="WA-MUM-L2TP"] gateway=wa-mumbai-l2tp` · NAT ও
+> mangle rule-এ `out-interface=wa-mumbai-l2tp`।
+
 **কেন কাজ করছিল না:** কনফিগ ঠিকই ছিল, শুধু Torongo-র L2TP ক্লায়েন্ট
 `disabled=yes` ছিল। চালু করা মাত্র সেশন কানেক্ট হয়েছে এবং লাইভ ইউজার ট্রাফিক
 নিচ্ছে (~৩৫ Mbps)। সার্ভার সাইডে কিছু বদলাতে হয়নি।
