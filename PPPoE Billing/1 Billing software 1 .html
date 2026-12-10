@@ -595,12 +595,12 @@
         <div class="form-group"><label>Mobile</label><input id="newClientMobile"></div>
         <div class="form-group"><label>Router / Zone</label><select id="newClientZone"></select></div>
         <div class="form-group"><label>Package</label><select id="newClientPackage" onchange="syncNewClientPrice()"></select></div>
-        <div class="form-group" id="monthlyBillGroup"><label>Monthly Bill (৳) *</label><input id="newClientPrice" type="number" min="0" value="500"></div>
+        <div class="form-group" id="monthlyBillGroup"><label>Monthly Bill (৳) *</label><input id="newClientPrice" type="number" min="0" value="500" oninput="previewBillingSettlement()"></div>
         <div class="form-group"><label>Connection Date *</label><input id="newClientConnectionDate" type="date"></div>
         <div class="form-group"><label>Activation Date *</label><input id="newClientActivationDate" type="date"></div>
         <div class="form-group"><label>Billing Type</label><select id="newClientBillingType"><option value="postpaid">Postpaid — dues accumulate</option><option value="prepaid">Prepaid — suspend after due date</option></select></div>
         <div class="form-group" id="prepaidAutoOffGroup"><label>This User Will Auto Off?</label><div style="display:flex;gap:16px;align-items:center;min-height:42px"><label><input type="radio" name="prepaidAutoOff" value="yes" checked> Yes</label><label><input type="radio" name="prepaidAutoOff" value="no"> No</label></div></div>
-        <div class="form-group" id="billingPolicyGroup"><label>Invoice Cycle</label><select id="newClientBillingPolicy"><option value="date-to-date">Date-to-Date</option><option value="start-of-month">Start-of-Month (invoice 1–5)</option></select></div>
+        <div class="form-group" id="billingPolicyGroup"><label>Invoice Cycle</label><select id="newClientBillingPolicy" onchange="previewBillingSettlement()"><option value="date-to-date">Date-to-Date</option><option value="start-of-month">Start-of-Month (invoice 1–5)</option></select></div><div id="billingSettlementNotice" style="display:none;grid-column:1/-1;padding:10px 12px;background:#fff7df;border:1px solid #f3d47a;border-radius:8px;font-size:13px;font-weight:600"></div>
         <div class="form-group" id="paymentStatusGroup"><label>Payment Status</label><div style="display:flex;gap:16px;align-items:center;min-height:42px"><label><input type="radio" name="newCustomerPaymentState" value="paid"> Paid</label><label><input type="radio" name="newCustomerPaymentState" value="unpaid" checked> Unpaid</label></div></div><div class="form-group"><label>Connection Status</label><div style="display:flex;gap:16px;align-items:center;min-height:42px"><label><input type="radio" name="newCustomerAccountState" value="active" checked> Active</label><label><input type="radio" name="newCustomerAccountState" value="inactive"> Inactive</label></div></div>
       </div>
       <small id="customerCreateNote">Activation date থেকে আজ পর্যন্ত প্রযোজ্য cycle invoice তৈরি হবে।</small>
@@ -803,9 +803,35 @@
         const cap = month === 1 ? 28 : monthDays(year, month);
         return new Date(year, month, Math.min(anchor.getDate(), cap));
     }
-    function invoicesForNewCustomer(client) {
+    function nextMonthBillingStart(date){return date.getDate()===1?new Date(date.getFullYear(),date.getMonth(),1):new Date(date.getFullYear(),date.getMonth()+1,1);}
+    function calculateBillingSettlement(client,monthlyPrice){
+        const today=parseLocalDate(localISODate(new Date()));
+        const paidThroughDates=(client.invoices||[]).filter(inv=>inv.status==="paid").map(inv=>inv.periodEnd||(inv.periodStart?localISODate(anchoredMonthDate(parseLocalDate(inv.periodStart),1)):null)).filter(Boolean).map(parseLocalDate);
+        const lastPaidThrough=paidThroughDates.sort((a,b)=>b-a)[0];
+        const start=lastPaidThrough&&lastPaidThrough>today?lastPaidThrough:today;
+        const end=nextMonthBillingStart(start);let cursor=new Date(start),amount=0;
+        while(cursor<end){const monthEnd=new Date(cursor.getFullYear(),cursor.getMonth()+1,1),segmentEnd=monthEnd<end?monthEnd:end;const days=(segmentEnd-cursor)/86400000;amount+=days*Number(monthlyPrice||0)/monthDays(cursor.getFullYear(),cursor.getMonth());cursor=segmentEnd;}
+        return {start,end,amount:Math.round(amount)};
+    }
+    function settlementDateLabel(date){return date.toLocaleDateString("en-US",{day:"numeric",month:"short",year:"numeric"});}
+    function previewBillingSettlement(){
+        const notice=document.getElementById("billingSettlementNotice");if(!notice)return;
+        const client=editingClientId===null?null:clients.find(c=>c.id===editingClientId);
+        if(!client||billingModeSetting!=="prepaid"||client.billingType!=="prepaid"||client.billingPolicy!=="date-to-date"||document.getElementById("newClientBillingPolicy").value!=="start-of-month"){notice.style.display="none";return;}
+        const settlement=calculateBillingSettlement(client,Number(document.getElementById("newClientPrice").value));
+        const nextStart=new Date(settlement.end.getFullYear(),settlement.end.getMonth(),1).toLocaleDateString("en-US",{month:"long",year:"numeric"});
+        notice.innerText=settlement.amount>0?`Billing Cycle Settlement: ${settlementDateLabel(settlement.start)} – ${settlementDateLabel(settlement.end)} | Amount ৳${settlement.amount}. Next billing starts ${settlementDateLabel(settlement.end)} (next month’s 1st).`:`No settlement amount is due. Next billing starts ${settlementDateLabel(settlement.end)} (next month’s 1st).`;
+        notice.style.display="block";
+    }
+    function createBillingSettlementInvoice(client,settlement){
+        if(!settlement||settlement.amount<=0)return null;
+        const startISO=localISODate(settlement.start),endISO=localISODate(settlement.end),invoiceId=`SET-${client.id}-${startISO.replaceAll("-","")}-${endISO.replaceAll("-","")}`;
+        if(client.invoices.some(inv=>inv.invoiceId===invoiceId))return null;
+        const label=`Settlement ${settlementDateLabel(settlement.start)} – ${settlementDateLabel(settlement.end)}`;
+        return {invoiceId,invoiceType:"billing-settlement",month:label,monthIndex:settlement.start.getMonth(),year:settlement.start.getFullYear(),amount:settlement.amount,paidAmount:0,status:"unpaid",billingDate:new Date().toLocaleDateString("en-US",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}),expireDate:settlementDateLabel(settlement.end),dueDate:endISO,periodStart:startISO,periodEnd:endISO,discount:0,due:settlement.amount,paymentHistory:[]};
+    }    function invoicesForNewCustomer(client) {
         if(client.billingType==="free")return [];
-        const activation = parseLocalDate(client.activationDate), today = parseLocalDate(localISODate(new Date())), rows=[];
+        const activation = parseLocalDate(client.billingAnchorDate || client.activationDate), today = parseLocalDate(localISODate(new Date())), rows=[];
         const names=["January","February","March","April","May","June","July","August","September","October","November","December"];
         for(let n=0;n<600;n++) {
             const cycleStart=anchoredMonthDate(activation,n);
@@ -863,7 +889,7 @@
         const zone=document.getElementById("newClientZone");if(!Array.from(zone.options).some(o=>o.value===client.zone)){zone.add(new Option(client.zone,client.zone));}zone.value=client.zone;
         const packageSelect=document.getElementById("newClientPackage");if(!Array.from(packageSelect.options).some(o=>o.value===client.package)){packageSelect.add(new Option(client.package,client.package));}packageSelect.value=client.package;document.getElementById("newClientPrice").value=client.packagePrice;
         document.getElementById("newClientConnectionDate").value=client.connectionDate||"";document.getElementById("newClientActivationDate").value=client.activationDate||"";document.getElementById("newClientBillingType").value=client.billingType||billingModeSetting;document.getElementById("newClientBillingPolicy").value=client.billingPolicy||"date-to-date";
-        setCustomerRadio("newCustomerPaymentState",client.customerPaymentState||"unpaid");setCustomerRadio("newCustomerAccountState",client.accountStatus||"active");setCustomerRadio("prepaidAutoOff",client.autoOff===false?"no":"yes");
+        setCustomerRadio("newCustomerPaymentState",client.customerPaymentState||"unpaid");setCustomerRadio("newCustomerAccountState",client.accountStatus||"active");setCustomerRadio("prepaidAutoOff",client.autoOff===false?"no":"yes");previewBillingSettlement();
     }
     function syncNewClientPrice(){const s=document.getElementById("newClientPackage");if(s&&s.selectedOptions[0]&&s.selectedOptions[0].dataset.price)document.getElementById("newClientPrice").value=s.selectedOptions[0].dataset.price;}
     function createCustomer() {
@@ -877,11 +903,14 @@
         const billingType=billingModeSetting,autoOff=billingType==="prepaid"?document.querySelector('input[name="prepaidAutoOff"]:checked')?.value!=="no":true;
         const fields={name,pppoeId,mobile:document.getElementById("newClientMobile").value.trim(),zone:document.getElementById("newClientZone").value,package:document.getElementById("newClientPackage").value,packagePrice:price,connectionDate,activationDate,billingType,billingPolicy:billingModeSetting==="free"?"none":document.getElementById("newClientBillingPolicy").value,accountStatus,customerPaymentState,autoOff};
         if(editingClientId!==null){
-            const client=clients.find(c=>c.id===editingClientId);if(!client)return;Object.assign(client,fields);client.internetEnabled=accountStatus!=="inactive";client.status=accountStatus==="inactive"?"INACTIVE":"ACTIVE";
+            const client=clients.find(c=>c.id===editingClientId);if(!client)return;
+            const movingToMonthStart=client.billingType==="prepaid"&&client.billingPolicy==="date-to-date"&&billingType==="prepaid"&&fields.billingPolicy==="start-of-month";
+            const settlement=movingToMonthStart?calculateBillingSettlement(client,price):null;
+            Object.assign(client,fields);client.internetEnabled=accountStatus!=="inactive";client.status=accountStatus==="inactive"?"INACTIVE":"ACTIVE";
+            if(movingToMonthStart){client.billingAnchorDate=localISODate(settlement.end);const settlementInvoice=createBillingSettlementInvoice(client,settlement);if(settlementInvoice)client.invoices.push(settlementInvoice);}
             const existingIds=new Set(client.invoices.map(inv=>inv.invoiceId));invoicesForNewCustomer(client).forEach(inv=>{if(!existingIds.has(inv.invoiceId))client.invoices.push(inv);});
             if(customerPaymentState==="paid")client.invoices.forEach(inv=>{inv.paidAmount=inv.amount;inv.due=0;inv.status="paid";inv.paidAtSetup=true;});
-            updateClientTotals(client);persistClientData();editingClientId=null;
-        }else{
+            updateClientTotals(client);persistClientData();editingClientId=null;        }else{
             const id=Math.max(0,...clients.map(c=>Number(c.id)||0))+1;
             const client={id,...fields,internetEnabled:accountStatus!=="inactive",status:accountStatus==="inactive"?"INACTIVE":"ACTIVE",paymentStatus:"UNPAID",expireDate:"—",balance:0,payments:[],invoices:[]};
             client.invoices=invoicesForNewCustomer(client);
@@ -1413,6 +1442,8 @@
 </script>
 </body>
 </html>
+
+
 
 
 
