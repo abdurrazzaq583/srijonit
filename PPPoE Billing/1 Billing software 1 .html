@@ -550,7 +550,9 @@
         </div>
 
         <details class="allocation-settings" open>
-            <summary>⚙️ Payment Allocation Setting</summary>
+            <summary>⚙️ Main Billing & Payment Settings</summary>
+            <label for="billingModeSetting">Customer Billing Type (Create & Panel):</label>
+            <select id="billingModeSetting" onchange="saveBillingModeSetting(this.value)"><option value="prepaid">Prepaid Only</option><option value="postpaid">Postpaid Only</option></select>
             <label for="invoiceAllocationOrder">Balance will pay:</label>
             <select id="invoiceAllocationOrder" onchange="saveInvoiceAllocationOrder(this.value)">
                 <option value="oldest">Oldest unpaid invoice first</option>
@@ -583,7 +585,7 @@
 <!-- Customer Create Modal -->
 <div id="customerCreateModal" class="modal">
   <div class="modal-content" style="max-width:680px">
-    <div class="modal-header"><h3>👤 Create Customer</h3><button class="close-modal" onclick="closeModals()">✕</button></div>
+    <div class="modal-header"><h3 id="customerCreateTitle">👤 Create Customer</h3><button class="close-modal" onclick="closeModals()">✕</button></div>
     <div class="modal-body">
       <div class="manual-payment-grid">
         <div class="form-group"><label>Customer Name *</label><input id="newClientName" required></div>
@@ -595,11 +597,12 @@
         <div class="form-group"><label>Connection Date *</label><input id="newClientConnectionDate" type="date"></div>
         <div class="form-group"><label>Activation Date *</label><input id="newClientActivationDate" type="date"></div>
         <div class="form-group"><label>Billing Type</label><select id="newClientBillingType"><option value="postpaid">Postpaid — dues accumulate</option><option value="prepaid">Prepaid — suspend after due date</option></select></div>
+        <div class="form-group" id="prepaidAutoOffGroup"><label>This User Will Auto Off?</label><div style="display:flex;gap:16px;align-items:center;min-height:42px"><label><input type="radio" name="prepaidAutoOff" value="yes" checked> Yes</label><label><input type="radio" name="prepaidAutoOff" value="no"> No</label></div></div>
         <div class="form-group"><label>Invoice Cycle</label><select id="newClientBillingPolicy"><option value="date-to-date">Date-to-Date</option><option value="start-of-month">Start-of-Month (invoice 1–5)</option></select></div>
         <div class="form-group"><label>Payment Status</label><div style="display:flex;gap:16px;align-items:center;min-height:42px"><label><input type="radio" name="newCustomerPaymentState" value="paid"> Paid</label><label><input type="radio" name="newCustomerPaymentState" value="unpaid" checked> Unpaid</label></div></div><div class="form-group"><label>Connection Status</label><div style="display:flex;gap:16px;align-items:center;min-height:42px"><label><input type="radio" name="newCustomerAccountState" value="active" checked> Active</label><label><input type="radio" name="newCustomerAccountState" value="inactive"> Inactive</label></div></div>
       </div>
       <small>Activation date থেকে আজ পর্যন্ত প্রযোজ্য cycle invoice তৈরি হবে।</small>
-      <button class="btn btn-primary" style="width:100%;margin-top:14px" onclick="createCustomer()">✅ Create Customer & Invoices</button>
+      <button id="customerSaveButton" class="btn btn-primary" style="width:100%;margin-top:14px" onclick="createCustomer()">✅ Create Customer & Invoices</button>
     </div>
   </div>
 </div>
@@ -680,7 +683,9 @@
     let invoiceAllocationOrder = localStorage.getItem("invoiceAllocationOrder") === "newest" ? "newest" : "oldest";
     let manualRechargeOrder = localStorage.getItem("manualRechargeOrder") === "newest" ? "newest" : "oldest";
     let customerPaymentClientId = null;
+    let editingClientId = null;
     let invoiceCreateDay = Math.min(5, Math.max(1, Number(localStorage.getItem("invoiceCreateDay") || 1)));
+    let billingModeSetting = localStorage.getItem("billingModeSetting") === "prepaid" ? "prepaid" : "postpaid";
 
     // Generate invoice history for each client (Jan 2025 - Dec 2026)
     function generateInvoices(clientId, createdAt) {
@@ -803,37 +808,87 @@
             let issueDate=cycleStart;
             if(n>0 && client.billingPolicy==="start-of-month") issueDate=new Date(cycleStart.getFullYear(),cycleStart.getMonth(),Math.min(invoiceCreateDay,cycleStart.getDate()));
             if(issueDate>today) continue;
-            const dueDate=client.billingType==="prepaid"?cycleStart:null;
+            const dueDate=client.billingType==="prepaid"?cycleStart:(client.billingPolicy==="start-of-month"?new Date(cycleStart.getFullYear(),cycleStart.getMonth(),10):cycleStart);
             const month=`${names[cycleStart.getMonth()]} ${cycleStart.getFullYear()}`;
-            rows.push({invoiceId:`INV-${client.id}-${cycleStart.getFullYear()}${String(cycleStart.getMonth()+1).padStart(2,"0")}-${String(cycleStart.getDate()).padStart(2,"0")}`,month,monthIndex:cycleStart.getMonth(),year:cycleStart.getFullYear(),amount:Number(client.packagePrice),paidAmount:0,status:"unpaid",billingDate:issueDate.toLocaleDateString("en-US",{day:"2-digit",month:"short",year:"numeric"}),expireDate:dueDate?dueDate.toLocaleDateString("en-US",{day:"2-digit",month:"short",year:"numeric"}):"No expiry (Postpaid)",dueDate:dueDate?localISODate(dueDate):null,periodStart:localISODate(cycleStart),periodEnd:localISODate(anchoredMonthDate(activation,n+1)),discount:0,due:Number(client.packagePrice)});
+            rows.push({invoiceId:`INV-${client.id}-${cycleStart.getFullYear()}${String(cycleStart.getMonth()+1).padStart(2,"0")}-${String(cycleStart.getDate()).padStart(2,"0")}`,month,monthIndex:cycleStart.getMonth(),year:cycleStart.getFullYear(),amount:Number(client.packagePrice),paidAmount:0,status:"unpaid",billingDate:issueDate.toLocaleDateString("en-US",{day:"2-digit",month:"short",year:"numeric"}),expireDate:dueDate.toLocaleDateString("en-US",{day:"2-digit",month:"short",year:"numeric"}),dueDate:localISODate(dueDate),periodStart:localISODate(cycleStart),periodEnd:localISODate(anchoredMonthDate(activation,n+1)),discount:0,due:Number(client.packagePrice)});
         }
         return rows;
     }
+    // Six persistent Postpaid demo customers: three first invoices paid, three unpaid.
+    const postpaidDemoSeeds=[
+        {suffix:"01",name:"Postpaid Demo One",price:800,firstPaid:true},
+        {suffix:"02",name:"Postpaid Demo Two",price:500,firstPaid:true},
+        {suffix:"03",name:"Postpaid Demo Three",price:350,firstPaid:true},
+        {suffix:"04",name:"Postpaid Demo Four",price:800,firstPaid:false},
+        {suffix:"05",name:"Postpaid Demo Five",price:500,firstPaid:false},
+        {suffix:"06",name:"Postpaid Demo Six",price:350,firstPaid:false}
+    ];
+    postpaidDemoSeeds.forEach(seed=>{
+        const pppoeId=`DEMO_POSTPAID_${seed.suffix}`;
+        let demo=clients.find(c=>c.pppoeId===pppoeId);
+        if(!demo){const id=Math.max(0,...clients.map(c=>Number(c.id)||0))+1;demo={id,name:seed.name,pppoeId,mobile:"",zone:zones[0],package:`${seed.price} ৳ Demo`,packagePrice:seed.price,connectionDate:localISODate(new Date()),activationDate:localISODate(new Date()),billingType:"postpaid",billingPolicy:"start-of-month",accountStatus:"active",customerPaymentState:seed.firstPaid?"paid":"unpaid",internetEnabled:true,status:"ACTIVE",paymentStatus:"UNPAID",expireDate:"—",balance:0,payments:[],invoices:[]};clients.push(demo);}
+        demo.name=seed.name;demo.packagePrice=seed.price;demo.package=`${seed.price} ৳ Demo`;demo.billingType="postpaid";demo.billingPolicy="start-of-month";demo.accountStatus="active";demo.internetEnabled=true;demo.status="ACTIVE";demo.demoSeedVersion=2;
+        if(!Array.isArray(demo.invoices)||!demo.invoices.length||demo.demoSeedVersionWas!==2){demo.connectionDate=localISODate(new Date());demo.activationDate=localISODate(new Date());demo.invoices=invoicesForNewCustomer(demo);demo.demoSeedVersionWas=2;}
+        const first=demo.invoices[0];
+        if(first){if(seed.firstPaid){first.paidAmount=first.amount;first.due=0;first.status="paid";first.paidAtSetup=true;}else{first.paidAmount=0;first.due=first.amount;first.status="unpaid";delete first.paidAtSetup;}demo.customerPaymentState=seed.firstPaid?"paid":"unpaid";}
+        updateClientTotals(demo);
+    });
+    const user22Scenario=clients.find(c=>Number(c.id)===22);
+    if(user22Scenario&&user22Scenario.demoActivationScenarioVersion!==1){
+        const activationDate=localISODate(anchoredMonthDate(new Date(),-5));
+        user22Scenario.connectionDate=activationDate;user22Scenario.activationDate=activationDate;user22Scenario.billingType=billingModeSetting;user22Scenario.billingPolicy="start-of-month";user22Scenario.autoOff=false;user22Scenario.accountStatus="active";user22Scenario.customerPaymentState="unpaid";user22Scenario.internetEnabled=true;user22Scenario.status="ACTIVE";user22Scenario.invoices=invoicesForNewCustomer(user22Scenario);user22Scenario.demoActivationScenarioVersion=1;updateClientTotals(user22Scenario);
+    }
+    persistClientData();
+    function setCustomerRadio(name,value){const radio=document.querySelector(`input[name="${name}"][value="${value}"]`);if(radio)radio.checked=true;}
     function openCustomerCreateModal() {
+        editingClientId=null;
         const today=localISODate(new Date());
         ["newClientConnectionDate","newClientActivationDate"].forEach(id=>{const el=document.getElementById(id);el.max=today;if(!el.value)el.value=today;});
         document.getElementById("newClientZone").innerHTML=zones.map(z=>`<option>${z}</option>`).join("");
         document.getElementById("newClientPackage").innerHTML=packages.filter(p=>p.price>0).map(p=>`<option value="${p.name}" data-price="${p.price}">${p.name} — ${p.price} ৳</option>`).join("");
-        syncNewClientPrice(); document.querySelector('input[name="newCustomerPaymentState"][value="unpaid"]').checked=true; document.querySelector('input[name="newCustomerAccountState"][value="active"]').checked=true; document.getElementById("customerCreateModal").classList.add("active");
+        const billingSelect=document.getElementById("newClientBillingType");billingSelect.innerHTML=`<option value="${billingModeSetting}">${billingModeSetting==="prepaid"?"Prepaid":"Postpaid"}</option>`;billingSelect.value=billingModeSetting;
+        document.getElementById("prepaidAutoOffGroup").style.display=billingModeSetting==="prepaid"?"block":"none";
+        document.getElementById("customerCreateTitle").innerText="👤 Create Customer";document.getElementById("customerSaveButton").innerText="✅ Create Customer & Invoices";document.getElementById("newClientPppoe").readOnly=false;
+        syncNewClientPrice();setCustomerRadio("newCustomerPaymentState","unpaid");setCustomerRadio("newCustomerAccountState","active");setCustomerRadio("prepaidAutoOff","yes");document.getElementById("customerCreateModal").classList.add("active");
     }
-    function syncNewClientPrice(){const s=document.getElementById("newClientPackage");if(s&&s.selectedOptions[0])document.getElementById("newClientPrice").value=s.selectedOptions[0].dataset.price;}
+    function openEditCustomerModal(clientId){
+        const client=clients.find(c=>c.id===clientId);if(!client)return;
+        openCustomerCreateModal();editingClientId=clientId;
+        document.getElementById("customerCreateTitle").innerText="✏️ Edit Customer";document.getElementById("customerSaveButton").innerText="💾 Save Customer Changes";
+        document.getElementById("newClientName").value=client.name;document.getElementById("newClientPppoe").value=client.pppoeId;document.getElementById("newClientPppoe").readOnly=true;document.getElementById("newClientMobile").value=client.mobile||"";
+        const zone=document.getElementById("newClientZone");if(!Array.from(zone.options).some(o=>o.value===client.zone)){zone.add(new Option(client.zone,client.zone));}zone.value=client.zone;
+        const packageSelect=document.getElementById("newClientPackage");if(!Array.from(packageSelect.options).some(o=>o.value===client.package)){packageSelect.add(new Option(client.package,client.package));}packageSelect.value=client.package;document.getElementById("newClientPrice").value=client.packagePrice;
+        document.getElementById("newClientConnectionDate").value=client.connectionDate||"";document.getElementById("newClientActivationDate").value=client.activationDate||"";document.getElementById("newClientBillingType").value=client.billingType||billingModeSetting;document.getElementById("newClientBillingPolicy").value=client.billingPolicy||"date-to-date";
+        setCustomerRadio("newCustomerPaymentState",client.customerPaymentState||"unpaid");setCustomerRadio("newCustomerAccountState",client.accountStatus||"active");setCustomerRadio("prepaidAutoOff",client.autoOff===false?"no":"yes");
+    }
+    function syncNewClientPrice(){const s=document.getElementById("newClientPackage");if(s&&s.selectedOptions[0]&&s.selectedOptions[0].dataset.price)document.getElementById("newClientPrice").value=s.selectedOptions[0].dataset.price;}
     function createCustomer() {
-        const name=document.getElementById("newClientName").value.trim(), pppoeId=document.getElementById("newClientPppoe").value.trim(), connectionDate=document.getElementById("newClientConnectionDate").value, activationDate=document.getElementById("newClientActivationDate").value;
-        const price=Number(document.getElementById("newClientPrice").value), today=localISODate(new Date());
+        const name=document.getElementById("newClientName").value.trim(),pppoeId=document.getElementById("newClientPppoe").value.trim(),connectionDate=document.getElementById("newClientConnectionDate").value,activationDate=document.getElementById("newClientActivationDate").value;
+        const price=Number(document.getElementById("newClientPrice").value),today=localISODate(new Date());
         if(!name||!pppoeId||!connectionDate||!activationDate||!Number.isFinite(price)||price<0){alert("সব required তথ্য পূরণ করুন।");return;}
         if(connectionDate>today||activationDate>today||activationDate<connectionDate){alert("তারিখ যাচাই করুন: Activation Date connection-এর আগে বা ভবিষ্যতে হতে পারবে না।");return;}
-        if(clients.some(c=>String(c.pppoeId).toLowerCase()===pppoeId.toLowerCase())){alert("এই PPPoE ID আগে থেকেই আছে।");return;}
-        const id=Math.max(0,...clients.map(c=>Number(c.id)||0))+1;
+        if(clients.some(c=>c.id!==editingClientId&&String(c.pppoeId).toLowerCase()===pppoeId.toLowerCase())){alert("এই PPPoE ID আগে থেকেই আছে।");return;}
         const accountStatus=document.querySelector('input[name="newCustomerAccountState"]:checked')?.value||"active";
         const customerPaymentState=document.querySelector('input[name="newCustomerPaymentState"]:checked')?.value||"unpaid";
-        const client={id,name,pppoeId,mobile:document.getElementById("newClientMobile").value.trim(),zone:document.getElementById("newClientZone").value,package:document.getElementById("newClientPackage").value,packagePrice:price,connectionDate,activationDate,billingType:document.getElementById("newClientBillingType").value,billingPolicy:document.getElementById("newClientBillingPolicy").value,accountStatus,customerPaymentState,internetEnabled:accountStatus!=="inactive",status:accountStatus==="inactive"?"INACTIVE":"ACTIVE",paymentStatus:"UNPAID",expireDate:"—",balance:0,payments:[],invoices:[]};
-        client.invoices=invoicesForNewCustomer(client);
-        if(customerPaymentState==="paid"){client.invoices.forEach(inv=>{inv.paidAmount=inv.amount;inv.due=0;inv.status="paid";inv.paidAtSetup=true;});}
-        updateClientTotals(client);clients.push(client);persistClientData();closeModals();renderClientTable(document.getElementById("searchInput").value.toLowerCase());
+        const billingType=billingModeSetting,autoOff=billingType==="prepaid"?document.querySelector('input[name="prepaidAutoOff"]:checked')?.value!=="no":true;
+        const fields={name,pppoeId,mobile:document.getElementById("newClientMobile").value.trim(),zone:document.getElementById("newClientZone").value,package:document.getElementById("newClientPackage").value,packagePrice:price,connectionDate,activationDate,billingType,billingPolicy:document.getElementById("newClientBillingPolicy").value,accountStatus,customerPaymentState,autoOff};
+        if(editingClientId!==null){
+            const client=clients.find(c=>c.id===editingClientId);if(!client)return;Object.assign(client,fields);client.internetEnabled=accountStatus!=="inactive";client.status=accountStatus==="inactive"?"INACTIVE":"ACTIVE";
+            const existingIds=new Set(client.invoices.map(inv=>inv.invoiceId));invoicesForNewCustomer(client).forEach(inv=>{if(!existingIds.has(inv.invoiceId))client.invoices.push(inv);});
+            if(customerPaymentState==="paid")client.invoices.forEach(inv=>{inv.paidAmount=inv.amount;inv.due=0;inv.status="paid";inv.paidAtSetup=true;});
+            updateClientTotals(client);persistClientData();editingClientId=null;
+        }else{
+            const id=Math.max(0,...clients.map(c=>Number(c.id)||0))+1;
+            const client={id,...fields,internetEnabled:accountStatus!=="inactive",status:accountStatus==="inactive"?"INACTIVE":"ACTIVE",paymentStatus:"UNPAID",expireDate:"—",balance:0,payments:[],invoices:[]};
+            client.invoices=invoicesForNewCustomer(client);
+            if(customerPaymentState==="paid")client.invoices.forEach(inv=>{inv.paidAmount=inv.amount;inv.due=0;inv.status="paid";inv.paidAtSetup=true;});
+            clients.push(client);updateClientTotals(client);
+        }
+        persistClientData();closeModals();renderClientTable(document.getElementById("searchInput").value.toLowerCase());
         ["newClientName","newClientPppoe","newClientMobile"].forEach(id=>document.getElementById(id).value="");
-    }
-    function saveInvoiceCreateDay(value){invoiceCreateDay=Math.min(5,Math.max(1,Number(value)||1));localStorage.setItem("invoiceCreateDay",String(invoiceCreateDay));}
-    clients.forEach(c=>{ if(c.billingType&&c.activationDate){ const generated=invoicesForNewCustomer(c); const known=new Set(c.invoices.map(inv=>inv.invoiceId)); generated.forEach(inv=>{if(!known.has(inv.invoiceId))c.invoices.push(inv);}); updateClientTotals(c); } });
+    }    function saveInvoiceCreateDay(value){invoiceCreateDay=Math.min(5,Math.max(1,Number(value)||1));localStorage.setItem("invoiceCreateDay",String(invoiceCreateDay));}
+    function saveBillingModeSetting(value){billingModeSetting=value==="prepaid"?"prepaid":"postpaid";localStorage.setItem("billingModeSetting",billingModeSetting);renderClientTable(document.getElementById("searchInput").value.toLowerCase());}
+    clients.forEach(c=>{ if(c.billingType&&c.activationDate){ const generated=invoicesForNewCustomer(c); const known=new Set(c.invoices.map(inv=>inv.invoiceId)); generated.forEach(inv=>{const existing=c.invoices.find(saved=>saved.invoiceId===inv.invoiceId);if(!existing)c.invoices.push(inv);else if(!existing.dueDate){existing.dueDate=inv.dueDate;existing.expireDate=inv.expireDate;existing.periodStart=inv.periodStart;existing.periodEnd=inv.periodEnd;}}); updateClientTotals(c); } });
     let currentClientFilter = null;
 
     function renderMonthLinks(client, invoices, emptyLabel) {
@@ -846,18 +901,21 @@
         }).join("")}</div>`;
     }
     function renderClientTable(searchTerm = "") {
-        const filtered = clients.filter(c => 
+        const visibleClients = clients.filter(c => c.billingType === billingModeSetting);
+        const filtered = visibleClients.filter(c => 
             c.name.toLowerCase().includes(searchTerm) || 
             c.pppoeId.toLowerCase().includes(searchTerm) ||
             c.mobile.includes(searchTerm)
         );
-        document.getElementById("totalClients").innerText = clients.length;
-        document.getElementById("totalDue").innerText = clients.reduce((s,c)=>s+c.totalDue,0);
-        document.getElementById("activeCount").innerText = clients.filter(c=>c.status==="ACTIVE").length;
+        document.getElementById("totalClients").innerText = visibleClients.length;
+        document.getElementById("totalDue").innerText = visibleClients.reduce((s,c)=>s+c.totalDue,0);
+        document.getElementById("activeCount").innerText = visibleClients.filter(c=>c.status==="ACTIVE").length;
         
         const tbody = document.getElementById("clientTableBody");
         tbody.innerHTML = filtered.map(c => {
-            const dayLeft = c.billingType === "prepaid" && /^\d{4}-\d{2}-\d{2}$/.test(c.expireDate || "") ? Math.ceil((parseLocalDate(c.expireDate) - parseLocalDate(localISODate(new Date()))) / 86400000) : (c.billingType ? "—" : 5 + (c.id % 10));
+            const oldestUnpaid=c.invoices.filter(inv=>inv.due>0&&(inv.manualDueDateOverride||inv.dueDate)).sort((a,b)=>(a.manualDueDateOverride||a.dueDate).localeCompare(b.manualDueDateOverride||b.dueDate))[0];
+            const unpaidExpiry=c.totalDue>0?(oldestUnpaid?.manualDueDateOverride||oldestUnpaid?.dueDate||c.expireDate):c.expireDate;
+            const dayLeft = c.billingType && /^\d{4}-\d{2}-\d{2}$/.test(unpaidExpiry || "") ? Math.ceil((parseLocalDate(unpaidExpiry) - parseLocalDate(localISODate(new Date()))) / 86400000) : (c.billingType ? "—" : 5 + (c.id % 10));
             return `<tr>
                 <td><strong>${c.name}</strong><br><small>${c.id}</small></td>
                 <td>${c.pppoeId}</td>
@@ -865,11 +923,12 @@
                 <td>${c.package}<br><small>Bill: ${c.packagePrice} | Balance: ${c.balance || 0} | Due: ${c.totalDue}</small></td>
                 <td>${c.expireDate}</td>
                 <td>${dayLeft}</td>
-                <td><span class="status-badge ${c.paymentStatus === 'PAID' ? 'status-paid' : (c.paymentStatus === 'PARTIAL' ? 'status-partial' : 'status-unpaid')}">${c.paymentStatus}<br>${c.status}</span><br><small>Selected: ${(c.customerPaymentState || "unpaid").toUpperCase()} / ${(c.accountStatus || "active").toUpperCase()}</small></td>
+                <td><span class="status-badge ${c.paymentStatus === 'PAID' ? 'status-paid' : (c.paymentStatus === 'PARTIAL' ? 'status-partial' : 'status-unpaid')}">${c.paymentStatus}<br>${c.status}</span><br><small>Selected: ${(c.customerPaymentState || "unpaid").toUpperCase()} / ${(c.accountStatus || "active").toUpperCase()}${c.billingType==="prepaid"?`<br>Auto Off: ${c.autoOff===false?"NO":"YES"}`:""}</small></td>
                 <td>${renderMonthLinks(c, c.invoices.filter(inv => inv.status === "paid"), "—")}</td>
                 <td>${renderMonthLinks(c, c.invoices.filter(inv => inv.status === "unpaid" || inv.status === "partial"), "—")}</td>
                 <td class="action-buttons">
                     <button class="btn btn-outline btn-sm" onclick="viewRechargeHistory(${c.id})">🧾 Recharge History</button>
+                    <button class="btn btn-outline btn-sm" onclick="openEditCustomerModal(${c.id})">✏️ Edit</button>
                     <button class="btn btn-outline btn-sm" onclick="openCustomerPaymentModal(${c.id})">💳 Make Payment</button>
                     <button class="btn btn-primary btn-sm" onclick="openRechargeModal(${c.id})">💰 Recharge</button>
                     <button class="btn btn-outline btn-sm" onclick="viewInvoiceHistory(${c.id})">📋 Bill Invoice Report</button>
@@ -1050,23 +1109,16 @@
             </div>`;
         document.getElementById("paidConfirmModal").classList.add("active");
     }
+    function requestInvoiceUnpaid(clientId,invoiceId){const client=clients.find(c=>c.id===clientId),inv=client?.invoices.find(i=>i.invoiceId===invoiceId);if(!client||!inv||inv.status!=="paid")return;selectedClient=client;selectedInvoice=inv;openPaidConfirmModal(inv);}
     function makeInvoiceUnpaid(choice) {
         document.getElementById("paidConfirmModal").classList.remove("active");
-        if (choice === "cancel") {
-            document.getElementById("rechargeModal").classList.remove("active");
-            return;
-        }
-        if (choice === "no") return;
-        if (!selectedInvoice || selectedInvoice.status !== "paid") return;
-        selectedInvoice.paidAmount = 0;
-        selectedInvoices = [selectedInvoice];
-        selectedInvoice.discount = 0;
-        selectedInvoice.due = selectedInvoice.amount;
-        selectedInvoice.status = "unpaid";
-        updateClientTotals(selectedClient);
-        refreshAfterPayment();
-    }
-    function selectInvoiceForPayment(invoiceId) {
+        if(choice!=="yes"||!selectedInvoice||selectedInvoice.status!=="paid")return;
+        const client=selectedClient,inv=selectedInvoice;
+        const priorPaid=Number(inv.paidAmount||0),priorDiscount=Number(inv.discount||0);if(priorPaid>0)recordInvoiceEvent(inv,{type:"reversal",amount:priorPaid,method:"Manual status correction",reference:"",source:"invoice-unpaid"});if(priorDiscount>0)recordInvoiceEvent(inv,{type:"reversal",amount:priorDiscount,method:"Discount reversal",reference:"",source:"invoice-unpaid"});inv.paidAmount=0;inv.discount=0;inv.due=inv.amount;inv.status="unpaid";delete inv.paidAtSetup;
+        selectedInvoices=[];updateClientTotals(client);renderClientTable(document.getElementById("searchInput").value.toLowerCase());
+        if(document.getElementById("invoiceDetailModal").classList.contains("active"))showInvoiceDetail(client.id,inv.invoiceId);
+        if(document.getElementById("rechargeModal").classList.contains("active")){renderRechargeMonths();closePaymentModal();}
+    }    function selectInvoiceForPayment(invoiceId) {
         selectedInvoice = selectedClient.invoices.find(inv => inv.invoiceId === invoiceId);
         if (!selectedInvoice || selectedInvoice.status === "paid") return;
         document.getElementById("paymentAmount").value = selectedInvoice.due;
@@ -1082,29 +1134,14 @@
         renderClientTable(document.getElementById("searchInput").value.toLowerCase());
     }
 
-    function applyAvailableBalance(client) {
+    function recordInvoiceEvent(inv,event){inv.paymentHistory=Array.isArray(inv.paymentHistory)?inv.paymentHistory:[];const now=new Date();inv.paymentHistory.push({...event,recordedAt:now.toISOString(),dateLabel:now.toLocaleString()});}
+    function applyAvailableBalance(client,transaction={}) {
         client.balance = Number(client.balance || 0);
-        const pending = client.invoices
-            .filter(inv => inv.status !== "paid" && inv.due > 0)
-            .sort((a, b) => {
-                const monthA = a.year * 12 + a.monthIndex;
-                const monthB = b.year * 12 + b.monthIndex;
-                return invoiceAllocationOrder === "newest" ? monthB - monthA : monthA - monthB;
-            });
-        const allocated = [];
-        for (const inv of pending) {
-            // Respect the configured order. Never part-pay an invoice from customer credit.
-            if (client.balance < inv.due) break;
-            client.balance -= inv.due;
-            inv.paidAmount += inv.due;
-            inv.due = 0;
-            inv.status = "paid";
-            allocated.push(inv.invoiceId);
-        }
+        const pending = client.invoices.filter(inv => inv.status !== "paid" && inv.due > 0).sort((a,b)=>invoiceAllocationOrder==="newest"?(b.year*12+b.monthIndex)-(a.year*12+a.monthIndex):(a.year*12+a.monthIndex)-(b.year*12+b.monthIndex));
+        const allocated=[];
+        for(const inv of pending){if(client.balance<inv.due)break;const amount=inv.due;client.balance-=amount;inv.paidAmount+=amount;inv.due=0;inv.status="paid";recordInvoiceEvent(inv,{type:"payment",amount,method:transaction.method||"Customer Balance",reference:transaction.reference||"",source:"balance"});allocated.push(inv.invoiceId);}
         return allocated;
-    }
-
-    function openCustomerPaymentModal(clientId) {
+    }    function openCustomerPaymentModal(clientId) {
         const client = clients.find(c => c.id === clientId);
         if (!client) return;
         customerPaymentClientId = clientId;
@@ -1134,7 +1171,7 @@
             return;
         }
         client.balance = Number(client.balance || 0) + amount;
-        const allocations = applyAvailableBalance(client);
+        const allocations = applyAvailableBalance(client,{method,reference,receivedAt:new Date().toLocaleString()});
         updateClientTotals(client);
         client.payments = client.payments || [];
         client.payments.push({
@@ -1165,27 +1202,16 @@
     }
 
     function applySelectedInvoicePayment(amountReceived, totalDiscount) {
-        const orderedInvoices = [...selectedInvoices].sort((a, b) => {
-            const monthA = a.year * 12 + a.monthIndex;
-            const monthB = b.year * 12 + b.monthIndex;
-            return manualRechargeOrder === "newest" ? monthB - monthA : monthA - monthB;
+        const orderedInvoices=[...selectedInvoices].sort((a,b)=>{const monthA=a.year*12+a.monthIndex,monthB=b.year*12+b.monthIndex;return manualRechargeOrder==="newest"?monthB-monthA:monthA-monthB;});
+        let discountLeft=totalDiscount,paymentLeft=amountReceived;const method=document.getElementById("paymentMethod").value;
+        orderedInvoices.forEach(inv=>{
+            const invoiceDue=inv.due,discountApplied=Math.min(invoiceDue,discountLeft);inv.discount=Number(inv.discount||0)+discountApplied;discountLeft-=discountApplied;
+            const paymentApplied=Math.min(invoiceDue-discountApplied,paymentLeft);paymentLeft-=paymentApplied;
+            if(discountApplied>0)recordInvoiceEvent(inv,{type:"discount",amount:discountApplied,method:"Discount",reference:"",source:"manual-recharge"});
+            if(paymentApplied>0)recordInvoiceEvent(inv,{type:"payment",amount:paymentApplied,method,reference:"",source:"manual-recharge"});
+            inv.paidAmount+=paymentApplied;inv.due=Math.max(0,inv.amount-inv.paidAmount-inv.discount);inv.status=inv.due===0?"paid":((inv.paidAmount>0||inv.discount>0)?"partial":"unpaid");
         });
-        let discountLeft = totalDiscount;
-        let paymentLeft = amountReceived;
-        orderedInvoices.forEach(inv => {
-            const invoiceDue = inv.due;
-            const discountApplied = Math.min(invoiceDue, discountLeft);
-            inv.discount = Number(inv.discount || 0) + discountApplied;
-            discountLeft -= discountApplied;
-            const paymentApplied = Math.min(invoiceDue - discountApplied, paymentLeft);
-            inv.paidAmount += paymentApplied;
-            paymentLeft -= paymentApplied;
-            inv.due = Math.max(0, inv.amount - inv.paidAmount - inv.discount);
-            inv.status = inv.due === 0 ? "paid" : ((inv.paidAmount > 0 || inv.discount > 0) ? "partial" : "unpaid");
-        });
-    }
-
-    function processFullPayment() {
+    }    function processFullPayment() {
         selectedInvoices = selectedInvoices.filter(inv => inv.status !== "paid" && inv.due > 0);
         if (!selectedInvoices.length) { alert("Select one or more unpaid/partial invoices first."); return; }
         const totalDue = getSelectedInvoiceDue();
@@ -1221,11 +1247,15 @@
     function updateClientTotals(client) {
         client.totalDue = client.invoices.reduce((s,i)=> s + i.due, 0);
         client.paymentStatus = client.totalDue === 0 ? "PAID" : (client.invoices.some(i=>i.status==="partial") ? "PARTIAL" : "UNPAID");
+        client.customerPaymentState = client.paymentStatus === "PAID" ? "paid" : "unpaid";
         if (client.billingType) {
             const today=localISODate(new Date());
-            const overdue=client.billingType==="prepaid" && client.invoices.some(inv=>inv.due>0&&(inv.manualDueDateOverride||inv.dueDate)&&(inv.manualDueDateOverride||inv.dueDate)<today);
+            const overdue=client.billingType==="prepaid" && client.autoOff!==false && client.invoices.some(inv=>inv.due>0&&(inv.manualDueDateOverride||inv.dueDate)&&(inv.manualDueDateOverride||inv.dueDate)<today);
             client.status=overdue?"SUSPENDED":(client.accountStatus==="inactive"?"INACTIVE":"ACTIVE");client.internetEnabled=!overdue&&client.accountStatus!=="inactive";
-            client.expireDate=client.billingType==="postpaid"?"No expiry":(overdue?"Suspended":(client.invoices.filter(inv=>inv.status==="paid"&&(inv.periodEnd||inv.dueDate)).sort((a,b)=>(b.periodEnd||b.dueDate).localeCompare(a.periodEnd||a.dueDate))[0]?.periodEnd||client.invoices.filter(inv=>inv.status==="paid"&&inv.dueDate).sort((a,b)=>b.dueDate.localeCompare(a.dueDate))[0]?.dueDate||"—"));
+            const latestInvoice=client.invoices.filter(inv=>inv.dueDate).sort((a,b)=>(b.periodStart||b.dueDate).localeCompare(a.periodStart||a.dueDate))[0];
+            const earliestOpen=client.invoices.filter(inv=>inv.due>0&&(inv.manualDueDateOverride||inv.dueDate)).sort((a,b)=>(a.manualDueDateOverride||a.dueDate).localeCompare(b.manualDueDateOverride||b.dueDate))[0];
+            const latestPaid=client.invoices.filter(inv=>inv.status==="paid"&&(inv.periodEnd||inv.dueDate)).sort((a,b)=>(b.periodEnd||b.dueDate).localeCompare(a.periodEnd||a.dueDate))[0];
+            client.expireDate=client.billingType==="postpaid"?(latestInvoice?.dueDate||"—"):(overdue?"Suspended":(client.autoOff===false?(latestInvoice?.dueDate||latestPaid?.periodEnd||"—"):(earliestOpen?.manualDueDateOverride||earliestOpen?.dueDate||latestPaid?.periodEnd||"—")));
         } else client.status = client.totalDue === 0 ? "ACTIVE" : "EXPIRED";
         persistClientData();
     }
@@ -1245,10 +1275,14 @@
         renderClientTable(document.getElementById("searchInput").value.toLowerCase());
     }
 
-    function viewRechargeHistory(clientId) {
+    function renderInvoicePaymentHistory(inv){
+        const events=Array.isArray(inv.paymentHistory)?inv.paymentHistory:[];
+        if(!events.length)return inv.paidAmount>0?`<div><small>Payment history: ৳${inv.paidAmount} previously recorded; individual dates are unavailable.</small></div>`:`<div><small>No payment recorded yet.</small></div>`;
+        return `<div class="invoice-payment-history" style="margin-top:8px;padding:8px;background:#fff;border-radius:6px"><strong>Payment History</strong>${events.map(event=>`<div class="payment-history-row" style="display:grid;grid-template-columns:1.4fr 1fr .8fr;gap:8px;padding:5px 0;border-bottom:1px solid #eee"><span>${event.dateLabel||event.recordedAt||"Date unavailable"}</span><span>${event.type==="reversal"?"Reversed":event.type==="discount"?"Discount":"Paid"}: ${event.amount} ৳</span><span>${event.method||"—"}</span>${event.reference?`<span>Ref: ${event.reference}</span>`:""}</div>`).join("")}</div>`;
+    }    function viewRechargeHistory(clientId) {
         const client = clients.find(c => c.id === clientId);
         if (!client) return;
-        const paidInvoices = client.invoices.filter(inv => inv.paidAmount > 0);
+        const paidInvoices = client.invoices.filter(inv => inv.paidAmount > 0 || (Array.isArray(inv.paymentHistory) && inv.paymentHistory.length > 0));
         let historyHtml = `<div class="invoice-history-grid">`;
         if (paidInvoices.length === 0) {
             historyHtml += `<div style="text-align:center;padding:28px;color:#666">No recharge payments recorded for this client.</div>`;
@@ -1263,7 +1297,7 @@
                             <span>Remaining Due: ${inv.due} ৳</span>
                             <span class="status-badge ${inv.status === 'paid' ? 'status-paid' : 'status-partial'}">${inv.status.toUpperCase()}</span>
                         </div>
-                        <div><small>Payment recorded | Bill date: ${inv.billingDate}</small></div>
+                        <div><small>Bill date: ${inv.billingDate}</small></div>${renderInvoicePaymentHistory(inv)}
                     </div>`;
             });
         }
@@ -1286,6 +1320,7 @@
                         <span class="status-badge ${inv.status === 'paid' ? 'status-paid' : (inv.status === 'partial' ? 'status-partial' : 'status-unpaid')}">${inv.status.toUpperCase()}</span>
                     </div>
                     <div><small>Bill Date: ${inv.billingDate} | Expire: ${inv.expireDate}</small></div>
+                    ${renderInvoicePaymentHistory(inv)}
                 </div>
             `;
         });
@@ -1311,6 +1346,7 @@
                     <div class="detail-row"><span>Connection Date:</span><span>${client.connectionDate || "—"}</span></div>
                     <div class="detail-row"><span>Activation Date:</span><span>${client.activationDate || "—"}</span></div>
                     <div class="detail-row"><span>Billing:</span><span>${client.billingType ? client.billingType.toUpperCase()+" / "+client.billingPolicy : "Legacy demo"}</span></div>
+                    ${client.billingType==="prepaid"?`<div class="detail-row"><span>Auto Off:</span><span>${client.autoOff===false?"NO":"YES"}</span></div>`:""}
                 </div>
                 <div class="detail-card"><h4>💰 Payment & Status</h4>
                     <div class="detail-row"><span>Package:</span><span>${client.package}</span></div>
@@ -1322,11 +1358,13 @@
                     <div class="detail-row"><span>Connection Status:</span><span>${client.status}</span></div>
                 </div>
             </div>
+            <div class="detail-card"><h4>🧾 Invoice Payment Timeline</h4>${renderInvoicePaymentHistory(inv)}</div>
             <div class="detail-card"><h4>👤 Client Info</h4>
                 <div class="detail-row"><span>Client:</span><span>${client.name}</span></div>
                 <div class="detail-row"><span>PPPoE:</span><span>${client.pppoeId}</span></div>
                 <div class="detail-row"><span>Mobile:</span><span>${client.mobile}</span></div>
             </div>
+            ${inv.status==="paid"?`<div style="text-align:right;margin:10px 0"><button class="btn btn-outline" onclick="requestInvoiceUnpaid(${client.id}, '${inv.invoiceId}')">↩ Make Invoice Unpaid</button></div>`:""}
             ${client.billingType==="prepaid" && inv.due>0 && inv.dueDate ? `<div class="detail-card"><h4>📅 Extend Payment Due Date</h4><label>Extension date (up to current month end)</label><input id="invoiceDueExtensionDate" type="date" min="${localISODate(new Date())}" max="${localISODate(new Date(new Date().getFullYear(),new Date().getMonth()+1,0))}" value="${inv.manualDueDateOverride||inv.dueDate}"><button class="btn btn-primary" style="margin-top:8px" onclick="extendInvoiceDueDate(${client.id}, '${inv.invoiceId}')">Save Extension</button></div>` : ""}`;
         document.getElementById("invoiceDetailModal").classList.add("active");
     }
@@ -1340,12 +1378,15 @@
     document.getElementById("invoiceAllocationOrder").value = invoiceAllocationOrder;
     document.getElementById("manualRechargeOrder").value = manualRechargeOrder;
     document.getElementById("invoiceCreateDay").value = invoiceCreateDay;
+    document.getElementById("billingModeSetting").value = billingModeSetting;
     renderClientTable("");
     window.extendInvoiceDueDate=extendInvoiceDueDate;
     window.openCustomerCreateModal=openCustomerCreateModal;
+    window.openEditCustomerModal=openEditCustomerModal;
     window.createCustomer=createCustomer;
     window.syncNewClientPrice=syncNewClientPrice;
     window.saveInvoiceCreateDay=saveInvoiceCreateDay;
+    window.saveBillingModeSetting=saveBillingModeSetting;
     window.openRechargeModal = openRechargeModal;
     window.openCustomerPaymentModal = openCustomerPaymentModal;
     window.closeCustomerPaymentModal = closeCustomerPaymentModal;
@@ -1358,6 +1399,7 @@
     window.selectMonth = selectMonth;
     window.selectInvoiceForPayment = selectInvoiceForPayment;
     window.makeInvoiceUnpaid = makeInvoiceUnpaid;
+    window.requestInvoiceUnpaid=requestInvoiceUnpaid;
     window.closePaymentModal = closePaymentModal;
     window.processFullPayment = processFullPayment;
     window.processPartialPayment = processPartialPayment;
@@ -1368,6 +1410,22 @@
 </script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
