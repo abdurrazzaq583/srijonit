@@ -127,6 +127,8 @@
             border-radius: 8px;
             font-size: 14px;
         }
+        .export-actions { display:flex; gap:6px; flex-wrap:wrap; }
+        .export-actions .btn { white-space:nowrap; }
 
         /* Client Table */
         .client-table-container {
@@ -148,11 +150,11 @@
         .client-select-stack input, .client-select-cell input { width:16px; height:16px; accent-color:#145cff; cursor:pointer; }
         .mac-bind-icon { width:18px; height:18px; }
         .client-serial-pill { display:inline-block; min-width:32px; padding:2px 5px; border:1px solid #e5e8eb; border-radius:10px; background:#fff; font-size:10px; font-weight:700; line-height:15px; }
-        .day-left-pill { display:inline-block; min-width:30px; padding:3px 7px; border-radius:5px; background:#159447; color:#fff; text-align:center; font-weight:700; }
-        .day-left-pill.negative { background:#dc3545; }
-        .day-left-pill.neutral { background:#8b96a3; }
-        .auto-off-pill { display:inline-block; margin-left:4px; padding:3px 7px; border-radius:5px; background:#159447; color:#fff; font-size:10px; font-weight:700; }
-        .auto-off-pill.no { background:#ffe08a; color:#a32121; }
+        .day-left-pill { display:inline-block; min-width:30px; padding:3px 7px; border-radius:5px; background:#d4edda; color:#155724; text-align:center; font-weight:700; }
+        .day-left-pill.negative { background:#f8d7da; color:#721c24; }
+        .day-left-pill.neutral { background:#e9ecef; color:#495057; }
+        .auto-off-pill { display:inline-block; margin-left:4px; padding:3px 7px; border-radius:5px; background:#d4edda; color:#155724; font-size:10px; font-weight:700; }
+        .auto-off-pill.no { background:#fff3cd; color:#842029; }
         .billing-day-autooff { display:flex; align-items:center; gap:4px; width:max-content; white-space:nowrap; }
         .expiry-date-value { font-weight:600; color:#159447; }
         .expiry-date-value.negative { color:#dc3545; }
@@ -236,6 +238,9 @@
             background: #fff3cd;
             color: #856404;
         }
+        .client-payment-unpaid { background:#fff3cd; color:#856404; }
+        .status-mikrotik-disabled { background:#f8d7da; color:#721c24; }
+        .status-router-name { display:inline-block; padding:2px 6px; border-radius:10px; background:#e9ecef; color:#495057; font-size:10px; font-weight:600; }
 
         .status-expired {
             background: #e2e3e5;
@@ -284,23 +289,23 @@
 
         .action-buttons {
             display: grid;
-            grid-template-columns: repeat(3, 34px);
-            gap: 4px;
-            min-width: 120px;
+            grid-template-columns: repeat(2, 26px);
+            gap: 2px;
+            min-width: 54px;
             justify-content: center;
             align-content: center;
         }
         .action-icon {
-            width: 32px;
-            height: 30px;
+            width: 25px;
+            height: 24px;
             padding: 0;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             border: 0;
-            border-radius: 6px;
+            border-radius: 5px;
             background: transparent;
-            font-size: 17px;
+            font-size: 13px;
             line-height: 1;
             cursor: pointer;
         }
@@ -308,7 +313,7 @@
         .action-settlement { color: #069b88; }
         .action-history, .action-report, .action-edit { color: #0878e8; }
         .action-payment, .action-recharge { color: #e98700; }
-        .free-action-label { font-size: 12px; align-self: center; }
+        .free-action-label { grid-column:1 / -1; font-size: 10px; align-self: center; }
 
         /* Modal */
         .modal {
@@ -457,6 +462,11 @@
         #paymentSection input, #paymentSection select { padding:7px 8px; font-size:11px; }
         #paymentSection .payment-options { grid-column:1 / -1; gap:8px; margin:0; }
         #paymentSection .payment-options button { padding:8px 6px; font-size:11px; }
+        #paymentSection .payment-options { display:grid; grid-template-columns:1fr 1fr auto; }
+        #paymentDateExtensionPanel { grid-column:1 / -1; padding:9px; margin-top:2px; border:1px solid #ead9a0; border-radius:7px; background:#fff9e8; }
+        .payment-date-extension-actions { display:flex; align-items:center; flex-wrap:wrap; gap:7px; margin-top:7px; }
+        .payment-date-extension-actions input { width:145px; }
+        @media (max-width:620px) { #paymentSection .payment-options { grid-template-columns:1fr 1fr; } #paymentDateExtensionToggle { grid-column:1 / -1; } }
         .payment-help { display:block; margin-top:5px; color:#666; font-size:10px; }
         @media (max-width:620px) { .manual-payment-grid { grid-template-columns:1fr 1fr; } }
 
@@ -627,6 +637,7 @@
             <button class="btn btn-outline" onclick="goHome()">🏠 Home</button>
             <button class="btn btn-outline" onclick="openFreeUserCreateModal()">＋ Free User Create</button>
             <button class="btn btn-primary" onclick="openCustomerCreateModal()">＋ Customer Create</button>
+            <div class="export-actions"><button class="btn btn-outline" onclick="downloadCustomerExcel()">⬇ Excel</button><button class="btn btn-outline" onclick="downloadCustomerCSV()">⬇ CSV</button><button class="btn btn-outline" onclick="document.getElementById('customerCsvAddInput').click()">⬆ Import CSV</button><input id="customerCsvAddInput" type="file" accept=".csv,text/csv" style="display:none" onchange="importCustomerCSV(this.files[0], 'add');this.value=''"/><button class="btn btn-outline" onclick="document.getElementById('customerCsvUpdateInput').click()">⬆ Import / Update CSV</button><input id="customerCsvUpdateInput" type="file" accept=".csv,text/csv" style="display:none" onchange="importCustomerCSV(this.files[0], 'update');this.value=''"/><button class="btn btn-outline" onclick="printCustomerTable()">🖨 PDF / Print</button></div>
         </div>
 
         <div class="client-table-container" data-page="pppoe">
@@ -708,6 +719,8 @@
                     <div class="payment-options">
                         <button class="btn btn-primary" onclick="processFullPayment()">✅ Pay Full Selected</button>
                         <button class="btn btn-outline" onclick="processPartialPayment()">🔄 Pay Partially</button>
+                        <button class="btn btn-outline" id="paymentDateExtensionToggle" style="display:none" onclick="toggleRechargeDateExtension()">📅 Extend Date</button>
+                        <div id="paymentDateExtensionPanel" style="display:none"><strong>Extend selected eligible invoice(s)</strong><div id="paymentDateExtensionInfo" style="font-size:10px;color:#667085;margin-top:3px"></div><div class="payment-date-extension-actions"><button type="button" class="btn btn-outline" onclick="extendSelectedInvoiceDatesByDays(3)">＋3 days</button><button type="button" class="btn btn-outline" onclick="extendSelectedInvoiceDatesByDays(10)">＋10 days</button><input id="paymentDateExtensionDate" type="date"><button type="button" class="btn btn-primary" onclick="applySelectedInvoiceExtensionDate()">Apply date</button></div></div>
                     </div>
                 </div>
                 <small class="payment-help" id="manualPaymentHelp">Discount reduces this invoice. For partial payment, enter the amount received.</small>
@@ -766,6 +779,7 @@
     let visibleClientPasswords = new Set();
     let selectedClientIds = new Set();
     let nextClientSerialNumber = 1001;
+    let paymentDateExtensionOpen = false;
     let advancePaymentDraft = false;
     let advanceDraftInvoices = [];
     let selectedMonth = null;
@@ -1144,14 +1158,15 @@
             const dayLeftClass=Number.isFinite(Number(dayLeft))?(Number(dayLeft)<0?"negative":"") : "neutral";
             const expiryDateValue=c.billingType==="free"?"No expiry":(/^\d{4}-\d{2}-\d{2}$/.test(c.expireDate||"")?c.expireDate:(oldestUnpaid?.manualDueDateOverride||oldestUnpaid?.dueDate||oldestUnpaid?.expireDate||"—"));
             const addressParts=String(c.address||"—").split(",").map(part=>part.trim()),addressMain=addressParts.length>1?addressParts.slice(0,-1).join(", "):addressParts[0],addressLast=addressParts.length>1?addressParts[addressParts.length-1]:"";
+            const connectionBadgeClass=c.status==="ACTIVE"?"status-paid":c.status==="INACTIVE"?"status-expired":"status-unpaid",mikrotikEnabled=!!(c.internetEnabled&&c.accountStatus!=="inactive");
             const macBound=!!String(c.macAddress||c.mac||"").trim()||c.macBound===true||c.macBind===true;
             return `<tr>
                 <td data-column="select" class="client-select-cell"><div class="client-select-stack"><input class="client-row-select" type="checkbox" value="${c.id}" aria-label="Select ${c.name}" ${selectedClientIds.has(c.id)?"checked":""} onchange="toggleClientSelection(${c.id},this.checked)"><svg class="mac-bind-icon" style="color:${macBound?"#dc3545":"#20a348"}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${macBound?"MAC bound":"MAC unbound"}" title="${macBound?"MAC bound":"MAC unbound"}"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="${macBound?"M7 10V7a5 5 0 0 1 10 0v3":"M7 10V7a5 5 0 0 1 9-3"}"/><circle cx="12" cy="15" r="1" fill="currentColor"/><path d="M12 16v2"/></svg><span class="client-serial-pill">${c.serialNumber||"—"}</span></div></td>
                 <td data-column="client"><strong>${c.name||"—"}</strong><br><small title="PPPoE"> <span style="color:#0057d9">${c.pppoeId||"—"}</span></small><br><small title="Password">${c.password?(visibleClientPasswords.has(c.id)?c.password:"****"):"Not set"} ${c.password?`<button type="button" class="password-visibility-button" onclick="toggleClientPassword(${c.id})" title="${visibleClientPasswords.has(c.id)?"Hide":"View"} password">${visibleClientPasswords.has(c.id)?"🙈":"👁️"}</button>`:""}</small><br><small title="Phone">${c.mobile||"—"}</small></td>
                 <td data-column="zone"><strong title="Zone">${c.zone||"—"}</strong><br><small title="Sub zone">${c.subZone||"—"}</small><br><small title="Address">${addressMain}</small><br><small title="Address">${addressLast}</small></td>
-                <td data-column="billing"><strong>${c.package||"—"}</strong><br><small><span class="expiry-date-value ${dayLeftClass}">${expiryDateValue}</span></small><br>${c.billingType==="free"?"—":`<div class="billing-day-autooff"><span class="day-left-pill ${dayLeftClass}">${dayLeft}</span>${c.billingType==="prepaid"?`<span class="auto-off-pill ${c.autoOff===false?"no":""}">${c.autoOff===false?"No":"Yes"}</span>`:""}</div>`}</td>
+                <td data-column="billing"><strong>${c.package||"—"}</strong><br><small><span class="expiry-date-value ${dayLeftClass}">${expiryDateValue}</span></small><br><small class="status-router-name">MikroTik1</small><br>${c.billingType==="free"?"—":`<div class="billing-day-autooff"><span class="day-left-pill ${dayLeftClass}">${dayLeft}</span>${c.billingType==="prepaid"?`<span class="auto-off-pill ${c.autoOff===false?"no":""}">${c.autoOff===false?"No":"Yes"}</span>`:""}</div>`}</td>
                 <td data-column="charges">${c.billingType==="free"?"Free":`<small>Bill: ${c.packagePrice}</small><br><small>Balance: ${c.balance || 0}</small><br><small>Due: ${c.totalDue}</small>`}</td>
-                <td data-column="status"><span class="status-badge ${c.billingType==="free"||c.paymentStatus==="PAID"?"status-paid":(c.paymentStatus==="PARTIAL"?"status-partial":"status-unpaid")}" style="white-space:nowrap">${c.billingType==="free"?"FREE":c.paymentStatus} ${c.status}</span><br><small>${(c.zone||"MikroTik").replace(/\s+/g,"")} ${c.internetEnabled&&c.accountStatus!=="inactive"?"Enabled":"Disabled"}</small></td>
+                <td data-column="status"><span class="status-badge ${c.billingType==="free"||c.paymentStatus==="PAID"?"status-paid":(c.paymentStatus==="PARTIAL"?"status-partial":"client-payment-unpaid")}" style="white-space:nowrap">${c.billingType==="free"?"FREE":c.paymentStatus}</span><br><span class="status-badge ${connectionBadgeClass}" style="white-space:nowrap">${c.status||"ACTIVE"}</span><br><span class="status-badge ${mikrotikEnabled?"status-paid":"status-mikrotik-disabled"}" style="white-space:nowrap">${mikrotikEnabled?"Enabled":"Disabled"}</span></td>
                 <td data-column="paid">${renderMonthLinks(c, c.invoices.filter(inv => inv.status === "paid"), "—")}</td>
                 <td data-column="unpaid">${renderMonthLinks(c, c.invoices.filter(inv => inv.status === "unpaid" || inv.status === "partial"), "—")}</td>
                 <td data-column="actions" class="action-buttons">
@@ -1161,6 +1176,63 @@
         }).join("");
         applyClientColumnVisibility();
         updateClientSelectionUI(filtered.map(c=>c.id));
+    }
+
+    function getCustomerExportRows(){
+        const searchTerm=(document.getElementById("searchInput")?.value||"").toLowerCase(),visibleClients=clients.filter(c=>viewingFreeUsers?c.billingType==="free":c.billingType===APP_BILLING_MODE),filtered=visibleClients.filter(c=>String(c.name||"").toLowerCase().includes(searchTerm)||String(c.pppoeId||"").toLowerCase().includes(searchTerm)||String(c.mobile||"").includes(searchTerm));
+        const headers=["Serial ID","Billing Type","Customer Name","PPPoE Name","PPPoE Password","Phone","MAC Address","Zone","Sub zone","Address","Package","Bill","Balance","Due","Expire Date","Day Left","Auto Off","Payment Status","Connection Status","Account Status","MikroTik Status","MikroTik Name","Connection Date","Activation Date","Paid Months","Unpaid / Partial Months","Invoice Data JSON"];
+        const rows=filtered.map(c=>{const oldestUnpaid=c.invoices.filter(inv=>inv.due>0&&(inv.manualDueDateOverride||inv.dueDate)).sort((a,b)=>(a.manualDueDateOverride||a.dueDate).localeCompare(b.manualDueDateOverride||b.dueDate))[0],expiryForDays=c.totalDue>0?(oldestUnpaid?.manualDueDateOverride||oldestUnpaid?.dueDate||c.expireDate):c.expireDate,dayLeft=c.billingType&&/^\d{4}-\d{2}-\d{2}$/.test(expiryForDays||"")?Math.ceil((parseLocalDate(expiryForDays)-parseLocalDate(localISODate(new Date())))/86400000):(c.billingType?"—":5+(c.id%10)),expiryDate=c.billingType==="free"?"No expiry":(/^\d{4}-\d{2}-\d{2}$/.test(c.expireDate||"")?c.expireDate:(oldestUnpaid?.manualDueDateOverride||oldestUnpaid?.dueDate||oldestUnpaid?.expireDate||"—")),paidMonths=c.invoices.filter(inv=>inv.status==="paid").map(inv=>inv.month).join(", "),unpaidMonths=c.invoices.filter(inv=>inv.status==="unpaid"||inv.status==="partial").map(inv=>`${inv.month} (${inv.status}, due ${inv.due})`).join(", "),invoiceJson=JSON.stringify(c.invoices.map(inv=>({invoiceId:inv.invoiceId,invoiceType:inv.invoiceType||"internet-bill",month:inv.month,monthIndex:inv.monthIndex,year:inv.year,amount:inv.amount,paidAmount:inv.paidAmount,status:inv.status,billingDate:inv.billingDate,expireDate:inv.expireDate,dueDate:inv.dueDate,manualDueDateOverride:inv.manualDueDateOverride||"",periodStart:inv.periodStart||"",periodEnd:inv.periodEnd||"",discount:inv.discount||0,due:inv.due,noticeDate:inv.noticeDate||"",paymentHistory:inv.paymentHistory||[]})));return[c.serialNumber||"",c.billingType||APP_BILLING_MODE,c.name||"",c.pppoeId||"",c.password||"",c.mobile||"",c.macAddress||"",c.zone||"",c.subZone||"",c.address||"",c.package||"",c.billingType==="free"?0:c.packagePrice||0,c.balance||0,c.totalDue||0,expiryDate,dayLeft,c.billingType==="prepaid"?(c.autoOff===false?"No":"Yes"):"—",c.billingType==="free"?"FREE":c.paymentStatus||"",c.status||"",c.accountStatus||"active",c.internetEnabled&&c.accountStatus!=="inactive"?"Enabled":"Disabled","MikroTik1",c.connectionDate||"",c.activationDate||"",paidMonths,unpaidMonths,invoiceJson];});
+        return {headers,rows};
+    }
+    function downloadBlobFile(blob,filename){const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+    function exportFileBaseName(){return (viewingFreeUsers?"free-users":"prepaid-customers")+"-"+localISODate(new Date());}
+    function downloadCustomerCSV(){
+        const {headers,rows}=getCustomerExportRows(),csvEscape=value=>{let text=String(value??"");if(/^[=+\-@]/.test(text))text="'"+text;return `"${text.replace(/"/g,'""')}"`;},csv=[headers,...rows].map(row=>row.map(csvEscape).join(",")).join("\r\n");downloadBlobFile(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}),exportFileBaseName()+".csv");
+    }
+    function xmlEscape(value){return String(value??"").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\"/g,"&quot;").replace(/'/g,"&apos;");}
+    function excelColumnName(number){let name="";while(number>0){const remainder=(number-1)%26;name=String.fromCharCode(65+remainder)+name;number=Math.floor((number-1)/26);}return name;}
+    function crc32(bytes){let crc=0xffffffff;for(const byte of bytes){crc^=byte;for(let bit=0;bit<8;bit++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return(crc^0xffffffff)>>>0;}
+    function zipStoredFiles(files){
+        const encoder=new TextEncoder(),locals=[],centrals=[];let offset=0;const now=new Date(),dosTime=(now.getHours()<<11)|(now.getMinutes()<<5)|Math.floor(now.getSeconds()/2),dosDate=((Math.max(1980,now.getFullYear())-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate();
+        files.forEach(file=>{const name=encoder.encode(file.name),data=encoder.encode(file.data),crc=crc32(data),local=new Uint8Array(30+name.length),ld=new DataView(local.buffer);ld.setUint32(0,0x04034b50,true);ld.setUint16(4,20,true);ld.setUint16(6,0,true);ld.setUint16(8,0,true);ld.setUint16(10,dosTime,true);ld.setUint16(12,dosDate,true);ld.setUint32(14,crc,true);ld.setUint32(18,data.length,true);ld.setUint32(22,data.length,true);ld.setUint16(26,name.length,true);ld.setUint16(28,0,true);local.set(name,30);locals.push(local,data);
+            const central=new Uint8Array(46+name.length),cd=new DataView(central.buffer);cd.setUint32(0,0x02014b50,true);cd.setUint16(4,20,true);cd.setUint16(6,20,true);cd.setUint16(8,0,true);cd.setUint16(10,0,true);cd.setUint16(12,dosTime,true);cd.setUint16(14,dosDate,true);cd.setUint32(16,crc,true);cd.setUint32(20,data.length,true);cd.setUint32(24,data.length,true);cd.setUint16(28,name.length,true);cd.setUint16(30,0,true);cd.setUint16(32,0,true);cd.setUint16(34,0,true);cd.setUint16(36,0,true);cd.setUint32(38,0,true);cd.setUint32(42,offset,true);central.set(name,46);centrals.push(central);offset+=local.length+data.length;});
+        const centralSize=centrals.reduce((sum,part)=>sum+part.length,0),end=new Uint8Array(22),ed=new DataView(end.buffer);ed.setUint32(0,0x06054b50,true);ed.setUint16(4,0,true);ed.setUint16(6,0,true);ed.setUint16(8,files.length,true);ed.setUint16(10,files.length,true);ed.setUint32(12,centralSize,true);ed.setUint32(16,offset,true);ed.setUint16(20,0,true);return new Blob([...locals,...centrals,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+    }
+    function downloadCustomerExcel(){
+        const {headers,rows}=getCustomerExportRows(),allRows=[headers,...rows],sheetRows=allRows.map((row,rowIndex)=>`<row r="${rowIndex+1}">${row.map((value,columnIndex)=>`<c r="${excelColumnName(columnIndex+1)}${rowIndex+1}" t="inlineStr"><is><t xml:space="preserve">${xmlEscape(value)}</t></is></c>`).join("")}</row>`).join(""),lastCell=`${excelColumnName(headers.length)}${allRows.length}`;
+        const files=[{name:"[Content_Types].xml",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`},{name:"_rels/.rels",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},{name:"xl/workbook.xml",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Customers" sheetId="1" r:id="rId1"/></sheets></workbook>`},{name:"xl/_rels/workbook.xml.rels",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`},{name:"xl/worksheets/sheet1.xml",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:${lastCell}"/><sheetData>${sheetRows}</sheetData></worksheet>`}];downloadBlobFile(zipStoredFiles(files),exportFileBaseName()+".xlsx");
+    }
+    function parseCustomerCSV(text){
+        const rows=[];let row=[],cell="",quoted=false;for(let i=0;i<text.length;i++){const ch=text[i];if(quoted){if(ch==='"'&&text[i+1]==='"'){cell+='"';i++;}else if(ch==='"')quoted=false;else cell+=ch;}else if(ch==='"'){quoted=true;}else if(ch===","){row.push(cell);cell="";}else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&text[i+1]==="\n")i++;row.push(cell);if(row.some(value=>value!==""))rows.push(row);row=[];cell="";}else cell+=ch;}row.push(cell);if(row.some(value=>value!==""))rows.push(row);return rows;
+    }
+    function csvHeaderKey(value){return String(value||"").replace(/^\uFEFF/,"").trim().toLowerCase();}
+    function monthParts(label){const match=String(label||"").trim().match(/^([A-Za-z]+)\s+(\d{4})$/);if(!match)return null;const date=new Date(Date.parse(match[1]+" 1, "+match[2]));return Number.isNaN(date.getTime())?null:{year:Number(match[2]),monthIndex:date.getMonth()};}
+    function importedInvoiceDueDate(year,monthIndex,activationDate,billingPolicy){
+        if(billingPolicy==="start-of-month"){const issue=new Date(year,monthIndex,invoiceCreateDay);return localISODate(new Date(year,monthIndex+(prepaidPaymentDueDay<issue.getDate()?1:0),prepaidPaymentDueDay));}
+        const anchor=activationDate?parseLocalDate(activationDate).getDate():1;return localISODate(new Date(year,monthIndex,Math.min(anchor,new Date(year,monthIndex+1,0).getDate())));
+    }
+    function importedInvoiceRecord(raw,client,index){
+        const parts=monthParts(raw.month),year=Number(raw.year)||parts?.year,monthIndex=Number.isInteger(Number(raw.monthIndex))?Number(raw.monthIndex):parts?.monthIndex;if(!Number.isFinite(year)||!Number.isInteger(monthIndex)||monthIndex<0||monthIndex>11)return null;
+        const amount=Math.max(0,Number(raw.amount??client.packagePrice)||0),paidAmount=Math.max(0,Number(raw.paidAmount)||0),discount=Math.max(0,Number(raw.discount)||0),due=Math.max(0,Number(raw.due??(amount-paidAmount-discount))),status=due===0?"paid":(raw.status==="partial"||paidAmount>0||discount>0?"partial":"unpaid"),start=new Date(year,monthIndex,client.billingPolicy==="start-of-month"?1:(client.activationDate?parseLocalDate(client.activationDate).getDate():1)),periodStart=raw.periodStart||localISODate(start),periodEnd=raw.periodEnd||localISODate(client.billingPolicy==="start-of-month"?new Date(year,monthIndex+1,1):anchoredMonthDate(start,1)),dueDate=raw.manualDueDateOverride||raw.dueDate||importedInvoiceDueDate(year,monthIndex,client.activationDate,client.billingPolicy);
+        return {...raw,invoiceId:`IMP-${client.id}-${year}${String(monthIndex+1).padStart(2,"0")}-${String(index+1).padStart(3,"0")}`,invoiceType:raw.invoiceType||"internet-bill",month:raw.month||`${["January","February","March","April","May","June","July","August","September","October","November","December"][monthIndex]} ${year}`,monthIndex,year,amount,paidAmount,status,billingDate:raw.billingDate||dueDate,expireDate:raw.expireDate||parseLocalDate(dueDate).toLocaleDateString("en-US",{day:"2-digit",month:"short",year:"numeric"}),dueDate,manualDueDateOverride:raw.manualDueDateOverride||"",periodStart,periodEnd,discount,due,paymentHistory:Array.isArray(raw.paymentHistory)?raw.paymentHistory:[]};
+    }
+    function importCustomerCSV(file,mode="update"){
+        if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const parsed=parseCustomerCSV(String(reader.result||""));if(parsed.length<2)throw new Error("CSV file has no customer rows.");const headers=parsed[0].map(csvHeaderKey),indexOf=key=>headers.indexOf(csvHeaderKey(key)),get=(row,key,fallback="")=>{const index=indexOf(key);return index<0?(fallback||""):String(row[index]??fallback).trim();};if(indexOf("Customer Name")<0||indexOf("PPPoE Name")<0)throw new Error("Use the exported CSV format with Customer Name and PPPoE Name columns.");
+            let added=0,updated=0,duplicates=0,invalid=0,unsupported=0;const errors=[],existingPppoe=new Set(clients.map(c=>String(c.pppoeId||"").toLowerCase())),usedSerials=new Set(clients.map(c=>Number(c.serialNumber)).filter(Number.isFinite)),today=localISODate(new Date());
+            for(let rowIndex=1;rowIndex<parsed.length;rowIndex++){const row=parsed[rowIndex];if(!row.some(value=>String(value||"").trim()))continue;const rowNumber=rowIndex+1,name=get(row,"Customer Name"),pppoeId=get(row,"PPPoE Name").replace(/^'(?=[=+\-@])/,"");if(!name||!pppoeId){invalid++;errors.push("Row "+rowNumber+": customer name or PPPoE name is missing.");continue;}const existing=clients.find(c=>String(c.pppoeId||"").toLowerCase()===pppoeId.toLowerCase());if(existing){const setText=(key,field)=>{const value=get(row,key);if(value!=="")existing[field]=value;};setText("Customer Name","name");setText("PPPoE Password","password");setText("Phone","mobile");setText("MAC Address","macAddress");setText("Zone","zone");setText("Sub zone","subZone");setText("Address","address");setText("Package","package");setText("Connection Date","connectionDate");setText("Activation Date","activationDate");const bill=get(row,"Bill");if(bill!=="")existing.packagePrice=Math.max(0,Number(bill.replace(/[^\d.-]/g,""))||0);const balance=get(row,"Balance");if(balance!=="")existing.balance=Math.max(0,Number(balance.replace(/[^\d.-]/g,""))||0);const billingType=get(row,"Billing Type").toLowerCase();if(["prepaid","free"].includes(billingType))existing.billingType=billingType;const autoOff=get(row,"Auto Off").toLowerCase();if(autoOff!=="")existing.autoOff=autoOff!=="no";const accountStatus=get(row,"Account Status").toLowerCase();if(accountStatus!=="")existing.accountStatus=accountStatus==="inactive"?"inactive":"active";const mikrotikStatus=get(row,"MikroTik Status").toLowerCase();if(mikrotikStatus!=="")existing.internetEnabled=mikrotikStatus==="enabled";const invoiceJson=get(row,"Invoice Data JSON");if(invoiceJson&&existing.billingType!=="free"){try{const raw=JSON.parse(invoiceJson);if(!Array.isArray(raw))throw new Error("must be a list");existing.invoices=raw.map((invoice,i)=>importedInvoiceRecord(invoice,existing,i)).filter(Boolean);}catch(error){invalid++;errors.push("Row "+rowNumber+": Invoice Data JSON is invalid; other customer fields were updated.");}}if(existing.billingType==="free"){existing.invoices=[];viewingFreeUsers=true;}updateClientTotals(existing);updated++;continue;}
+                const billingType=(get(row,"Billing Type",viewingFreeUsers?"free":"prepaid")||"prepaid").toLowerCase();if(!["prepaid","free"].includes(billingType)){unsupported++;continue;}const price=Math.max(0,Number(get(row,"Bill","0").replace(/[^\d.-]/g,""))||0),id=Math.max(0,...clients.map(c=>Number(c.id)||0))+1,importedSerial=Number(get(row,"Serial ID"));let serialNumber=Number.isInteger(importedSerial)&&importedSerial>0&&!usedSerials.has(importedSerial)?importedSerial:nextClientSerialNumber++;while(usedSerials.has(serialNumber))serialNumber=nextClientSerialNumber++;nextClientSerialNumber=Math.max(nextClientSerialNumber,serialNumber+1);
+                const accountStatus=(get(row,"Account Status",get(row,"Connection Status","ACTIVE")).toLowerCase()==="inactive"?"inactive":"active"),activationDate=get(row,"Activation Date",get(row,"Connection Date",today))||today,connectionDate=get(row,"Connection Date",activationDate)||activationDate,client={id,serialNumber,name,pppoeId,password:get(row,"PPPoE Password","123456")||"123456",mobile:get(row,"Phone"),macAddress:get(row,"MAC Address"),zone:get(row,"Zone","Dhaka")||"Dhaka",subZone:get(row,"Sub zone","Savar"),address:get(row,"Address"),package:get(row,"Package","Custom")||"Custom",packagePrice:price,balance:Math.max(0,Number(get(row,"Balance","0").replace(/[^\d.-]/g,""))||0),billingType,billingPolicy:billingType==="free"?"none":billingCyclePolicy,connectionDate,activationDate,accountStatus,customerPaymentState:"unpaid",autoOff:get(row,"Auto Off","Yes").toLowerCase()!=="no",internetEnabled:get(row,"MikroTik Status","Enabled").toLowerCase()==="enabled",status:accountStatus==="inactive"?"INACTIVE":"ACTIVE",expireDate:get(row,"Expire Date","—"),invoices:[],payments:[]};
+                if(billingType!=="free"){let imported=[];const invoiceJson=get(row,"Invoice Data JSON");if(invoiceJson){try{const raw=JSON.parse(invoiceJson);if(Array.isArray(raw))imported=raw;}catch(error){errors.push("Row "+rowNumber+": invoice JSON could not be read; month summaries were used.");}}
+                    if(!imported.length){const paidMonths=get(row,"Paid Months").split(/,\s*/).filter(Boolean);paidMonths.forEach(label=>{const p=monthParts(label);if(p)imported.push({month:label,year:p.year,monthIndex:p.monthIndex,amount:price,paidAmount:price,status:"paid",due:0});});const unpaidText=get(row,"Unpaid / Partial Months"),regex=/([A-Za-z]+\s+\d{4})\s*\((unpaid|partial),\s*due\s*([\d.]+)\)/gi;let match;while((match=regex.exec(unpaidText))){const p=monthParts(match[1]);if(p){const due=Math.max(0,Number(match[3])||0);imported.push({month:match[1],year:p.year,monthIndex:p.monthIndex,amount:price,paidAmount:Math.max(0,price-due),status:match[2].toLowerCase(),due});}}}
+                    if(!imported.length)imported=invoicesForNewCustomer(client);client.invoices=imported.map((raw,i)=>importedInvoiceRecord(raw,client,i)).filter(Boolean);}
+                clients.push(client);existingPppoe.add(pppoeId.toLowerCase());usedSerials.add(serialNumber);updateClientTotals(client);added++;if(billingType==="free")viewingFreeUsers=true;
+            }
+            if(added||updated){persistClientData();updateFreeUsersListButton();renderClientTable(document.getElementById("searchInput").value.toLowerCase());showAppPage("pppoe");}
+            alert(`CSV import/update finished. Added: ${added} · Updated: ${updated} · Invalid rows: ${invalid} · Unsupported billing type: ${unsupported}${errors.length?"\n"+errors.slice(0,5).join("\n"):""}`);
+        }catch(error){alert("CSV import failed: "+error.message);} };reader.onerror=()=>alert("Could not read the selected CSV file.");reader.readAsText(file,"UTF-8");
+    }
+    function printCustomerTable(){
+        const {headers,rows}=getCustomerExportRows(),printHeaders=headers.slice(0,-1),printRows=rows.map(row=>row.slice(0,-1)),printWindow=window.open("","_blank");if(!printWindow){alert("PDF/Print window was blocked. Allow pop-ups for this file and try again.");return;}const tableRows=[printHeaders,...printRows].map((row,index)=>`<tr>${row.map(value=>index===0?`<th>${xmlEscape(value)}</th>`:`<td>${xmlEscape(value)}</td>`).join("")}</tr>`).join("");printWindow.document.open();printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${viewingFreeUsers?"Free Users":"Prepaid Customers"}</title><style>@page{size:landscape;margin:8mm}body{font:10px Arial,sans-serif;color:#222}h2{font-size:16px;margin:0 0 5px}p{font-size:10px;margin:0 0 10px;color:#555}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:4px;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#eaf0f6}thead{display:table-header-group}tr{break-inside:avoid}</style></head><body><h2>${viewingFreeUsers?"Free Users":"Prepaid Customers"}</h2><p>Exported ${localISODate(new Date())} · ${rows.length} customer(s)</p><table>${tableRows}</table><script>window.onload=()=>setTimeout(()=>window.print(),250);<\/script></body></html>`);printWindow.document.close();
     }
 
     function renderRechargeMonths() {
@@ -1237,6 +1309,29 @@
             });
     }
 
+    function getEligibleSelectedDateExtensionInvoices(){
+        if(!selectedClient||selectedClient.billingType!=="prepaid")return[];const today=parseLocalDate(localISODate(new Date())),end=new Date(today.getFullYear(),today.getMonth()+1,0);
+        return selectedInvoices.filter(inv=>{if(!inv||!(["unpaid","partial"].includes(inv.status))||Number(inv.due)<=0)return false;const dueText=inv.manualDueDateOverride||inv.dueDate;if(!dueText||dueText>localISODate(end))return false;const due=parseLocalDate(dueText),base=due>today?due:today;return base<end;});
+    }
+    function updateRechargeDateExtensionPanel(){
+        const toggle=document.getElementById("paymentDateExtensionToggle"),panel=document.getElementById("paymentDateExtensionPanel"),info=document.getElementById("paymentDateExtensionInfo"),input=document.getElementById("paymentDateExtensionDate"),eligible=getEligibleSelectedDateExtensionInvoices();if(!toggle||!panel)return;
+        toggle.style.display=eligible.length?"block":"none";panel.style.display=eligible.length&&paymentDateExtensionOpen?"block":"none";
+        if(!eligible.length){paymentDateExtensionOpen=false;return;}
+        if(info)info.innerText=eligible.length+" eligible invoice(s): "+eligible.map(inv=>inv.month).join(", ");
+        if(input){const today=parseLocalDate(localISODate(new Date())),end=new Date(today.getFullYear(),today.getMonth()+1,0),bases=eligible.map(inv=>{const d=parseLocalDate(inv.manualDueDateOverride||inv.dueDate);return d>today?d:today;}),maxBase=new Date(Math.max(...bases.map(d=>d.getTime()))),min=new Date(maxBase);min.setDate(min.getDate()+1);const minISO=localISODate(min),maxISO=localISODate(end);input.min=minISO;input.max=maxISO;if(!input.value||input.value<minISO||input.value>maxISO)input.value=minISO;}
+    }
+    function toggleRechargeDateExtension(){paymentDateExtensionOpen=!paymentDateExtensionOpen;updateRechargeDateExtensionPanel();}
+    function extendSelectedInvoiceDatesByDays(days){
+        const eligible=getEligibleSelectedDateExtensionInvoices();if(!eligible.length)return;const today=parseLocalDate(localISODate(new Date())),end=new Date(today.getFullYear(),today.getMonth()+1,0);let changed=0;
+        eligible.forEach(inv=>{const oldDue=parseLocalDate(inv.manualDueDateOverride||inv.dueDate),base=oldDue>today?oldDue:today;if(base>=end)return;const target=new Date(base);target.setDate(target.getDate()+Number(days));if(target>end)target.setTime(end.getTime());if(target<=base)return;inv.manualDueDateOverride=localISODate(target);inv.expireDate=target.toLocaleDateString("en-US",{day:"2-digit",month:"short",year:"numeric"});changed++;});
+        if(changed){updateClientTotals(selectedClient);renderRechargeMonths();renderPendingInvoiceDropdown();renderClientTable(document.getElementById("searchInput").value.toLowerCase());updateRechargeDateExtensionPanel();}
+    }
+    function applySelectedInvoiceExtensionDate(){
+        const input=document.getElementById("paymentDateExtensionDate"),eligible=getEligibleSelectedDateExtensionInvoices();if(!input||!eligible.length)return;const value=input.value,today=localISODate(new Date()),end=localISODate(new Date(new Date().getFullYear(),new Date().getMonth()+1,0)),minimum=eligible.map(inv=>{const d=inv.manualDueDateOverride||inv.dueDate;return d>today?d:today;}).sort().pop();
+        if(value<=minimum||value>end){alert("নতুন due date selected invoice-গুলোর বর্তমান due date/আজকের পরে এবং এই মাসের শেষ দিনের মধ্যে হতে হবে।");return;}
+        eligible.forEach(inv=>{inv.manualDueDateOverride=value;inv.expireDate=parseLocalDate(value).toLocaleDateString("en-US",{day:"2-digit",month:"short",year:"numeric"});});updateClientTotals(selectedClient);renderRechargeMonths();renderPendingInvoiceDropdown();renderClientTable(document.getElementById("searchInput").value.toLowerCase());updateRechargeDateExtensionPanel();
+    }
+
     function renderPendingInvoiceDropdown() {
         const menu = document.getElementById("pendingInvoiceDropdown");
         if (!menu || !selectedClient) return;
@@ -1282,6 +1377,7 @@
             document.getElementById("paymentAmount").value = 0;
             document.getElementById("manualDiscount").value = 0;
             document.getElementById("paymentSection").style.display = "block";
+            updateRechargeDateExtensionPanel();
         }
     }
 
@@ -1313,9 +1409,11 @@
         document.getElementById("manualDiscount").value = 0;
         document.getElementById("paymentSection").style.display = "block";
         updatePendingInvoicePickerLabel();
+        updateRechargeDateExtensionPanel();
     }
 
     function closePaymentModal() {
+        paymentDateExtensionOpen=false;updateRechargeDateExtensionPanel();
         document.getElementById("paymentSection").style.display = "none";
     }
     function openPaidConfirmModal(inv) {
@@ -1506,6 +1604,7 @@
             document.getElementById("paymentAmount").value = 0;
             document.getElementById("manualDiscount").value = 0;
             document.getElementById("paymentSection").style.display = "block";
+            updateRechargeDateExtensionPanel();
         }
         renderClientTable(document.getElementById("searchInput").value.toLowerCase());
     }
@@ -1574,6 +1673,7 @@
         const previousDue=client.invoices.filter(other=>other.invoiceId!==inv.invoiceId&&other.due>0&&(other.periodStart||other.dueDate||"")<invoicePeriod).reduce((sum,other)=>sum+Number(other.due||0),0);
         const currentInvoiceDue=Number(inv.due||0),totalAccountDue=client.invoices.reduce((sum,item)=>sum+Number(item.due||0),0);
         const invoiceStatusClass = inv.status === "paid" ? "status-paid" : (inv.status === "partial" ? "status-partial" : "status-unpaid");
+        const extensionToday=localISODate(new Date()),extensionMonthEnd=localISODate(new Date(new Date().getFullYear(),new Date().getMonth()+1,0)),existingDueDate=inv.manualDueDateOverride||inv.dueDate||extensionToday,extensionInputDate=existingDueDate<extensionToday?extensionToday:(existingDueDate>extensionMonthEnd?extensionMonthEnd:existingDueDate);
         document.getElementById("invoiceDetailBody").innerHTML = `
             <div class="invoice-detail-grid">
                 <div class="detail-card"><h4>📋 Invoice Information</h4>
@@ -1604,10 +1704,11 @@
                 <div class="detail-row"><span>Mobile:</span><span>${client.mobile}</span></div>
             </div>
             ${inv.status==="paid"?`<div style="text-align:right;margin:10px 0"><button class="btn btn-outline" onclick="requestInvoiceUnpaid(${client.id}, '${inv.invoiceId}')">↩ Make Invoice Unpaid</button></div>`:""}
-            ${client.billingType==="prepaid" && inv.due>0 && inv.dueDate ? `<div class="detail-card"><h4>📅 Extend Payment Due Date</h4><label>Extension date (up to current month end)</label><input id="invoiceDueExtensionDate" type="date" min="${localISODate(new Date())}" max="${localISODate(new Date(new Date().getFullYear(),new Date().getMonth()+1,0))}" value="${inv.manualDueDateOverride||inv.dueDate}"><button class="btn btn-primary" style="margin-top:8px" onclick="extendInvoiceDueDate(${client.id}, '${inv.invoiceId}')">Save Extension</button></div>` : ""}`;
+            ${client.billingType==="prepaid" && inv.due>0 && inv.dueDate && existingDueDate<=extensionMonthEnd ? `<div class="detail-card"><h4>📅 Extend Payment Due Date</h4><p style="margin:0 0 8px;font-size:12px;color:#667085">Extra time is limited to this calendar month's last day.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="btn btn-outline" onclick="extendInvoiceByDays(${client.id}, '${inv.invoiceId}', 3)">＋3 days</button><button class="btn btn-outline" onclick="extendInvoiceByDays(${client.id}, '${inv.invoiceId}', 10)">＋10 days</button></div><label>Choose due date (up to ${extensionMonthEnd})</label><input id="invoiceDueExtensionDate" type="date" min="${extensionToday>existingDueDate?extensionToday:existingDueDate}" max="${extensionMonthEnd}" value="${extensionInputDate}"><button class="btn btn-primary" style="margin-top:8px" onclick="extendInvoiceDueDate(${client.id}, '${inv.invoiceId}')">Save Extension</button></div>` : ""}`;
         document.getElementById("invoiceDetailModal").classList.add("active");
     }
-    function extendInvoiceDueDate(clientId,invoiceId){const client=clients.find(c=>c.id===clientId), inv=client?.invoices.find(i=>i.invoiceId===invoiceId), input=document.getElementById("invoiceDueExtensionDate");if(!client||!inv||!input)return;const today=localISODate(new Date()),end=localISODate(new Date(new Date().getFullYear(),new Date().getMonth()+1,0));if(input.value<today||input.value>end){alert("Due date আজ থেকে চলতি মাসের শেষ দিনের মধ্যে দিন।");return;}inv.manualDueDateOverride=input.value;inv.expireDate=parseLocalDate(input.value).toLocaleDateString("en-US",{day:"2-digit",month:"short",year:"numeric"});updateClientTotals(client);showInvoiceDetail(clientId,invoiceId);renderClientTable(document.getElementById("searchInput").value.toLowerCase());}
+    function extendInvoiceByDays(clientId,invoiceId,days){const client=clients.find(c=>c.id===clientId),inv=client?.invoices.find(i=>i.invoiceId===invoiceId);if(!client||!inv||inv.due<=0)return;const today=parseLocalDate(localISODate(new Date())),monthEnd=new Date(today.getFullYear(),today.getMonth()+1,0),existing=parseLocalDate(inv.manualDueDateOverride||inv.dueDate||localISODate(today)),base=existing>today?existing:today;if(base>=monthEnd){alert("এই invoice-এর due date আর এই মাসের মধ্যে বাড়ানো যাবে না।");return;}const target=new Date(base);target.setDate(target.getDate()+Number(days));if(target>monthEnd)target.setTime(monthEnd.getTime());if(target<=base){alert("এই মাসের শেষ দিন পেরিয়ে due date বাড়ানো যাবে না।");return;}inv.manualDueDateOverride=localISODate(target);inv.expireDate=target.toLocaleDateString("en-US",{day:"2-digit",month:"short",year:"numeric"});updateClientTotals(client);showInvoiceDetail(clientId,invoiceId);renderClientTable(document.getElementById("searchInput").value.toLowerCase());}
+    function extendInvoiceDueDate(clientId,invoiceId){const client=clients.find(c=>c.id===clientId),inv=client?.invoices.find(i=>i.invoiceId===invoiceId),input=document.getElementById("invoiceDueExtensionDate");if(!client||!inv||!input)return;const today=localISODate(new Date()),end=localISODate(new Date(new Date().getFullYear(),new Date().getMonth()+1,0)),existing=inv.manualDueDateOverride||inv.dueDate||today,minDate=existing>today?existing:today;if(input.value<minDate||input.value>end){alert("Due date বর্তমান due date বা আজ—যেটি পরে—তার আগে হতে পারবে না এবং এই মাসের শেষ দিনের মধ্যে থাকতে হবে।");return;}inv.manualDueDateOverride=input.value;inv.expireDate=parseLocalDate(input.value).toLocaleDateString("en-US",{day:"2-digit",month:"short",year:"numeric"});updateClientTotals(client);showInvoiceDetail(clientId,invoiceId);renderClientTable(document.getElementById("searchInput").value.toLowerCase());}
 
     function closeModals() {
         advancePaymentDraft=false;advanceDraftInvoices=[];
@@ -1638,6 +1739,10 @@
         clients.forEach(client=>{const username=String(client.name||"Customer").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"")||"customer";client.pppoeId=`${username}_${client.serialNumber}`;client.zone="Dhaka";client.subZone="Savar";client.address=`${roadLabels[Math.floor(Math.random()*roadLabels.length)]} ${Math.floor(1+Math.random()*90)}, ${savarAreas[Math.floor(Math.random()*savarAreas.length)]}, Dhaka`;});
         localStorage.setItem("prepaidProfileSeedVersion","1");
     }
+    if(localStorage.getItem("prepaidDummyAddressCleanupVersion")!=="1"){
+        clients.filter(client=>client.zone==="Dhaka"&&client.subZone==="Savar"&&/Savar/i.test(client.address||"")).forEach(client=>{client.address=String(client.address).replace(/,\s*Dhaka\s*$/i,"");});
+        localStorage.setItem("prepaidDummyAddressCleanupVersion","1");
+    }
     if(localStorage.getItem("prepaidMacDemoSeedVersion")!=="3"){
         clients.slice().sort((a,b)=>Number(a.serialNumber)-Number(b.serialNumber)).forEach((client,index)=>{const bound=Number(client.serialNumber)%2===1;if(bound){client.macAddress=`02:00:00:00:${String(Math.floor((index+1)/100)).padStart(2,"0")}:${String(index+1).padStart(2,"0")}`;client.macBound=true;client.macBind=true;}else{client.macAddress="";client.mac="";client.macBound=false;client.macBind=false;}});
         localStorage.setItem("prepaidMacDemoSeedVersion","3");
@@ -1646,6 +1751,7 @@
     populateColumnVisibilityMenu();
     renderClientTable("");
     window.extendInvoiceDueDate=extendInvoiceDueDate;
+    window.extendInvoiceByDays=extendInvoiceByDays;
     window.openCustomerCreateModal=openCustomerCreateModal;
     window.openFreeUserCreateModal=openFreeUserCreateModal;
     window.toggleFreeUsersList=toggleFreeUsersList;
@@ -1680,6 +1786,9 @@
     window.closePaymentModal = closePaymentModal;
     window.processFullPayment = processFullPayment;
     window.processPartialPayment = processPartialPayment;
+    window.extendSelectedInvoiceDatesByDays=extendSelectedInvoiceDatesByDays;
+    window.applySelectedInvoiceExtensionDate=applySelectedInvoiceExtensionDate;
+    window.toggleRechargeDateExtension=toggleRechargeDateExtension;
     window.viewInvoiceHistory = viewInvoiceHistory;
     window.viewRechargeHistory = viewRechargeHistory;
     window.showInvoiceDetail = showInvoiceDetail;
