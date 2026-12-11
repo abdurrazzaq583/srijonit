@@ -324,9 +324,9 @@
 
         .action-buttons {
             display: grid;
-            grid-template-columns: repeat(2, 26px);
+            grid-template-columns: repeat(3, 26px);
             gap: 2px;
-            min-width: 54px;
+            min-width: 82px;
             justify-content: center;
             align-content: center;
         }
@@ -348,6 +348,7 @@
         .action-settlement { color: #069b88; }
         .action-history, .action-report, .action-edit { color: #0878e8; }
         .action-payment, .action-recharge { color: #e98700; }
+        .action-delete { color:#dc3545; }
         .free-action-label { grid-column:1 / -1; font-size: 10px; align-self: center; }
 
         /* Modal */
@@ -432,7 +433,7 @@
         .invoice-item-modal:hover {
             background: #fff3cd;
             transform: translateX(3px);
-        } .invoice-item-modal.invoice-settlement, .invoice-item-modal.invoice-settlement:hover { background:#fff0b3; border-color:#e4bd42; } .pending-invoice-option.pending-invoice-settlement { background:#fff4cc; } .month-chip-mini.month-chip-settlement { background:#ffedaa; color:#755600; border-color:#e0b83f; }
+        } .invoice-item-modal.invoice-settlement, .invoice-item-modal.invoice-settlement:hover { background:#fff0b3; border-color:#e4bd42; } .invoice-item-modal.invoice-settlement.invoice-settlement-paid, .invoice-item-modal.invoice-settlement.invoice-settlement-paid:hover { background:#f4d9f4; border-color:#e4b7e4; } .pending-invoice-option.pending-invoice-settlement { background:#fff4cc; } .month-chip-mini.month-chip-settlement { background:#ffedaa; color:#755600; border-color:#e0b83f; } .month-chip-mini.month-chip-settlement.month-chip-paid { background:#f4d9f4; color:#642d64; border-color:#e4b7e4; } .month-chip-mini.month-chip-settlement.month-chip-partial { background:#fff0b3; color:#755600; border-color:#e4bd42; }
 
         .invoice-history-grid {
             max-height: 500px;
@@ -683,7 +684,7 @@
 
         <div id="clientFilterSummary" class="client-filter-summary" data-page="pppoe" style="display:none"></div>
         <div class="client-table-container" data-page="pppoe">
-            <div id="clientSelectionBar" class="client-selection-bar"><strong id="selectedClientCount">0 selected</strong><button type="button" onclick="clearClientSelection()">✕ Cancel</button></div>
+            <div id="clientSelectionBar" class="client-selection-bar"><strong id="selectedClientCount">0 selected</strong><button type="button" class="action-icon action-recharge bulk-recharge-button" title="Bulk recharge selected customers" aria-label="Bulk recharge selected customers" onclick="openBulkRechargeModal()">💰</button><button type="button" class="action-icon action-delete bulk-delete-button" title="Bulk delete selected customers" aria-label="Bulk delete selected customers" onclick="openBulkDeleteModal()">🗑️</button><button type="button" onclick="clearClientSelection()">✕ Cancel</button></div>
             <table class="client-table">
                 <thead>
                     <tr><th data-column="select" class="client-select-cell"><input type="checkbox" id="selectAllVisibleClients" aria-label="Select all visible clients" onchange="toggleSelectAllVisibleClients(this.checked)"></th><th data-column="client">Client</th><th data-column="zone">Zone</th><th data-column="billing">Billing</th><th data-column="charges">Balance</th><th data-column="status">Status</th><th data-column="paid">Paid Month</th><th data-column="unpaid">Unpaid Month</th><th data-column="actions"><span class="actions-heading">Actions<span class="column-visibility-tools"><button type="button" class="column-visibility-button" onclick="toggleColumnVisibilityMenu(event)" aria-label="Customize table columns" title="Customize table columns">▤</button><span id="columnVisibilityMenu" class="column-visibility-menu" onclick="event.stopPropagation()"></span></span></span></th></tr>
@@ -692,6 +693,27 @@
             </table>
         </div>
     </div>
+</div>
+
+<div id="bulkRechargeModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="bulkRechargeTitle">
+  <div class="modal-content" style="max-width:560px">
+    <div class="modal-header"><h3 id="bulkRechargeTitle">💰 Bulk Recharge</h3><button class="close-modal" onclick="closeBulkRechargeModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="detail-card" style="margin-bottom:12px"><strong id="bulkRechargeSelectedCount">0 selected customers</strong><div style="margin-top:5px">Choose an unpaid or partial invoice month. Only selected customers who have that month's open invoice will be charged.</div></div>
+      <div class="form-group"><label for="bulkRechargeMonth">Invoice month</label><select id="bulkRechargeMonth" onchange="updateBulkRechargePreview()"></select></div>
+      <div id="bulkRechargePreview" class="detail-card" style="margin:8px 0 12px"></div>
+      <div class="form-group"><label for="bulkRechargeAmount">Amount per customer (৳)</label><input id="bulkRechargeAmount" type="number" min="1" step="1" placeholder="Enter for partial payment; blank uses full due" oninput="updateBulkRechargePreview()"><small>Amount is applied to each selected customer's chosen invoice. If it covers the remaining due, that invoice becomes Paid; otherwise it becomes Partial.</small></div>
+      <div class="form-group"><label for="bulkRechargeMethod">Payment Method</label><select id="bulkRechargeMethod"><option>Cash</option><option>Bank Transfer</option><option>Mobile Banking</option></select></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button type="button" class="btn btn-outline" onclick="closeBulkRechargeModal()">Cancel</button><button type="button" class="btn btn-outline" onclick="processBulkRecharge(false)">🔄 Pay Amount</button><button type="button" class="btn btn-primary" onclick="processBulkRecharge(true)">✅ Pay Full</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="bulkDeleteModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="bulkDeleteTitle">
+  <div class="modal-content" style="max-width:460px">
+    <div class="modal-header"><h3 id="bulkDeleteTitle">🗑️ Delete selected customers?</h3><button class="close-modal" onclick="closeBulkDeleteModal(false)">✕</button></div>
+    <div class="modal-body"><p id="bulkDeleteMessage" style="font-size:15px;line-height:1.6"></p><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px"><button type="button" class="btn btn-danger" onclick="confirmBulkDelete()">Yes, Delete</button><button type="button" class="btn btn-outline" onclick="closeBulkDeleteModal(false)">No</button><button type="button" class="btn btn-outline" onclick="closeBulkDeleteModal(true)">Cancel</button></div></div>
+  </div>
 </div>
 
 <!-- Customer Create Modal -->
@@ -817,6 +839,8 @@
     let visibleClientColumns = loadVisibleClientColumns();
     let visibleClientPasswords = new Set();
     let selectedClientIds = new Set();
+    let pendingBulkRechargeIds = [];
+    let pendingBulkDeleteIds = [];
     let nextClientSerialNumber = 1001;
     let paymentDateExtensionOpen = false;
     let advancePaymentDraft = false;
@@ -1177,6 +1201,16 @@
     function toggleClientSelection(clientId,checked){if(checked)selectedClientIds.add(clientId);else selectedClientIds.delete(clientId);updateClientSelectionUI([...document.querySelectorAll(".client-row-select")].map(input=>Number(input.value)));}
     function toggleSelectAllVisibleClients(checked){const ids=[...document.querySelectorAll(".client-row-select")].map(input=>Number(input.value));ids.forEach(id=>checked?selectedClientIds.add(id):selectedClientIds.delete(id));renderClientTable(document.getElementById("searchInput").value.toLowerCase());}
     function clearClientSelection(){selectedClientIds.clear();renderClientTable(document.getElementById("searchInput").value.toLowerCase());}
+    function deleteCustomer(clientId){const client=clients.find(item=>item.id===clientId);if(!client)return;if(!confirm(`Delete customer "${client.name}" (${client.pppoeId}) and all of their invoices and payment history? This cannot be undone.`))return;clients=clients.filter(item=>item.id!==clientId);selectedClientIds.delete(clientId);if(selectedClient?.id===clientId){selectedClient=null;closeModals();}persistClientData();updateFreeUsersListButton();renderClientTable(document.getElementById("searchInput").value.toLowerCase());}
+    function bulkRechargeInvoiceKey(invoice){return `${invoice.year}-${String(invoice.monthIndex).padStart(2,"0")}-${invoice.invoiceType||"internet-bill"}`;}
+    function openBulkRechargeModal(){pendingBulkRechargeIds=[...selectedClientIds].filter(id=>clients.some(client=>client.id===id));if(!pendingBulkRechargeIds.length)return;const selectedClients=pendingBulkRechargeIds.map(id=>clients.find(client=>client.id===id)),available=new Map();selectedClients.forEach(client=>(client.invoices||[]).filter(invoice=>invoice.due>0&&(invoice.status==="unpaid"||invoice.status==="partial")).forEach(invoice=>{const key=bulkRechargeInvoiceKey(invoice),base=invoice.month||`${new Date(invoice.year,invoice.monthIndex).toLocaleString("en-US",{month:"long"})} ${invoice.year}`,label=`${base}${invoice.invoiceType==="billing-settlement"?" · Billing Date Settlement":""}`;if(!available.has(key))available.set(key,{key,label,count:0});available.get(key).count++;}));const monthSelect=document.getElementById("bulkRechargeMonth");monthSelect.replaceChildren(...[...available.values()].sort((a,b)=>a.key.localeCompare(b.key)).map(item=>new Option(`${item.label} (${item.count} invoice${item.count===1?"":"s"})`,item.key)));document.getElementById("bulkRechargeSelectedCount").innerText=`${pendingBulkRechargeIds.length} selected customer${pendingBulkRechargeIds.length===1?"":"s"}`;document.getElementById("bulkRechargeAmount").value="";if(!available.size){document.getElementById("bulkRechargePreview").innerText="No selected customer has an unpaid or partial invoice.";document.getElementById("bulkRechargeMonth").disabled=true;}else document.getElementById("bulkRechargeMonth").disabled=false;updateBulkRechargePreview();document.getElementById("bulkRechargeModal").classList.add("active");}
+    function getBulkRechargeTargets(){const key=document.getElementById("bulkRechargeMonth")?.value;return pendingBulkRechargeIds.map(id=>clients.find(client=>client.id===id)).filter(Boolean).map(client=>({client,invoice:client.invoices.find(invoice=>invoice.due>0&&(invoice.status==="unpaid"||invoice.status==="partial")&&bulkRechargeInvoiceKey(invoice)===key)})).filter(item=>item.invoice);}
+    function updateBulkRechargePreview(){const targets=getBulkRechargeTargets(),totalDue=targets.reduce((sum,item)=>sum+Number(item.invoice.due||0),0),amountText=document.getElementById("bulkRechargeAmount")?.value,perCustomer=amountText===""?null:Number(amountText),totalIfAmount=perCustomer&&perCustomer>0?targets.reduce((sum,item)=>sum+Math.min(item.invoice.due,perCustomer),0):totalDue,partialCount=perCustomer&&perCustomer>0?targets.filter(item=>perCustomer<item.invoice.due).length:0;const preview=document.getElementById("bulkRechargePreview");if(preview)preview.innerHTML=`<strong>${targets.length} invoice${targets.length===1?"":"s"} will be charged</strong><br>Total remaining due: ${totalDue} ৳<br>${perCustomer&&perCustomer>0?`Estimated received at ৳${perCustomer} each: ${totalIfAmount} ৳ · Partial: ${partialCount} · Fully paid: ${targets.length-partialCount}`:"Pay Full will collect the full remaining due on each invoice."}`;}
+    function closeBulkRechargeModal(){document.getElementById("bulkRechargeModal")?.classList.remove("active");pendingBulkRechargeIds=[];}
+    function processBulkRecharge(payFull){const targets=getBulkRechargeTargets();if(!targets.length){alert("No selected customer has an unpaid or partial invoice for this month.");return;}const entered=Number(document.getElementById("bulkRechargeAmount").value),method=document.getElementById("bulkRechargeMethod").value;if(!payFull&&(!Number.isFinite(entered)||entered<=0)){alert("Enter a valid amount per customer, or choose Pay Full.");return;}let received=0,fullyPaid=0,partial=0;targets.forEach(({client,invoice})=>{const amount=Math.min(invoice.due,payFull?invoice.due:entered);if(amount<=0)return;invoice.paidAmount=Number(invoice.paidAmount||0)+amount;invoice.due=Math.max(0,Number(invoice.amount||0)-invoice.paidAmount-Number(invoice.discount||0));invoice.status=invoice.due===0?"paid":"partial";recordInvoiceEvent(invoice,{type:"payment",amount,method,reference:"",source:"bulk-manual-recharge"});client.payments=client.payments||[];client.payments.push({amount,method,reference:"",receivedAt:new Date().toLocaleString(),invoiceIds:[invoice.invoiceId],source:"bulk-manual-recharge"});received+=amount;if(invoice.status==="paid")fullyPaid++;else partial++;updateClientTotals(client);});selectedClientIds.clear();closeBulkRechargeModal();persistClientData();renderClientTable(document.getElementById("searchInput").value.toLowerCase());alert(`Bulk recharge recorded. Invoices: ${targets.length} · Fully paid: ${fullyPaid} · Partial: ${partial} · Received: ${received} ৳`);}
+    function openBulkDeleteModal(){pendingBulkDeleteIds=[...selectedClientIds].filter(id=>clients.some(client=>client.id===id));if(!pendingBulkDeleteIds.length)return;const count=pendingBulkDeleteIds.length;document.getElementById("bulkDeleteMessage").innerHTML=`You are about to delete <strong>${count}</strong> customer${count===1?"":"s"}, including their invoices and payment history. This action cannot be undone.`;document.getElementById("bulkDeleteModal").classList.add("active");}
+    function closeBulkDeleteModal(clearSelection=false){document.getElementById("bulkDeleteModal")?.classList.remove("active");pendingBulkDeleteIds=[];if(clearSelection)clearClientSelection();}
+    function confirmBulkDelete(){const ids=new Set(pendingBulkDeleteIds);if(!ids.size){closeBulkDeleteModal(false);return;}clients=clients.filter(client=>!ids.has(client.id));selectedClientIds.clear();if(selectedClient&&ids.has(selectedClient.id)){selectedClient=null;selectedInvoice=null;selectedInvoices=[];}document.getElementById("bulkDeleteModal")?.classList.remove("active");pendingBulkDeleteIds=[];persistClientData();updateFreeUsersListButton();renderClientTable(document.getElementById("searchInput").value.toLowerCase());}
     document.addEventListener("click",event=>{const menu=document.getElementById("columnVisibilityMenu");if(menu&&!menu.contains(event.target)&&!event.target.closest(".column-visibility-tools"))menu.classList.remove("open");});
 
     const activeClientFilters={mikrotik:"",zone:"",subZone:"",package:"",billingType:"",paymentStatus:"",connectionStatus:"",mikrotikStatus:"",autoOff:"",macBind:"",invoiceStatus:"",invoiceMonth:"",dueMin:"",dueMax:"",balanceMin:"",balanceMax:"",expireFrom:"",expireTo:"",expireDays:"",activationFrom:"",activationTo:""};
@@ -1224,7 +1258,7 @@
                 <td data-column="paid">${renderMonthLinks(c, c.invoices.filter(inv => inv.status === "paid"), "—")}</td>
                 <td data-column="unpaid">${renderMonthLinks(c, c.invoices.filter(inv => inv.status === "unpaid" || inv.status === "partial"), "—")}</td>
                 <td data-column="actions" class="action-buttons">
-                    ${c.billingType==="free"?`<span class="free-action-label" title="Free service">🆓 Free</span><button class="action-icon action-edit" title="Edit customer" aria-label="Edit customer" onclick="openEditCustomerModal(${c.id})">✏️</button>`:`${c.billingType==="prepaid"&&c.billingPolicy==="date-to-date"?`<button class="action-icon action-settlement" title="Billing Date Settlement" aria-label="Billing Date Settlement" onclick="openBillingDateSettlement(${c.id})">📆</button>`:""}<button class="action-icon action-history" title="Recharge History" aria-label="Recharge History" onclick="viewRechargeHistory(${c.id})">🧾</button><button class="action-icon action-edit" title="Edit customer" aria-label="Edit customer" onclick="openEditCustomerModal(${c.id})">✏️</button><button class="action-icon action-payment" title="Make Payment" aria-label="Make Payment" onclick="openCustomerPaymentModal(${c.id})">💳</button><button class="action-icon action-recharge" title="Recharge" aria-label="Recharge" onclick="openRechargeModal(${c.id})">💰</button><button class="action-icon action-report" title="Bill Invoice Report" aria-label="Bill Invoice Report" onclick="viewInvoiceHistory(${c.id})">📋</button>`}
+                    ${c.billingType==="free"?`<span class="free-action-label" title="Free service">🆓 Free</span><button class="action-icon action-edit" title="Edit customer" aria-label="Edit customer" onclick="openEditCustomerModal(${c.id})">✏️</button>`:`${c.billingType==="prepaid"&&c.billingPolicy==="date-to-date"?`<button class="action-icon action-settlement" title="Billing Date Settlement" aria-label="Billing Date Settlement" onclick="openBillingDateSettlement(${c.id})">📆</button>`:""}<button class="action-icon action-history" title="Recharge History" aria-label="Recharge History" onclick="viewRechargeHistory(${c.id})">🧾</button><button class="action-icon action-edit" title="Edit customer" aria-label="Edit customer" onclick="openEditCustomerModal(${c.id})">✏️</button><button class="action-icon action-payment" title="Make Payment" aria-label="Make Payment" onclick="openCustomerPaymentModal(${c.id})">💳</button><button class="action-icon action-recharge" title="Recharge" aria-label="Recharge" onclick="openRechargeModal(${c.id})">💰</button><button class="action-icon action-report" title="Bill Invoice Report" aria-label="Bill Invoice Report" onclick="viewInvoiceHistory(${c.id})">📋</button>`}<button class="action-icon action-delete" title="Delete customer" aria-label="Delete customer" onclick="deleteCustomer(${c.id})">🗑️</button>
                 </td>
             </tr>`;
         }).join("");
@@ -1679,7 +1713,7 @@
         } else {
             paidInvoices.forEach(inv => {
                 historyHtml += `
-                    <div class="invoice-item-modal${inv.invoiceType==="billing-settlement"?" invoice-settlement":""}" onclick="showInvoiceDetail(${client.id}, '${inv.invoiceId}')" style="cursor:pointer;">
+                    <div class="invoice-item-modal${inv.invoiceType==="billing-settlement"?" invoice-settlement"+(inv.status==="paid"?" invoice-settlement-paid":""):""}" onclick="showInvoiceDetail(${client.id}, '${inv.invoiceId}')" style="cursor:pointer;">
                         <div class="invoice-month">💰 Recharge — ${inv.month}</div>
                         <div class="invoice-details">
                             <span>Invoice: ${inv.invoiceId}</span>
@@ -1700,7 +1734,7 @@
         let historyHtml = `<div class="invoice-history-grid">`;
         client.invoices.forEach(inv => {
             historyHtml += `
-                <div class="invoice-item-modal${inv.invoiceType==="billing-settlement"?" invoice-settlement":""}" onclick="showInvoiceDetail(${client.id}, '${inv.invoiceId}')" style="cursor:pointer;">
+                <div class="invoice-item-modal${inv.invoiceType==="billing-settlement"?" invoice-settlement"+(inv.status==="paid"?" invoice-settlement-paid":""):""}" onclick="showInvoiceDetail(${client.id}, '${inv.invoiceId}')" style="cursor:pointer;">
                     <div class="invoice-month">📅 ${inv.month}</div>
                     <div class="invoice-details">
                         <span>💰 Amount: ${inv.amount}</span>
