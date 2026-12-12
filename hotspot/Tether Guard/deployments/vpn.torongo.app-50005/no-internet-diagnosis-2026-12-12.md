@@ -1,5 +1,7 @@
 # `vpn.torongo.app:50005` — “কানেক্ট থাকে কিন্তু No Internet Access” — কারণ বিশ্লেষণ
 
+> **আপডেট (2026-12-12 20:53):** ব্যবহারকারীর অনুমোদনে ধাপ ১ (keepalive 1h / idle 2h), ধাপ ৫ (NTP + `Asia/Dhaka` + netwatch 8.8.8.8) ও ধাপ ২ (`install-hotspot-queue=yes`) **প্রয়োগ করা হয়েছে** — ফলাফল ও rollback: `fix-2026-12-12-hotspot-queue-ntp.md`। নিচের অংশটি মূল read-only বিশ্লেষণ (apply-এর আগের অবস্থা)।
+>
 > **Read-only diagnosis** — এই রিপোর্ট লেখার জন্য রাউটারে **কোনো config change করা হয়নি**। সব তথ্য লাইভ RouterOS API snapshot (resource/clock/health/interface/route/DNS/firewall/NAT/DHCP/hotspot/active/host/cookie/lease/RADIUS/log + ping test) থেকে নেওয়া। Credential কোথাও লেখা হয়নি।
 
 - **Router:** `Mikroitk-0382368c-6151-4c63-b213-de0079b00ed2` · **CCR1009-7G-1C-1S+** · RouterOS **7.25.1**
