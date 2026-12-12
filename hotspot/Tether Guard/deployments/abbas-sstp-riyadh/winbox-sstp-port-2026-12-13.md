@@ -195,3 +195,27 @@ Winbox-এ পোর্ট লেখার নিয়ম: `Connect To` ঘর�
 4. Winbox → `<ডিভাইস IP>:8291` → ওই ডিভাইসের admin দিয়ে লগইন।
    (`10.10.0.2` এখন সাড়া দেয় না — ৫ নম্বর দ্রষ্টব্য।)
 
+### সিদ্ধান্তমূলক তুলনা — hub → client ping (2026-12-13)
+
+| গন্তব্য | ধরন | ফল |
+|---|---|---|
+| `10.20.0.248` | L2TP (AlBashirWA) | **0% loss**, 220 ms |
+| `10.60.0.93` | L2TP (WhatsApp tunnel) | **0% loss**, 170 ms |
+| `10.10.0.2` | SSTP `abbas` | **100% loss** |
+| `10.10.50.8` | SSTP `Torongo-Remote-VPN008` | **100% loss** |
+| `10.10.50.1` | hub-এর নিজের profile address | 100% loss (interface না থাকায়) |
+
+অর্থ: hub→client রাস্তা এবং ICMP filter ঠিক আছে — L2TP client-এ ০% loss। শুধু Riyadh থেকে আসা দুটি SSTP সেশনই সাড়া দেয় না; দুটোই একই public IP `37.224.164.125` থেকে। তাই এগুলো সম্ভবত একই PC-র দুটি VPN profile, যার Windows Firewall inbound ICMP drop করে। **অর্থাৎ ওগুলো রাউটার নয় — VPN client PC।**
+
+### `45.79.121.156:8291` নিজে যাচাই (read-only)
+
+- TCP 8291 → 3/3 connect OK (49–153 ms)
+- `admin` credential দিয়ে API login → **সফল**, identity `TRG-Edge-01`, group `full`, address restriction নেই, disabled নয়
+- অর্থাৎ সার্ভার+পোর্ট+পাসওয়ার্ড তিনটাই ঠিক; Winbox-এ ঢুকতে না পারলে সেটি client-side ঠিকানার ফরম্যাট সমস্যা (নিচে)।
+
+| Winbox | কীভাবে দিতে হবে |
+|---|---|
+| Winbox 4 | Address `45.79.121.156`, আলাদা **Port** ঘরে `8291` |
+| Winbox 3 | "Connect To" ঘরে **শুধু** `45.79.121.156` — `:8291` লিখলে "invalid address" হয় |
+
+
