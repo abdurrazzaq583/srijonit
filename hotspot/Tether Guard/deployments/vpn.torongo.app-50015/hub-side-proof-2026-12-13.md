@@ -103,7 +103,74 @@ Hub-এর কোনো pool-এ `192.168.89.0/24` নেই (`torongo-vpn-pool 
 
 **C. flapping কমানো**: একই username (`abbasabbas`) অন্য কোনো ডিভাইস/PC দিয়ে dial করছে কিনা যাচাই — একই secret-এ দ্বিতীয় login হলে প্রথমটি kick হয়, ঠিক এই ধরনের logout/login প্যাটার্ন তৈরি করে।
 
-## ৮. করা হয়নি
+## ৮. মূল কারণ — প্রমাণিত (2026-12-13, দ্বিতীয় রাউন্ড)
 
-- কোনো write/config change নেই — শুধু read ও ICMP।
+Hub-এর conntrack-এ **live** entry:
+
+```
+protocol=udp  src-address=192.168.89.1  src-port=5678
+dst-address=255.255.255.255  dst-port=5678  orig-bytes=179
+```
+
+`5678/udp` = MikroTik **MNDP** (Neighbor Discovery) broadcast। অর্থাৎ ডিভাইস তার tunnel-এ `192.168.89.1` source দিয়ে প্যাকেট পাঠাচ্ছে।
+⇒ **ডিভাইসের tunnel IP নিশ্চিতভাবে `192.168.89.1` — `10.10.0.16` নয়।**
+
+Hub-এর দিক থেকে যাচাই:
+
+```
+/ppp/profile torongo-vpn-profile : local-address=10.10.0.1  remote-address=torongo-vpn-pool
+/ppp/secret  abbasabbas          : remote-address=10.10.0.16
+/ip/pool  : 10.10.0.2-254 · 172.16.30.102-253 · 10.20.0.10-250
+/ip/route : কোনো 192.168.89.0/24 নেই
+```
+
+⇒ hub `192.168.89.1` কোথাও দেয় না। address-টি **ডিভাইস-সাইড থেকে** আসছে (সম্ভবত client-এর `/ppp/profile` `default-encryption`-এ `remote-address=192.168.89.1` বসানো আছে — যাচাই বাকি)।
+
+Counter মিল — একই সেশন নিশ্চিত:
+
+| | hub `<sstp-abbasabbas>` | ডিভাইস `Torongo-VPN` |
+|---|---|---|
+| পাঠিয়েছে | rx 39,551 B / 220 pkt | tx 33,341 B / 185 pkt |
+| পেয়েছে | tx 3,706 B / 75 pkt | rx 3,478 B / 72 pkt |
+
+ডিভাইসের ৩৩ KB-র প্রায় পুরোটাই MNDP broadcast (179 B × ~186)। অর্থাৎ tunnel দিয়ে দরকারি কিছুই যাচ্চে-আসছে না।
+
+### ফলাফল চেইন
+
+```
+relay 60015 → dstnat → 10.10.0.16
+            → tunnel এ পৌঁছায়
+            → ডিভাইস: "10.10.0.16 আমার IP নয়" → drop
+            → কোনো reply নেই
+            → Winbox: timeout
+```
+
+## ৯. সমাধান
+
+**A. ডিভাইস-সাইড (সঠিক ও স্থায়ী)** — ডিভাইসকে `10.10.0.16` ব্যবহার করানো:
+
+```
+/ppp/profile print                       ← default-encryption-এ remote-address আছে কি না দেখুন
+/ppp/profile set default-encryption remote-address="" local-address=""
+/interface sstp-client disable [find where name="Torongo-VPN"]
+/interface sstp-client enable  [find where name="Torongo-VPN"]
+```
+এরপর `/ip address print`-এ `10.10.0.16` আসবে → তিনটি relay নিজে থেকেই কাজ করবে, hub-এ কিছু বদলাতে হবে না।
+
+**B. hub-সাইড workaround (তাৎক্ষণিক, আমার হাতে admin আছে)** — ডিভাইসের বর্তমান IP-তেই relay ঘুরিয়ে দেওয়া:
+
+```
+/ip route add dst-address=192.168.89.1/32 gateway=10.10.0.16 comment="slot15"
+/ip firewall nat set [find comment="TRG-API-abbasabbas"] to-addresses=192.168.89.1
+/ip firewall nat set [find comment="TRG-WB-abbasabbas"]  to-addresses=192.168.89.1
+/ip firewall nat set [find comment="TRG-WEB-abbasabbas"] to-addresses=192.168.89.1
+```
+
+সীমাবদ্ধতা: ডিভাইসের IP বদলালে আবার ভাঙবে — তাই A-ই মূল সমাধান, B শুধু তাৎক্ষণিক।
+
+**C. flapping** — একই secret (`abbasabbas`) অন্য ডিভাইস/PC থেকে dial করলে প্রথমটি kick হয়; log-এর ৫–৩০ মিনিটের logout/login প্যাটার্ন সে কারণেও হতে পারে।
+
+## ১০. করা হয়নি
+
+- কোনো write/config change নেই — শুধু `/print`, `/ping`, conntrack পড়া।
 - কোনো password এই ফাইলে নেই।
