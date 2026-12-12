@@ -148,3 +148,50 @@ RB2011-এ ঢুকে (লোকাল কনসোল/সিরিয়া�
 2. টানেল দুইমুখী হলে `10.10.0.2:8291` সরাসরি কাজ করবে।
 3. বাইরে থেকে (dashboard/এক ক্লিকে) ঢুকতে চাইলে hub-এ Option B-র dstnat দিন — approve করলে apply করা যাবে।
 4. platform-এর `60006` relay ঢাকার `38.60.235.19`-এ; ডিভাইসের টানেল মুম্বাইয়ে। দুটো আলাদা সার্ভার, তাই relay-এর জন্য platform-side mapping আলাদাভাবে ঠিক করতে হবে।
+
+---
+
+## ৯. `Torongo-Remote-VPN008` — এটা কী, পোর্ট কত (2026-12-13 যোগ)
+
+প্রশ্ন ছিল: `45.79.121.156`-এর পরে কোলন দিয়ে Winbox-এর কোন পোর্ট বসাব?
+
+**উত্তর: `8291`।** Winbox প্রোটোকলের পোর্ট কখনো বদলায় না — সার্ভারে হোক বা টানেলের ভেতরে।
+
+কিন্তু `Torongo-Remote-VPN008` কোনো রাউটার নয় — এটি hub-এর একটি **remote-access VPN account**:
+
+| আইটেম | মান |
+|---|---|
+| Secret | `Torongo-Remote-VPN008` (sstp, enabled) |
+| Profile | `Remote-VPN-Profile10M` (local `10.10.0.1`, pool `10.10.50.100–250`, rate-limit `10M/10M`) |
+| Remote-address (fixed) | **`10.10.50.8`** |
+| বর্তমান সেশন | **online**, uptime 1m28s, caller-id `37.224.164.125` (Riyadh/STC) |
+| ইন্টারফেস | `<sstp-Torongo-Remote-VPN008>`, AES256-CBC, mtu 1500 |
+
+অর্থাৎ এই অ্যাকাউন্ট দিয়ে **আপনার PC** টানেলে ঢোকে এবং নিজে `10.10.50.8` হয়; এরপর আপনি Winbox দিয়ে অন্য ডিভাইসে যান।
+
+### কোন পোর্ট কোথায়
+
+| আপনি যা করতে চান | Winbox-এ যা বসবে |
+|---|---|
+| Hub (TRG-Edge-01) নিজেকে ম্যানেজ করা | `45.79.121.156` : **`8291`** (hub-এর admin credential) |
+| VPN টানেলের ভেতরের কোনো রাউটার ম্যানেজ করা | `<ডিভাইসের tunnel IP>` : **`8291`** (যেমন `10.10.0.2`) |
+| SSTP সংযোগ (Windows/Phone VPN client) | `45.79.121.156` : **`443`** (TCP), user `Torongo-Remote-VPN008` |
+| platform-এর relay | `500xx`/`600xx` = relay port, Winbox পোর্ট নয় |
+
+Winbox-এ পোর্ট লেখার নিয়ম: `Connect To` ঘরে `IP:port` (যেমন `10.10.0.2:8291`), অথবা Winbox 4-এ আলাদা `Port` ফিল্ডে `8291`।
+
+### এই মুহূর্তের গুরুত্বপূর্ণ পর্যবেক্ষণ
+
+- `Torongo-Remote-VPN008` (`10.10.50.8`) এবং `abbas` (`10.10.0.2`) — **দুটোই একই public IP `37.224.164.125` (Riyadh/STC) থেকে connected**।
+- অর্থাৎ ওই প্রান্তে Windows/PC-ভিত্তিক SSTP client চলছে; `abbas` ইউজারটি হয়তো Abbas-এর PC, রাউটার নয়।
+- এতে ৫ নম্বরের "hub→client silent" ব্যাখ্যা আরও একধাপ এগোয়: Windows Firewall ডিফল্টে VPN অ্যাডাপ্টরে inbound ICMP drop করে — তাই hub থেকে ping 100% loss দেখালেও PC নিজে ডেটা পাঠাচ্ছে (rx বাড়ছে)।
+- forward chain-এ `accept src-address=10.10.0.0/16` rule আছে, তাই `10.10.50.8` থেকে `10.10.0.2:8291`-এ যাওয়ার পথ **filter-এ আটকাবে না** — আটকালে সেটি হবে endpoint-side সমস্যা।
+
+### যাচাইয়ের ধাপ (read-only)
+
+1. Windows VPN-এ `Torongo-Remote-VPN008` দিয়ে connect করুন → `ipconfig`-এ VPN adapter-এ `10.10.50.8` দেখুন।
+2. `ping 10.10.0.1` (hub) → আসা উচিত।
+3. Winbox → `10.10.0.1:8291` (hub) → hub-এর admin দিয়ে লগইন; এটা হলে টানেল ঠিক।
+4. Winbox → `<ডিভাইস IP>:8291` → ওই ডিভাইসের admin দিয়ে লগইন।
+   (`10.10.0.2` এখন সাড়া দেয় না — ৫ নম্বর দ্রষ্টব্য।)
+
