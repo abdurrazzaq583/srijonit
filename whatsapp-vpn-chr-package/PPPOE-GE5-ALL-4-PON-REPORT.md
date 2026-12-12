@@ -192,3 +192,45 @@ MikroTik-এ কিছুই বদলানো হচ্ছে না, তা�
 | ৪টা PON-এই PPPoE দেওয়া যাবে? | ✅ হ্যাঁ, চারটাতেই `700 = Tag`; ONU-তে `700 → untagged` |
 | hotspot নষ্ট হবে? | ❌ না — VLAN 99/600 ও GE6 একেবারে অপরিবর্তিত |
 | সবচেয়ে বড় সীমা? | GE5-এর **১ Gbps** — ৪ PON-এর সব PPPoE এখানেই যাবে |
+
+---
+
+## ১১. ✅ OLT-এ কনফিগার করা হয়েছে (ব্যবহারকারীর Port VLAN Table, ১৭:২৫)
+
+| VLAN | Tag Ports | Untag Ports | রায় |
+|---|---|---|---|
+| 1 | — | GE1 GE2 GE3 GE4 GE5 GE6 GE7 PON1–4 | ⚠️ GE5-তে থাকা ভালো হবে না (§৫.১) |
+| 99 | GE6 | — | ✅ অপরিবর্তিত |
+| 600 | GE6 PON1 PON2 PON3 PON4 | GE8 | ✅ অপরিবর্তিত (hotspot নিরাপদ) |
+| **700** | **GE5 PON1 PON2 PON3 PON4** | — | ✅ **হুবহু পরিকল্পনা মতো** |
+
+**মূল তিনটি শর্ত পূরণ হয়েছে:**
+1. VLAN 700 → **GE5** + চার PON ✅
+2. VLAN 700-এ **GE6 নেই** → PPPoE ট্রাফিক hotspot আপলিংকে যাবে না ✅
+3. VLAN 600-এ **GE5 নেই** → hotspot ব্রডকাস্ট PPPoE পোর্টে যাবে না ✅
+
+### রাউটার দিকের যাচাই (এই টেবিল বসানোর পর, ১৭:২৬)
+
+| আইটেম | ফল |
+|---|---|
+| `ether4` | ✅ running, 1 Gbps, rx ~2 প্যাকেট/১২ সে. (untagged VLAN 1) |
+| `pppoe_vlan700` | ✅ running — rx 0 (স্বাভাবিক, এখনো কোনো গ্রাহক ডায়াল করেনি) |
+| `ether3` / `hs_vlan600` | ✅ স্বাভাবিক ট্রাফিক |
+| hotspot1 / active | ✅ running / ২ জন |
+| default route | ✅ pppoe-out1 active |
+| ping 8.8.8.8 | ✅ 3/3, 0% loss, 29 ms |
+| ping OLT 192.168.99.2 | ✅ 2/2, 0% loss, 0 ms |
+| error/warning লগ | ✅ ০ |
+| CPU / RAM | 1% / 1486 MB free |
+
+> `pppoe_vlan700`-এ RX শূন্য থাকা **স্বাভাবিক** — PPPoE সার্ভার নিজে থেকে কিছু পাঠায় না; কোনো ONU থেকে কেউ ডায়াল করলে তখনই ফ্রেম আসবে। তাই আসল পরীক্ষা = গ্রাহক/টেস্ট ONU দিয়ে ডায়াল।
+
+### এখন শুধু টেস্ট
+```
+1. Winbox → PPP → Secrets → test1 → Disable টিক তুলুন
+2. PPPoE ONU-র পিছনে রাউটার/PC → ডায়াল test1 / test@123
+3. IP 10.6.0.x পাওয়া + ping 8.8.8.8
+4. Winbox → PPP → Active → সেশন দেখা যাবে
+5. একই সাথে hotspot1 আগের মতো active আছে কি না দেখুন
+6. শেষে test1 আবার disable
+```
