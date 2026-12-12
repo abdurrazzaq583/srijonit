@@ -82,7 +82,39 @@ wg-torongo:  rx = 824 B   tx = 62,856 B
 ```
 ইউজারকে portal-এ একবার login করতে বলো (cookie lifetime `0s` থাকায় প্রতিবার login লাগে)।
 
-## ৬. ফাইল
+## ৬. ফলাফল (verify — 2026-11-19 16:58 রাউটার clock)
+
+**Backup (রাউটারে):** `pre-ecmp-fix-2026-12-12.backup` (48,562 B) + `.rsc` (9,263 B)
+
+`wg-torongo` default route ইতিমধ্যে `disabled=true` ছিল (winbox থেকে `*80000007` disable করা হয়েছিল, log: 16:58:36)। তাই আলাদা কিছু disable করতে হয়নি — শুধু verify করা হয়েছে।
+
+| টেস্ট | আগে | এখন |
+|---|---|---|
+| `ping 8.8.8.8` (10 pkt) | **৫০% loss** (palakrami) | **০% loss** ✅ |
+| `ping 192.46.212.67` (RADIUS 1) | loss | **০% loss** ✅ |
+| `ping 35.154.245.13` (RADIUS 2) | ১০০% loss | ১০০% loss ⚠️ (সার্ভারটাই dead) |
+| Active hotspot session | **০** | **১** (`111111` @ 10.20.20.249, http-pap) ✅ |
+
+লগ প্রমাণ:
+```
+16:58:36  route 0.0.0.0/0 changed ... (*80000007 ... disabled=yes)
+16:58:43  111111 (10.20.20.249): logged in          ← সফল login
+```
+
+**সিদ্ধান্ত:** ECMP বন্ধ হওয়ায় RADIUS auth ফিরেছে, ইউজার login করতে পারছে, ইন্টারনেট পাচ্ছে।
+
+## ৭. এখনো বাকি (platform side)
+
+| সমস্যা | লগ | সমাধান |
+|---|---|---|
+| `Device limit (1) reached` | `Device MAC (A6:8C:4E:27:0C:B4) not registered. Device limit (1) reached. Use MAC Fresh on portal to switch device.` | RADIUS/portal-এ ওই অ্যাকাউন্টের registered device বদলাতে হবে (portal-এ **MAC Fresh**) |
+| MAC auth-এ unregistered MAC | `User "E2:CB:F6:B3:8B:63" was not found or is unauthorized.` | স্বাভাবিক — MAC-registered ডিভাইস নেই |
+| RADIUS 2 `35.154.245.13` | ১০০% unreachable (ICMP + auth) | সার্ভার/security-group ঠিক করা, নাহলে primary timeout-এ fallback কাজ করবে না |
+| খালি-gateway ২টি default route (`*80000004`, `*80000006`) | inactive, ক্ষতি নেই | মাঝে মাঝে পরিষ্কার করা ভালো |
+| orphan WG peer `*1` (interface `*17` নেই) | `rx=0/tx=0` | চাইলে সরানো যায় |
+| `http-cookie-lifetime=0s` | প্রতিবার login লাগে | `12w` করলে auto-login টিকবে |
+
+## ৮. ফাইল
 
 - **তৈরি:** `hotspot\Tether Guard\deployments\vpn.torongo.app-50001\radius-down-ecmp-incident-2026-12-12.md`
 - **সম্পর্কিত:** `...\vpn.torongo.app-50001\wg-priority-analysis-2026-12-12.md`
