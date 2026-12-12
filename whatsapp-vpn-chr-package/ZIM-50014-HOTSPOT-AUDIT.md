@@ -20,6 +20,8 @@
 
 **সবচেয়ে জরুরি:** এই মুহূর্তে hotspot **কাজ করছে** — ১৫:০৫, ১৫:০৭ ও ১৫:০৮-এ তিনটি ডিভাইস (Samsung M14 সহ) portal দিয়ে `http-pap` লগইন করেছে এবং ইন্টারনেট চালাচ্ছে। অর্থাৎ ১৪:৫২-এর রিবুটের পর নতুন কনফিগ ঠিকই বসেছে।
 
+> ✅ **আপডেট (১৫:২৫):** নিচের §১২ অনুযায়ী ৫টি নিরাপদ ফিক্স লাইভ প্রয়োগ করা হয়েছে — DHCP option 114 সহ। VLAN 99/OLT, ether1 upstream, VLAN 600/hotspot1, SSTP — সবকিছু অপরিবর্তিত ও যাচাইকৃত।
+
 ---
 
 ## ২. টপোলজি (যা লাইভ দেখা গেছে)
@@ -290,3 +292,76 @@ nat-এ একটা live রুল আছে: `hs-unauth, tcp dport 443 → red
 1. **আমি কি §৯-এর ১, ২, ৩, ৪, ৫, ৬ প্রয়োগ করব?** বললে API দিয়েই করে দেব, তারপর আবার যাচাই করে রিপোর্ট দেব।
 2. **যে ফোনে সমস্যা হচ্ছে** সেটার MAC/IP বলুন — আমি hotspot host/active-এ ধরে লাইভ ট্রেস করব (unauthorized হয়ে বসে আছে কি না, RADIUS reject হচ্ছে কি না)।
 3. **ether2/ether4-তে hotspot চালাবেন কি?** চাইলে ওই দুটোর full config (address + VLAN + dhcp + hotspot + NAT + mangle) একসাথে ঠিক করে দেব — এখন ওই রুলগুলো অর্ধেক-সম্পূর্ণ অবস্থায় পড়ে আছে।
+
+---
+
+## ১২. ✅ প্রয়োগ করা হয়েছে (২০২৬-১২-১২, ১৫:২৫ রাউটার সময়)
+
+নীতিঃ **শুধু additive বা মৃত/ডুপ্লিকেট রুল অপসারণ।** VLAN 99/OLT, ether1 upstream, VLAN 600/hotspot1, SSTP, pool, DHCP server, portal — একটাও স্পর্শ করা হয়নি।
+
+### ১২.১ যা বদলানো হলো
+
+| # | কাজ | ধরন | ঝুঁকি |
+|---|---|---|---|
+| ১ | `/ip dhcp-server option add name=captive-portal code=114 value="'http://10.5.61.1/login'"` | additive | ০ |
+| ২ | `dhcp-option=captive-portal` → network `10.5.60.0/22` | additive | ০ |
+| ৩ | `192.168.88.1/24` (ether1 defconf) অপসারণ | বাড়তি IP সরানো | ০ (PPPoE L2-তে চলে) |
+| ৪ | ডুপ্লিকেট masquerade `*41` অপসারণ (একই রুল `*2D` আছে) | duplicate | ০ |
+| ৫ | মৃত masquerade `10.5.62.0/24` (`*2F`) ও `10.5.63.0/24` (`*30`) অপসারণ | dead | ০ |
+| ৬ | মৃত mangle ether2/ether4 (`*C`, `*D`) অপসারণ | dead | ০ |
+
+### ১২.২ প্রয়োগের পর লাইভ যাচাই (১৫:২৭)
+
+| পরীক্ষা | ফল |
+|---|---|
+| PPPoE `pppoe-out1` | ✅ running |
+| SSTP `Torongo-Remote-VPN` | ✅ running (`10.10.0.15`) |
+| default route | ✅ `pppoe-out1` distance 1 (active) |
+| `hotspot1@hs_vlan600` | ✅ running, proxy running |
+| hotspot active user | ✅ **৫ জন** (আগে ৩) |
+| DHCP bound lease | ✅ ২৪টি (আগে ১৯) |
+| ping `8.8.8.8` | ✅ 4/4, 0% loss, 29 ms |
+| ping OLT `192.168.99.2` | ✅ 3/3, 0% loss, 0 ms |
+| `https://vpn.torongo.app:30014` (OLT) | ✅ HTTP 302 (V-SOL login redirect) |
+| error/warning লগ | ✅ কোনোটি নেই |
+| **DHCP ACK-এ option 114** | ✅ `15:25:27 Captive-Portal = "http://10.5.61.1/login"` |
+
+অর্থাৎ ফোন এখন DHCP থেকেই portal URL পাচ্ছে — Android ১১+ নিজে থেকে "Sign in to network" খুলবে, DNS/probe-এর ওপর নির্ভর না করে।
+
+### ১২.৩ যেসব ডিভাইস এখনো আটকে আছে (গুরুত্বপূর্ণ পর্যবেক্ষণ)
+
+এই মুহূর্তে ১০টি hotspot host-এর মধ্যে **৫টি unauthorized**। এদের `found-by` দেখুন:
+
+```
+82:CA:67:46:FF:12  TCP :60316 -> 10.5.61.1:853     ← DoT (Private DNS)
+5E:2E:2A:A6:EE:25  TCP :39798 -> 10.5.61.1:853     ← DoT
+16:48:35:45:92:F5  TCP :51011 -> 10.5.61.1:7       ← odd probe
+6C:4C:BC:76:37:42  UDP :59366 -> 10.5.61.1:53      ← শুধু DNS, HTTP probe নেই (১১ মিনিট আটকে)
+```
+
+এটি §৭.৩-এর প্রমাণ: **একাধিক ফোন Private DNS (DoT) চালু রেখেছে**। এদের অনেকের লিজ পুরোনো (option 114 পায়নি) — **ফোনে Wi-Fi একবার off/on করলেই** নতুন লিজে option 114 পাবে এবং portal খুলবে।
+
+### ১২.৪ রোলব্যাক (যদি কখনো দরকার হয়)
+
+```rsc
+/ip dhcp-server network set [find address="10.5.60.0/22"] dhcp-option=""
+/ip dhcp-server option remove [find name="captive-portal"]
+/ip address add address=192.168.88.1/24 interface=ether1 comment=defconf
+/ip firewall nat add chain=srcnat action=masquerade src-address=10.5.60.0/22 comment="masquerade hotspot network"
+/ip firewall nat add chain=srcnat action=masquerade src-address=10.5.62.0/24 comment="ether2 hotspot masquerade (50014)"
+/ip firewall nat add chain=srcnat action=masquerade src-address=10.5.63.0/24 comment="ether4 hotspot masquerade (50014)"
+/ip firewall mangle add chain=prerouting action=mark-routing new-routing-mark=hs-pppoe passthrough=no src-address=10.5.62.0/24 dst-address-list=!LOCAL-NETS in-interface=ether2 comment="ether2 hotspot via PPPoE (50014)"
+/ip firewall mangle add chain=prerouting action=mark-routing new-routing-mark=hs-pppoe passthrough=no src-address=10.5.63.0/24 dst-address-list=!LOCAL-NETS in-interface=ether4 comment="ether4 hotspot via PPPoE (50014)"
+```
+
+### ১২.৫ ইচ্ছাকৃতভাবে যা করা হয়নি (আপনার "০ ক্ষতি" শর্তের কারণে)
+
+| আইটেম | কেন করা হয়নি |
+|---|---|
+| সার্ভিস (`api`/`winbox`/`ssh`) address-এ সীমিত করা | Winbox যদি অন্য কোনো সোর্স IP দিয়ে আসে → লকআউটের ঝুঁকি। বর্তমানে API+Winbox দুটোই `10.10.0.1` থেকে আসছে (conntrack-এ প্রমাণ) — বললে নিরাপদে সীমিত করে দেব |
+| pool `10.5.61.2-10.5.63.254` ছোট করা | এখন কোনো ক্লায়েন্ট `10.5.62/63`-এ নেই, কিন্তু ভবিষ্যৎ প্ল্যান না জেনে ক্যাপাসিটি কমানো ঠিক না |
+| `443 → 64875` redirect সরানো | 64875 আসলে সার্ভ করছে কি না লাইভ ফোন দিয়ে যাচাই করা দরকার |
+| `login-by` থেকে `mac` বাদ | RADIUS-এ যাদের MAC রেজিস্টার্ড আছে, তাদের অটো-লগইন ভেঙে যাবে |
+| `hs-unauth` chain-এর reject রুল | এগুলোই তো গ্রাহক আটকে রাখে — না থাকলে hotspot অর্থহীন |
+
+> ব্যাকআপ: পরিবর্তনের আগের/পরে সম্পূর্ণ ডাম্প `C:\Users\HJ\AppData\Local\opencode-runtime\torongo-audit\before-apply.json` ও `after-apply.json`-এ আছে।
