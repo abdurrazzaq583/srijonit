@@ -136,14 +136,18 @@ OLT port-4 ──── ether4 ── VLAN 700 (10.6.0.1/22)     ← PPPoE serve
 ## ৬. ভুল হলে ফিরিয়ে নেওয়া (rollback)
 
 ```
-/ip firewall nat remove [find comment="PPPoE ether4"]
+/ip firewall filter remove [find comment="PPPoE: block router admin"]
+/ip firewall nat remove [find comment="PPPoE users (ether4)"]
 /ppp secret remove [find name="user1"]
-/interface pppoe-server remove [find service-name="Torongo-PPPoE"]
+/interface pppoe-server server remove [find service-name="Torongo-PPPoE"]
 /ppp profile remove [find name~"pkg-"]
 /ip pool remove [find name="pppoe-pool"]
 /ip address remove [find address="10.6.0.1/22"]
 /interface vlan remove [find name="pppoe_vlan700"]
+/ppp aaa set use-radius=yes accounting=yes
 ```
+
+> নোট: RouterOS 6.49-এ PPPoE সার্ভারের আসল পাথ `/interface pppoe-server server` (একক `/interface pppoe-server` হলো ক্লায়েন্ট-ধরনের ইন্টারফেস)। `comment` প্রপার্টি এই মেনুতে নেই — যোগ করলে `unknown parameter` এরর দেয়।
 VLAN 99 / 600 / hotspot1 — এতে কিছুই লাগবে না, কারণ ওগুলো স্পর্শই করা হয়নি।
 
 ---
@@ -158,3 +162,61 @@ VLAN 99 / 600 / hotspot1 — এতে কিছুই লাগবে না, �
 ৫. টেস্ট ONU + টেস্ট ইউজার
 ৬. hotspot1 ও OLT:30014 আগের মতোই আছে কি না দেখুন
 ```
+
+---
+
+## ৮. ✅ MikroTik-এ প্রয়োগ করা হয়েছে (২০২৬-১২-১২, ~১৭:১৫ রাউটার সময়)
+
+`ether4`-এ কেবল আগেই লাগানো ছিল (`ether4` running, `pppoe_vlan700` running)। সব ধাপ API দিয়ে বসানো হয়েছে — **কেবল additive**, hotspot/VLAN 600/VLAN 99/WAN/SSTP স্পর্শ করা হয়নি।
+
+### ৮.১ যা তৈরি হলো
+
+| # | আইটেম | মান | স্টেটাস |
+|---|---|---|---|
+| ১ | VLAN `pppoe_vlan700` | id 700 @ **ether4** | ✅ running |
+| ২ | IP | **10.6.0.1/22** @ pppoe_vlan700 | ✅ |
+| ৩ | Pool `pppoe-pool` | **10.6.0.10-10.6.3.254** | ✅ |
+| ৪ | Profile `pkg-10m` | rate 10M/10M, remote pppoe-pool, dns 1.1.1.1,8.8.8.8, change-tcp-mss=yes, only-one=yes | ✅ |
+| ৫ | Profile `pkg-20m` | 20M/20M (একই সেটিং) | ✅ |
+| ৬ | Profile `pkg-30m` | 30M/30M (একই সেটিং) | ✅ |
+| ৭ | PPPoE Server `Torongo-PPPoE` | @ pppoe_vlan700, default-profile pkg-10m, auth pap,chap,mschap1,mschap2, MTU/MRU 1480, keepalive 10, one-session-per-host=yes | ✅ enabled |
+| ৮ | NAT | srcnat 10.6.0.0/22 → pppoe-out1 → masquerade | ✅ |
+| ৯ | PPP AAA | **use-radius=no, accounting=no** | ✅ |
+| ১০ | Input protect | drop tcp 22,23,80,443,2355,8291,8728,8729,56321,56325 from 10.6.0.0/22 | ✅ |
+
+### ৮.২ প্রয়োগের পর লাইভ যাচাই
+
+| পরীক্ষা | ফল |
+|---|---|
+| `ether1` (WAN) | ✅ RUNNING |
+| `ether3` (OLT hotspot uplink) | ✅ RUNNING |
+| `ether4` (OLT GE4 → PPPoE) | ✅ RUNNING |
+| `pppoe_vlan700` | ✅ RUNNING |
+| `hs_vlan600` | ✅ RUNNING |
+| `vlan99-olt` | ✅ RUNNING |
+| `pppoe-out1` | ✅ RUNNING |
+| `Torongo-Remote-VPN` (SSTP) | ✅ RUNNING |
+| default route | ✅ via pppoe-out1, active |
+| `hotspot1` | ✅ @ hs_vlan600, proxy running |
+| hotspot active users | ✅ ৩ (স্বাভাবিক) |
+| DHCP leases | ✅ ২৫ |
+| ping `8.8.8.8` | ✅ 3/3, 0% loss, 29–32 ms |
+| ping OLT `192.168.99.2` | ✅ 2/2, 0% loss, 0 ms |
+| error/warning লগ | ✅ ০টি |
+| CPU / RAM | 10% / 1486 MB free |
+
+### ৮.৩ এখন বাকি শুধু আপনার দিকের কাজ (OLT + ইউজার)
+
+1. **OLT:** GE4-তে VLAN 700 = Tag, GE6-এ VLAN 700 = Forbidden (99/600 অপরিবর্তিত) — `OLT-GE4-PPPOE-VLAN700-STEPS.md` দেখুন
+2. **ONU:** Bridge মোড, Service VLAN 700, translation 700 → untagged
+3. **MikroTik-এ ইউজার যোগ করুন** (`PPP → Secrets`): name / password / service `pppoe` / profile `pkg-10m|pkg-20m|pkg-30m`
+
+> ✅ টেস্টের জন্য একটা **disabled** সিক্রেট বানিয়ে রাখা হয়েছে: `test1 / test@123` (profile `pkg-10m`)।
+> টেস্টের সময় `PPP → Secrets → test1 → Disable` টিক তুলে দিন, টেস্ট শেষে আবার disable বা ডিলিট করুন।
+
+### ৮.৪ Caps-Man/সতর্কতা
+
+- `PPP → AAA → use-radius=no` শুধু **PPP**-এর জন্য; hotspot-এর RADIUS `/ip hotspot profile`-এ আছে — **অপরিবর্তিত**।
+- ether3 + ether4 একই OLT-তে যাচ্ছে — MikroTik-এ **bridge বানাবেন না** (এখন নেই)।
+- PPPoE ক্লায়েন্ট এখন রাউটারের admin পোর্টে ঢুকতে পারবে না (রুল ১০), কিন্তু `/tool` বা Winbox অন্য IP থেকে স্বাভাবিক।
+- ব্যাকআপ: `C:\Users\HJ\AppData\Local\opencode-runtime\torongo-audit\pppoe-applied.json`
