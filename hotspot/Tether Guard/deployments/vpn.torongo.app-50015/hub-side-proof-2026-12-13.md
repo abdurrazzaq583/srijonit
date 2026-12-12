@@ -2,7 +2,11 @@
 
 তারিখ: 2026-12-13 · ধরন: read-only diagnosis · Hub: `38.60.235.19` (`vpn.torongo.app`)
 Hub identity: **`Torongo-Core-VPN`** · CHR 7.25.3 · uptime 21h34m
-(কোনো config change করা হয়নি; শুধু `/print` ও `/ping`)
+(এই ফাইলে বর্ণিত diagnosis-পর্বে কোনো config change করা হয়নি; শুধু `/print` ও `/ping`)
+
+> ⚠️ **আপডেট:** পরে user-এর অনুমোদনে hub-এ fix প্রয়োগ করা হয়েছে এবং
+> `60015`/`50015`/`30015` — তিনটাই এখন **OPEN**।
+> বিস্তারিত: [`fix-applied-2026-12-13.md`](fix-applied-2026-12-13.md)
 
 ## ১. Relay (NAT) — সম্পূর্ণ ঠিক আছে
 
