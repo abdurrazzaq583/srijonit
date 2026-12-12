@@ -39,7 +39,7 @@ func titleCase(s string, def string) string {
 func ensureProfile(h HubConfig) error {
 	connType := strings.ToLower(h.Type)
 	enc := titleCase(h.Encryption, "Optional")
-	auth := "Pap,MSChap2"
+	authList := "'Pap','MSChap2'"
 	if connType == "l2tp" {
 		enc = titleCase(h.Encryption, "Required")
 	}
@@ -49,7 +49,7 @@ func ensureProfile(h HubConfig) error {
 	b.WriteString("$n=" + psQuote(h.ConnName) + ";")
 	b.WriteString("if (Get-VpnConnection -Name $n -AllUserConnection -ErrorAction SilentlyContinue) { 'exists'; exit 0 };")
 	b.WriteString("$p=@{Name=$n;ServerAddress=" + psQuote(h.Server) + ";AllUserConnection=$true;Force=$true;")
-	b.WriteString("AuthenticationMethod=@(" + psQuote(auth) + ");EncryptionLevel=" + psQuote(enc) + ";")
+	b.WriteString("AuthenticationMethod=@(" + authList + ");EncryptionLevel=" + psQuote(enc) + ";")
 	if h.SplitTunnel {
 		b.WriteString("SplitTunneling=$true;")
 	}
