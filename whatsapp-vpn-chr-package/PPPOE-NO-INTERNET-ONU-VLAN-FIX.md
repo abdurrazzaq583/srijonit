@@ -173,3 +173,48 @@ OLT → ONU EPON0/1:9 → VLAN Mode = Transparent / VLAN খালি
 | `/log`-এ `pppoe1: SHARIF1 logged in` | ✅ সেশন হয়েছে |
 | `PPP → Active`-এ IP `10.6.0.x` | ✅ ইন্টারনেট |
 | এখনো RX = ০ | ❌ PVID/Mode ভুল, বা গ্রাহক ডায়াল করছে না (§৩) |
+
+---
+
+## ১০. PVID কোথায়? — পেজের ঠিকানা (ভুল জায়গায় খুঁজছেন বলে মনে হচ্ছে)
+
+**PVID OLT-লেভেলের `OLT Configuration → VLAN → VLAN Port` পেজে নেই।** ওখানে শুধু `Mode / Forbidden / Tag / Untag` থাকে।
+
+PVID থাকে **প্রতিটি ONU-র নিজের** কনফিগ পেজে:
+
+```
+বাঁ দিকের মেনু
+ ├─ ONU Configuration
+ │   └─ ONU list                ← এখানে ৯টা ONU-র তালিকা
+ │        └─ সারি EPON0/1:9  F4:B8:C6:30:1C:AC
+ │             Action কলামে ➜ [Config]  [MacInfo] [Profile] [Deregister] [Reset] [Unauth]
+ │                              ↑ এই নীল "Config" লিঙ্কে ক্লিক করুন
+ │
+ └─ (নতুন পেজ খুলবে, উপরে ট্যাব-সারি)
+      Information | Bandwidth | Port | VLAN | QoS | IGMP | VoIP | H.248 | POTS | Alarm | Advance
+                                   ↑ "VLAN" ট্যাবে ক্লিক করুন
+
+      ┌── VLAN Configuration ─────────────────────────┐
+      │ ONU Port        [ Port1       ▼ ]             │
+      │ VLAN Mode       [ tag         ▼ ]             │
+      │ PVID            [ 700         ]  (1-4094)     │  ← এটাই PVID ঘর
+      │ PVID Priority   [ 0           ]  (0-7)        │
+      │                 [ Submit ]                    │
+      └───────────────────────────────────────────────┘
+```
+
+### যে ৩টা ভুলে PVID খুঁজে পাওয়া যায় না
+
+| ভুল | লক্ষণ | সমাধান |
+|---|---|---|
+| `OLT Configuration → VLAN` পেজে খোঁজা | শুধু Tag/Untag/Forbidden দেখাচ্ছে | **ONU-র Config** পেজে যান |
+| `ONU list`-এর উপরের ট্যাব (`ONU Status`, `ONU Basic`…) ঘাঁটা | ONU বাছাই হয়নি, তাই VLAN ট্যাব ফাঁকা | সারির **Config** লিঙ্কে ক্লিক |
+| `VLAN Mode` = `transparent` | PVID ঘর ধূসর/লুকানো | আগে `tag` সিলেক্ট → ঘর খুলবে |
+
+### বিকল্প পথ (একাধিক ONU-তে একসাথে)
+`Profile Configuration → ONU VLAN Profile` (বা `VLAN Profile`) → নতুন প্রোফাইল: Mode `tag`, PVID `700`, Priority `0` → Save
+→ তারপর `ONU list`-এ ONU-র সারিতে **`Profile`** লিঙ্কে ক্লিক করে ওই প্রোফাইল Apply।
+
+### এখন PVID = 700 দেখাচ্ছে কি না বুঝবেন কীভাবে
+`Submit` → পেজ রিফ্রেশ → আবার `Port1` সিলেক্ট → **PVID ঘরে 700** লেখা থাকবে।
+তারপর রাউটারে `pppoe_vlan700`-এর RX বাড়বে = কাজ হয়েছে।
