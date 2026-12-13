@@ -16,9 +16,10 @@
 |---|---|
 | Hub (your VPS) | `45.79.121.156` (Mumbai CHR, `m-vpn.torongo.app`) |
 | PC → hub | SSTP (default) বা L2TP, port 443 |
-| Tunnel subnet | `10.30.0.0/24` (PC পায় `10.30.0.101`) — WG-এর `10.20.0.0/24`-এর সাথে clash এড়াতে |
+| Tunnel subnet | `10.10.0.0/16` (hub-এর বিদ্যমান pool) — PC পায় `10.10.0.200` |
 | Public API | `http://45.79.121.156:20777/` (hub-এ dst-nat) |
 | Auth | `X-Agent-Token` header |
+| WireGuard hub (২য় পথ) | `wg.torongo.app` = `172.105.61.46:51820` (আলাদা সার্ভার) |
 
 ---
 
@@ -39,21 +40,19 @@ Winbox → New Terminal, অথবা `ros\pca-hub.rsc` ফাইলটা impor
 /import file-name=pca-hub.rsc
 ```
 
-ম্যানুয়ালি করলে যা যা লাগবে:
+ম্যানুয়ালি করলে যা যা লাগবে (hub-এর বিদ্যমান `torongo-vpn-profile` reuse করছি — নতুন profile/NAT লাগবে না):
 
 ```rsc
-# ২ক. একটা VPN account (PC-এর জন্য)
-/ppp profile add name=pca-profile local-address=10.30.0.1 \
-    remote-address=10.30.0.100 use-encryption=no
-/ppp secret add name=pc1 password=<STRONG_PASS> profile=pca-profile \
-    service=sstp remote-address=10.30.0.101
+# ২ক. PC-র VPN account
+/ppp secret add name=pc1 password=<STRONG_PASS> \
+    profile=torongo-vpn-profile service=sstp remote-address=10.10.0.200
 
 # খ. PC-র API পাবলিক পোর্টে খুলে দেওয়া
 /ip firewall nat add chain=dstnat protocol=tcp dst-port=20777 \
-    action=dst-nat to-addresses=10.30.0.101 to-ports=8777
+    action=dst-nat to-addresses=10.10.0.200 to-ports=8777
 
 # গ. (ঐচ্ছিক) PC-র পেছনের LAN-এ route
-/ip route add dst-address=192.168.0.0/24 gateway=10.30.0.101
+/ip route add dst-address=192.168.0.0/24 gateway=10.10.0.200
 ```
 
 ### সার্টিফিকেট সমস্যা (গুরুত্বপূর্ণ)
@@ -105,7 +104,7 @@ PCAgent.exe install
 PCAgent.exe status
 ```
 
-`vpn up : True` আর `tunnel IPs : [10.30.0.101]` দেখলে কাজ শেষ।
+`vpn up : True` আর `tunnel IPs : [10.10.0.200]` দেখলে কাজ শেষ।
 
 ---
 
@@ -243,7 +242,7 @@ MikroTik-এ:
 /ip route print where dst-address="0.0.0.0/0"
 /tool traceroute 8.8.8.8 count=3
 ```
-traceroute-এর প্রথম hop `192.168.0.103`, তারপর `10.30.0.x` হলে ট্রাফিক VPN দিয়ে যাচ্ছে।
+traceroute-এর প্রথম hop `192.168.0.103`, তারপর `10.10.0.x` হলে ট্রাফিক VPN দিয়ে যাচ্ছে।
 
 > **সতর্কতা:** full tunnel চালু থাকলে PC-র ইন্টারনেটও hub দিয়ে যাবে — hub বন্ধ/ডাউন
 > হলে PC-ও অফলাইন। ফিরতে: `PCAgent.exe tunnel split` → MikroTik-এ ISP route ফিরিয়ে দিন
