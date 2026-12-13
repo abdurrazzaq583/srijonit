@@ -240,4 +240,19 @@ API session ৫ মিনিট ধরে কাউন্টডাউন দে�
 
 ---
 
+### ১০.১ পরের স্ন্যাপশট (০১:০৭) — একই user, ২টি ডিভাইস
+
+| # | user | MAC | IP | host-name | uptime | login-by |
+|---|---|---|---|---|---|---|
+| 1 | `85201894` | `28:16:AD:37:39:85` | `10.5.51.252` | `SUMON-SONIYA` (Windows) | 4m15s | `http-pap` |
+| 2 | `85201894` | `AE:1F:22:6E:3A:1D` | `10.5.51.253` | `V2248` (Android) | 3m53s | `http-pap` |
+
+- দুটিই `radius=true` → RADIUS দ্বিতীয় লগইন **অনুমোদন করেছে** (account-এ `Simultaneous-Use`/device-limit কার্যকর নয় বা >1)।
+- লোকাল সীমা নেই: `shared-users=unlimited` + `addresses-per-mac=20`।
+- hotspot session-এর চাবি **MAC/IP**, username নয় — তাই একই username একাধিক ডিভাইসে আলাদা session হিসেবে বাঁচে।
+- লগে `login-by=mac` দিয়েও লগইন সফল হয়েছে (00:58:23) — profile-এ `login-by=mac,http-pap` থাকায় MAC-ভিত্তিক session আলাদা করে তৈরি হয়; পরে `sumon` (winbox) active session reset করেন (`logged out: admin reset`), ডিভাইস আবার নিজে লগইন করে।
+- `00:58:57–00:59:07`-এ `sumon@10.10.0.1` (winbox) তিনটি RADIUS entry-র `service` বদলে `login,hotspot` করেছেন — আপনার নিজের কাজ, এই সেশন থেকে বদলানো হয়নি।
+- **১ ডিভাইসে সীমাবদ্ধ করতে:** RADIUS-এ `Simultaneous-Use=1` / device limit = 1 (RouterOS `shared-users` এখানে কার্যকর নয়, কারণ `use-radius=yes`)।
+
+---
 *সব তথ্য লাইভ API `vpn.torongo.app:50016` + `/log print` থেকে। কোনো password এই ফাইলে নেই। backup ফাইল রাউটারেই আছে (credential থাকে), MEGA/Git-এ তোলা হয়নি।*
