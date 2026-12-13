@@ -1,10 +1,10 @@
-# 50016 (sumon · RB4011iGS+) — Bridge সরানো + WAN ether1-এ + Hotspot প্রস্তুতি
+# 50016 (sumon · RB4011iGS+) — Bridge সরানো + WAN ether1-এ + Hotspot চালু ✅
 
-- **তারিখ:** ২০২৬-১২-১৩ রাত ২৩:৫০–২৩:৫৮ (router clock Asia/Dubai) / ১৪ ডিসেম্বর
+- **তারিখ:** ২০২৬-১২-১৩ রাত ২৩:৫০ – ১৪ ডিসেম্বর ০০:০৫ (router clock Asia/Dubai)
 - **ডিভাইস:** `MikroTik` · RB4011iGS+ · ROS **7.20.8 (long-term)** · serial `HMD0B4GJG9W` · tunnel `10.10.0.17/32`
 - **প্রবেশ:** `vpn.torongo.app:50016` → `sumon/123` (relay অটুট)
 - **ধরন:** config change — user-এর নির্দেশে ("bridge rakte cai na … remote vpn access jeno na haray")
-- **backup (রাউটারে):** `pre-bridge-remove-20261214.backup` / `.rsc` (আগে), `post-bridge-remove-20261214.backup` / `.rsc` (পরে)
+- **backup (রাউটারে):** `pre-bridge-remove-20261214` (আগে), `post-bridge-remove-20261214` (bridge delete-এর পরে), `post-hotspot-enable-20261214` (hotspot চালু হওয়ার পরে) — প্রতিটির `.backup` + `.rsc`
 
 ---
 
@@ -17,7 +17,8 @@
 | default route | `via bridgeLocal` | `via ether1` (distance 1, dynamic, active) |
 | Hotspot LAN | `10.5.50.1/23` ether3-এ লেখা, কিন্তু bridge slave | **`10.5.50.1/23` এখন সত্যিই ether3-এ (slave=false)** |
 | `dhcp1` | invalid — *"DHCP server can not run on slave interface!"* | আর slave নয়; এখন শুধু *"Interface not running"* (ether3-এ কেবল নেই) |
-| SSTP tunnel | `Torongo-VPN` running | **running — একবারও ভাঙেনি** (`last-link-up-time 23:07:47` অপরিবর্তিত) |
+| `hotspot1` | `invalid=true` — *"not allowed by device-mode"* | **`invalid=false` · `proxy-status=running`** ✅ |
+| SSTP tunnel | `Torongo-VPN` running | **running** — bridge delete-এর সময় একবারও ভাঙেনি; device-mode reboot-এ ~৯০ সেকেন্ড বন্ধ থেকে নিজেই ফিরেছে (`last-link-up-time 00:04:55`) |
 | রিমোট অ্যাক্সেস | 50016/60016/30016 | **অটুট** (API দিয়ে বারবার verify) |
 
 ---
@@ -77,7 +78,7 @@ bridge ভাঙার আগে ধরা হয়েছিল: WAN-এর IP 
 এখন `ether3 running=false` → `dhcp1` invalid (*Interface not running*)।
 কেবল লাগালেই: DHCP server চালু হবে, ক্লায়েন্ট `10.5.50.x` পাবে।
 
-### (খ) `device-mode = home` → hotspot নিষিদ্ধ (মূল ব্লকার)
+### (খ) `device-mode = home` → hotspot নিষিদ্ধ (মূল ব্লকার) — ✅ **সমাধান হয়েছে, §৬ দেখুন**
 ```
 /system device-mode print   → mode=home   hotspot=false   scheduler=false
 /ip hotspot print detail    → hotspot1 invalid=true
@@ -93,7 +94,7 @@ bridge ভাঙার আগে ধরা হয়েছিল: WAN-এর IP 
 
 > tunnel IP hub-এ pinned (`10.10.0.17`) এবং WAN DHCP-ই আছে, তাই reboot-এর পর SSTP নিজেই ফিরে আসবে — 50016/60016/30016 অটুট থাকবে।
 
-**এই কাজটা এই রিপোর্ট লেখার সময় ইচ্ছাকৃতভাবে arm করা হয়নি** — ৫ মিনিটে কেউ বাটন না চাপলে update expire হয়, তাই সাইটে লোক থাকলে বললেই arm করে দেওয়া হবে।
+**এই কাজটা ২০২৬-১২-১৪ ০০:০৩-এ সম্পন্ন হয়েছে — বিস্তারিত §৬-এ।**
 
 ---
 
@@ -112,7 +113,73 @@ bridge ভাঙার আগে ধরা হয়েছিল: WAN-এর IP 
 
 ---
 
-## ৬. রোলব্যাক (দরকার হলে)
+## ৬. device-mode শিথিল → hotspot চালু (সম্পন্ন, ২০২৬-১২-১৪ ০০:০৩–০০:০৫)
+
+আপনার অনুমোদনের পর arm করা হয়:
+
+```
+/system device-mode update hotspot=yes
+→ "turn off power or reboot by pressing reset or mode button in 5m to activate changes"
+```
+
+API session ৫ মিনিট ধরে কাউন্টডাউন দেখছিল; **বাটন চাপার পর রাউটার নিজেই reboot করে** (`connection closed by router` → uptime আবার ০)।
+
+### reboot-এর পর লাইভ যাচাই
+
+| চেক | ফল |
+|---|---|
+| `/system device-mode print` | `mode=home` · **`hotspot=true`** ✅ (`scheduler=false` আগের মতোই) |
+| `/ip hotspot print` | `hotspot1` · `invalid=false` · **`proxy-status=running`** ✅ (`ip-of-dns-name=10.5.50.1`) |
+| dynamic rule | hotspot নিজেই NAT/filter/mangle-এ rule বানিয়েছে (`dstnat→hotspot`, `redirect to-ports=64872-64875`, `hs-unauth`, `hs-auth`) — অর্থাৎ hotspot সত্যিই সার্ভ করছে ✅ |
+| `/ip dhcp-server print` | `dhcp1` · `invalid=true` · *"Interface not running"* — শুধু **ether3-এ কেবল নেই** |
+| `/ip address print` | `10.10.0.17/32` (tunnel) · `10.5.50.1/23` (ether3) · `192.168.70.197/24` (ether1, dynamic) |
+| `/ip dhcp-client print` | `ether1` **bound**, gw `192.168.70.1`, expires 23h58m |
+| `Torongo-VPN` | **running** · `last-link-up-time 00:04:55` · hub ping **0% loss**, 212–218 ms |
+| রিমোট অ্যাক্সেস | `vpn.torongo.app:50016` (এবং 60016/30016) পুনরায় কাজ করছে ✅ |
+
+### reboot-এর পর যা ঘটেছিল (লগ থেকে, গুরুত্বপূর্ণ)
+
+```
+00:03:25  router rebooted
+00:03:28  Torongo-VPN: connecting... - could not resolve name      ← DNS তখনো ওঠেনি
+00:03:42  Torongo-VPN: failed to authenticate ourselves to peer    ← ঘড়ি ভুল ছিল
+00:04:30  cloud change time 00:03:54 => 00:04:30  (+36s)           ← ক্লাউড ঘড়ি ঠিক করল
+00:04:52  Torongo-VPN: authenticated
+00:04:55  Torongo-VPN: connected
+```
+
+- অর্থাৎ reboot-এর পর **~৯০ সেকেন্ড** রিমোট access বন্ধ ছিল, তারপর নিজে থেকেই ফিরে এসেছে — किसी হাত দেওয়া লাগেনি।
+- কারণ: `/system ntp/client` **disabled** (`status=stopped`) → boot-এ ঘড়ি ৩৬ সেকেন্ড পিছিয়ে ছিল → SSTP-র MS-CHAP auth ফেল করে। ঘড়ি ঠিক হওয়ার পরই tunnel উঠে।
+- **সুপারিশ (additive, এখনো করা হয়নি):** `/system ntp client add enabled=yes servers=pool.ntp.org` — ভবিষ্যতে প্রতি reboot-এ এই ~১ মিনিটের delay থাকবে না।
+
+### নতুন backup (hotspot সক্রিয় অবস্থায়)
+
+```
+/system backup save name=post-hotspot-enable-20261214      (28,486 B)
+/export file=post-hotspot-enable-20261214                  (2,900 B)
+```
+
+---
+
+## ৭. এখন শুধু যা বাকি
+
+1. **`ether3`-এ কেবল** (পোর্ট ৩)। কেবল লাগালেই `ether3 running=true` → `dhcp1` `invalid` চলে যাবে → ক্লায়েন্ট `10.5.50.x` পাবে → ব্রাউজারে `SKYNET.login` পোর্টাল। **রাউটার সাইডে আর কোনো কাজ নেই।**
+2. রাউটারের নিজের ভেতর থেকে পোর্টাল pages যাচাই করা যায়নি — `device-mode`-এ **`fetch=false`** (`/tool fetch` → *"not allowed by device-mode"*)। তাই ether3-এ একটা ল্যাপটপ/মোবাইল লাগিয়ে ব্রাউজার দিয়েই চূড়ান্ত টেস্ট করতে হবে।
+
+### লগইন নিয়ে দুটো সতর্কতা (এখনই জানা দরকার)
+
+- hotspot profile: `login-by=mac,http-pap` · `use-radius=yes` · `radius-accounting=yes`; user `admin`-এর **কোনো password সেট করা নেই**।
+- RADIUS reachability (router থেকে ping):
+  | server | অবস্থা |
+  |---|---|
+  | `Torongo RADIUS Cloud` 192.46.212.67 | ✅ reachable, 56–82 ms |
+  | `Torongo RADIUS Backup 1` 188.42.81.135 | ✅ কোনো error নেই (`status` খালি) |
+  | `Torongo RADIUS Backup 2` 35.154.245.13 | ❌ `connect:Network unreachable`, ping 100% loss |
+- `use-radius=yes` থাকায় **RADIUS-এ না থাকা ইউজার reject হবে** — `admin`/ফাঁকা password দিয়ে লগইন হবে না (50001 কেসে ঠিক এটাই হয়েছিল)। পোর্টাল টেস্টের আগে ঠিক করুন: হয় RADIUS-এ ওই ইউজার বানান, নয়তো `use-radius=no` করে লোকাল ইউজার দিয়ে টেস্ট করুন।
+
+---
+
+## ৮. রোলব্যাক (দরকার হলে)
 
 ```rsc
 /interface bridge add name=bridgeLocal admin-mac=D0:EA:11:87:F8:E7 auto-mac=no comment=defconf
@@ -124,13 +191,14 @@ bridge ভাঙার আগে ধরা হয়েছিল: WAN-এর IP 
 
 ---
 
-## ৭. ঝুঁকি / খেয়াল রাখার বিষয়
+## ৯. ঝুঁকি / খেয়াল রাখার বিষয়
 
 1. **একই সময়ে Winbox-এ অন্য কনফিগ হচ্ছে।** লগ বলছে ২৩:৪৭:৩৫-এ `sumon@10.10.0.1` (winbox/terminal) নিজে থেকেই——
    - ৩টি RADIUS server যোগ করেছেন: `Torongo RADIUS Cloud 192.46.212.67`, `Backup 1 188.42.81.135`, `Backup 2 35.154.245.13` (port 2812/2813);
    - hotspot profile `default` বদলেছেন: `login-by=mac,http-pap`, `use-radius=yes`, `radius-accounting=yes`;
-   - `hotspot1`: `idle-timeout=30m`, `keepalive-timeout=5m`, `addresses-per-mac=20`।
-   ⇒ এই সেশন থেকে **ঐ সেটিংসগুলো ফেরানো হয়নি** (আপনার নিজের করা কাজ, ইচ্ছাকৃতভাবে হাত দেওয়া হয়নি)।
+   - `hotspot1`: `idle-timeout=30m`, `keepalive-timeout=5m`, `addresses-per-mac=20`;
+   - `/ip firewall mangle`-এ ৫টি `HS-TTL: allow ...` rule (DHCP + TTL 64/128/1/255 accept, `in-interface=ether3`) — এগুলো bridge delete-এর পর, ২৩:৫৬-এর export-এ দেখা গেছে।
+   ⇒ এই সেশন থেকে **ঐ সেটিংসগুলো ফেরানো হয়নি** (আপনার নিজের করা কাজ, ইচ্ছাকৃতভাবে হাত দেওয়া হয়নি)। TTL rule গুলো tethering-detection bypass-এর চেষ্টা; hotspot ক্লায়েন্টের ক্ষেত্রে এগুলোর প্রভাব পরে টেস্টে দেখা দরকার।
 2. **RADIUS unreachable হলে লগইন আটকে যেতে পারে** — আগের 50001 কেসে `35.154.245.13` unreachable ছিল। hotspot চালু হওয়ার পর RADIUS-ভিত্তিক লগইন আলাদা করে টেস্ট করা দরকার।
 3. **কোনো firewall filter rule নেই** + `ftp`/`telnet`/`www`/`api`/`winbox`/`ssh` সব খোলা + দুর্বল পাসওয়ার্ড (`sumon/123`) + `allow-remote-requests=yes` → হাবের `50016/60016` দিয়ে যে কেউ ঢুকতে পারে। আলাদা অনুমোদন পেলে input filter + service বন্ধ + পাসওয়ার্ড বদল করানো যাবে।
 4. `10.5.50.1/23` = `/23` (৫১০ ক্লায়েন্ট) — ছোট ছোট পোর্টালের জন্য বেশি; দরকার হলে পরে `/24`-এ নামানো যায় (এখন কিছু করা হয়নি)।
