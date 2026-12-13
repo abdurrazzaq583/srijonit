@@ -227,6 +227,49 @@ login                       → শুধু local user `admin` দিয়ে 
 
 ---
 
+## ৫A. `bridge1` মুছে ফেললে SSTP / Global Online-এ প্রভাব পড়বে?
+
+**উত্তর: না — কোনো প্রভাব পড়বে না।** প্রমাণ:
+
+| পরীক্ষা | ফল |
+|---|---|
+| WAN কোন interface-এ? | **`ether1`** (*3) — `bridge1`-এর সদস্য **নয়** |
+| SSTP client | `Torongo-VPN` (*12) → `vpn.torongo.app:443`, `connect-to`, `add-default-route=false`, `running=true` |
+| Tunnel address | `192.168.89.1/32` **Torongo-VPN**-এর উপরে (bridge-এর সাথে সম্পর্ক নেই) |
+| Hub route | `10.10.0.1/32 via Torongo-VPN` |
+| Default route | `0.0.0.0/0 via 192.168.0.1` (**ether1**) |
+| `bridge1`-এ কী আছে? | শুধু LAN `10.5.50.0/23` |
+| Bridge firewall | `use-ip-firewall=false` (bridge-এ firewall জড়ানো নেই) |
+| Firewall rule-এ bridge? | **নেই** — দুটো rule-ই আগে থেকেই `invalid=true`, `.about=no interface` (*10 / *F = আর নেই এমন interface) |
+| NAT rule-এ bridge? | **নেই** — `src-address=10.5.50.0/23` দিয়ে, interface দিয়ে নয় |
+| Mangle | কোনো rule নেই |
+
+⇒ SSTP ও API/global access পুরোটাই `ether1` + `Torongo-VPN`-এর উপরে চলে। `bridge1` শুধু LAN-এর জন্য।
+
+### `bridge1` মুছলে ঠিক কী ঘটবে
+
+| আগে | পরে |
+|---|---|
+| `ether2–ether10`, `sfp1` = `slave=true` (bridge port) | সব **স্বাধীন** interface, `slave=false` |
+| `10.5.50.1/23` ether4–ether10-এ (slave তাই **কাজ করত না**) | ওই ৭টি পোর্টেই **সত্যিকারের gateway** হয়ে যাবে |
+| `dhcp1–dhcp7` = `invalid=true` | **`invalid=false`** — DHCP চলবে |
+| `hotspot4–hotspot10` = `invalid=true` | **`invalid=false`** — hotspot + login page চলবে ✅ |
+| `10.5.50.0/23 via bridge1` রুট ×7 | পোর্ট-ভিত্তিক connected route |
+| ether2 / ether3 | কোনো address/DHCP/hotspot নেই → **ফাঁকা পোর্ট** |
+
+### তুলনা — দুটো পথ
+
+| | **bridge1 রেখে** (আগের রিপোর্টের ধাপ ১–৩) | **bridge1 মুছে** |
+|---|---|---|
+| পোর্ট কয়টা ক্লায়েন্ট পাবে | সব (ether2–10) একই LAN | শুধু ether4–10 |
+| hotspot/DHCP সংখ্যা | ১টি (পরিষ্কার) | ৭টি (একই subnet, আলাদা L2) |
+| এক পোর্ট থেকে আরেক পোর্টে গেলে | IP একই থাকে (roaming সহজ) | নতুন IP নিতে হবে |
+| ভবিষ্যতে রক্ষণাবেক্ষণ | সহজ | জটিল (৭টি একই subnet) |
+
+⇒ **SSTP-এ ঝুঁকি নেই**, কিন্তু LAN-এর জন্য `bridge1` রেখে সেটাকেই hotspot জোন বানানো বেশি পরিষ্কার।
+
+> ⚠️ যেভাবেই হোক, **DNS ঠিক না করলে login page খুলবে না**: `dns-name=BD-NET.login` অথচ `/ip dns static` খালি, আর DHCP network-এ `dns-server=` খালি।
+
 ## ৬. নিরাপত্তা সতর্কতা (এই রাউটারে আলাদা করে দেখা দরকার)
 
 এই রাউটারের API user `123`-এর password অত্যন্ত দুর্বল — এবং 8291/8728/80 ইন্টারনেটে খোলা (পূর্বের রিপোর্টেও উল্লেখ করা হয়েছে)। যত দ্রুত সম্ভব শক্ত password ও `address=` restriction দেওয়া উচিত।
