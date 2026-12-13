@@ -150,7 +150,12 @@ API session ৫ মিনিট ধরে কাউন্টডাউন দে�
 
 - অর্থাৎ reboot-এর পর **~৯০ সেকেন্ড** রিমোট access বন্ধ ছিল, তারপর নিজে থেকেই ফিরে এসেছে — किसी হাত দেওয়া লাগেনি।
 - কারণ: `/system ntp/client` **disabled** (`status=stopped`) → boot-এ ঘড়ি ৩৬ সেকেন্ড পিছিয়ে ছিল → SSTP-র MS-CHAP auth ফেল করে। ঘড়ি ঠিক হওয়ার পরই tunnel উঠে।
-- **সুপারিশ (additive, এখনো করা হয়নি):** `/system ntp client add enabled=yes servers=pool.ntp.org` — ভবিষ্যতে প্রতি reboot-এ এই ~১ মিনিটের delay থাকবে না।
+- **ঠিক করা হয়েছে (০০:০৯, আপনার অনুমোদনে):**
+  ```
+  /system ntp client set enabled=yes servers=pool.ntp.org
+  → ২০ সেকেন্ড পর: status=synchronized · synced-server=pool.ntp.org · synced-stratum=2 · system-offset=4.633
+  ```
+  ⇒ এখন থেকে প্রতিটি boot-এ ঘড়ি দ্রুত ঠিক হবে, SSTP-র auth ফেল করবে না।
 
 ### নতুন backup (hotspot সক্রিয় অবস্থায়)
 
@@ -175,7 +180,7 @@ API session ৫ মিনিট ধরে কাউন্টডাউন দে�
   | `Torongo RADIUS Cloud` 192.46.212.67 | ✅ reachable, 56–82 ms |
   | `Torongo RADIUS Backup 1` 188.42.81.135 | ✅ কোনো error নেই (`status` খালি) |
   | `Torongo RADIUS Backup 2` 35.154.245.13 | ❌ `connect:Network unreachable`, ping 100% loss |
-- `use-radius=yes` থাকায় **RADIUS-এ না থাকা ইউজার reject হবে** — `admin`/ফাঁকা password দিয়ে লগইন হবে না (50001 কেসে ঠিক এটাই হয়েছিল)। পোর্টাল টেস্টের আগে ঠিক করুন: হয় RADIUS-এ ওই ইউজার বানান, নয়তো `use-radius=no` করে লোকাল ইউজার দিয়ে টেস্ট করুন।
+- `use-radius=yes` থাকায় **RADIUS-এ না থাকা ইউজার reject হবে** — `admin`/ফাঁকা password দিয়ে লগইন হবে না (50001 কেসে ঠিক এটাই হয়েছিল)। **সিদ্ধান্ত (১৪ ডিসে ০০:১০):** `use-radius` যেমন আছে তেমনই থাকবে; RADIUS প্যানেলে ইউজার/প্যাকেজ বানিয়ে সেই ইউজার দিয়েই ether3 টেস্ট হবে।
 
 ---
 
