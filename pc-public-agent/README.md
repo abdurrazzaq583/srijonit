@@ -90,6 +90,8 @@ PCAgent.exe install
 | API listen address | `0.0.0.0:8777` (ডিফল্ট) |
 | API token | খালি রাখলে অটো generate হবে — **এটা কপি করে রাখুন** |
 | Enable L3 routing to LAN | `n` (শুধু LAN subnet route চাইলে `y`) |
+| Send ALL internet traffic through the VPN? | সব bandwidth tunnel দিয়ে পাঠাতে `y` (পরে `PCAgent.exe tunnel full`) |
+| NAT LAN devices out through the VPN? | LAN ডিভাইসও VPN দিয়ে চালাতে `y` (পরে `PCAgent.exe nat on 192.168.0.0/24`) |
 
 ইনস্টলার নিজেই করে:
 - config → `C:\ProgramData\PCAgent\agent.json`
@@ -175,7 +177,77 @@ PCAgent.exe client -agent http://45.79.121.156:20777 -token TOKEN `
 
 ---
 
-## ৫. সীমাবদ্ধতা (সত্যি কথা)
+## ৫. সব bandwidth VPN দিয়ে পাঠানো (MikroTik আর upstream ব্যবহার করবে না)
+
+লক্ষ্য: PC + তার LAN-এর সব ডিভাইস (MikroTik, OLT, WiFi client) ইন্টারনেট পাবে
+**শুধু VPN tunnel দিয়ে** — লোকাল ISP (upstream) দিয়ে নয়।
+
+```
+ ISP (upstream)  ✗  ব্যবহার হবে না
+ MikroTik ──► PC (192.168.0.103) ──► SSTP tunnel ──► Mumbai hub ──► Internet
+```
+
+### ধাপ ১ — PC-তে full tunnel
+
+```powershell
+PCAgent.exe tunnel full          # PC-র নিজের সব traffic-ও VPN দিয়ে যাবে
+PCAgent.exe nat on 192.168.0.0/24   # LAN ডিভাইসগুলো VPN দিয়ে NAT হবে
+PCAgent.exe status
+```
+
+`tunnel full` যা করে:
+- Windows VPN entry আবার তৈরি হয় **split tunneling ছাড়া** → `0.0.0.0/0` route VPN-এর দিকে যায়
+- VPN adapter-এর metric `1` করে দেওয়া হয়, যাতে ISP-র route হারিয়ে যায়
+- `nat on` → IP forwarding + `WinNAT` চালু, LAN ট্রাফিক tunnel-এ NAT হয়
+
+### ধাপ ২ — MikroTik-এর default route PC-র দিকে
+
+`ros\mikrotik-via-pc.rsc` ফাইলটা Winbox-এ import করুন, বা হাতে:
+
+```rsc
+# ISP-র সব default route সরান
+/ip route remove [find where dst-address="0.0.0.0/0" and !disabled]
+
+# সব ট্রাফিক PC (=VPN)-এর দিকে
+/ip route add dst-address=0.0.0.0/0 gateway=192.168.0.103 comment="via-PCAgent-VPN" distance=1
+
+# LAN → PC masquerade
+/ip firewall nat add chain=srcnat out-interface=bridge action=masquerade comment="nat-to-pcagent"
+
+# DNS
+/ip dns set servers=1.1.1.1,8.8.8.8 allow-remote-requests=yes
+```
+
+`192.168.0.103` আর `bridge` — নিজের PC-র LAN IP ও interface নাম বসান।
+
+### ধাপ ৩ — Hub-এ masquerade (নাহলে ইন্টারনেট আসবে না)
+
+```rsc
+/ip firewall nat add chain=srcnat out-interface=<wan> action=masquerade
+```
+
+### ধাপ ৪ — যাচাই
+
+PC-তে:
+```powershell
+Get-NetRoute -DestinationPrefix '0.0.0.0/0' | Format-Table ifIndex,NextHop,RouteMetric
+```
+VPN adapter-এর metric সবচেয়ে কম হওয়া উচিত।
+
+MikroTik-এ:
+```rsc
+/ip route print where dst-address="0.0.0.0/0"
+/tool traceroute 8.8.8.8 count=3
+```
+traceroute-এর প্রথম hop `192.168.0.103`, তারপর `10.20.0.x` হলে ট্রাফিক VPN দিয়ে যাচ্ছে।
+
+> **সতর্কতা:** full tunnel চালু থাকলে PC-র ইন্টারনেটও hub দিয়ে যাবে — hub বন্ধ/ডাউন
+> হলে PC-ও অফলাইন। ফিরতে: `PCAgent.exe tunnel split` → MikroTik-এ ISP route ফিরিয়ে দিন
+> (`ros\mikrotik-via-pc.rsc`-এর শেষে rollback কমান্ড আছে)।
+
+---
+
+## ৬. সীমাবদ্ধতা (সত্যি কথা)
 
 - **MAC-level access নেই।** SSTP/L2TP হলো Layer-3। তাই রিমোট থেকে
   MAC-Telnet / Winbox-MAC (`//` দিয়ে MAC address) কাজ করবে না — IP দিয়ে
@@ -183,12 +255,15 @@ PCAgent.exe client -agent http://45.79.121.156:20777 -token TOKEN `
 - **Hub ছাড়া "public" হবে না।** PC নিজে থেকে ইন্টারনেটে public হতে পারে না
   (CGNAT/ISP)। তাই একটা public endpoint (আপনার CHR) বাধ্যতামূলক।
 - **PC বন্ধ / ইন্টারনেট গেলে** কিছুই কাজ করবে না।
+- **Full tunnel চালু থাকলে hub-ই একমাত্র রাস্তা** — hub/VPS ডাউন হলে PC + LAN-এর
+  ইন্টারনেটও বন্ধ। ব্যাকআপ চাইলে MikroTik-এ ISP route `distance=10` দিয়ে রাখুন
+  (normal-এ ব্যবহার হবে না, hub গেলে কিছুক্ষণে ফিরে আসবে)।
 - Windows-এর বিল্ট-ইন VPN **একই PC-তে একাধিক concurrent SSTP** নেয় না —
   এজেন্ট একটাই টানেল রাখে, সেটাই যথেষ্ট।
 
 ---
 
-## ৬. ট্রাবলশুটিং
+## ৭. ট্রাবলশুটিং
 
 | লক্ষণ | কারণ / সমাধান |
 |---|---|
@@ -209,7 +284,7 @@ Get-Content C:\ProgramData\PCAgent\agent.log -Wait -Tail 50
 
 ---
 
-## ৭. আনইনস্টল
+## ৮. আনইনস্টল
 
 ```
 PCAgent.exe uninstall
@@ -220,20 +295,23 @@ task + firewall rule + VPN hangup মুছে যাবে। ফাইল থ�
 
 ---
 
-## ৮. ফাইল স্ট্রাকচার
+## ৯. ফাইল স্ট্রাকচার
 
 ```
 pc-public-agent\
-  agent\            Go source (stdlib only, কোনো external dependency নেই)
-    main.go         install / run / status / client / uninstall
-    api.go          HTTP API (exec, tcp, fs, devices)
-    vpn.go          SSTP/L2TP dial + auto-reconnect
-    nat.go          optional L3 routing + WinNAT
-    client.go       local port → remote LAN TCP forwarder
-  ros\pca-hub.rsc   hub-side RouterOS script
-  build.ps1         PCAgent.exe বানানোর স্ক্রিপ্ট
-  dist\PCAgent.exe  বিল্ড করা বাইনারি
-  SECURITY.md       নিরাপত্তা নোট
+  agent\                  Go source (stdlib only, কোনো external dependency নেই)
+    main.go               install / run / status / tunnel / nat / client / uninstall
+    api.go                HTTP API (exec, tcp, fs, devices)
+    vpn.go                SSTP/L2TP dial + auto-reconnect + full-tunnel metric
+    nat.go                L3 routing + WinNAT (LAN → VPN)
+    client.go             local port → remote LAN TCP forwarder
+  ros\pca-hub.rsc         hub-side RouterOS script
+  ros\mikrotik-via-pc.rsc MikroTik-এর সব ট্রাফিক PC/VPN দিয়ে পাঠানোর স্ক্রিপ্ট
+  build.ps1               PCAgent.exe বানানোর স্ক্রিপ্ট
+  test-agent.ps1          smoke test (health / exec / devices / tcp)
+  dist\PCAgent.exe        বিল্ড করা বাইনারি
+  README.md               এই ফাইল
+  SECURITY.md             নিরাপত্তা নোট
 ```
 
 Rebuild করতে:

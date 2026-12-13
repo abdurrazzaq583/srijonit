@@ -50,7 +50,7 @@ func ensureProfile(h HubConfig) error {
 	b.WriteString("if (Get-VpnConnection -Name $n -AllUserConnection -ErrorAction SilentlyContinue) { 'exists'; exit 0 };")
 	b.WriteString("$p=@{Name=$n;ServerAddress=" + psQuote(h.Server) + ";AllUserConnection=$true;Force=$true;")
 	b.WriteString("AuthenticationMethod=@(" + authList + ");EncryptionLevel=" + psQuote(enc) + ";")
-	if h.SplitTunnel {
+	if h.SplitTunnel && !h.FullTunnel {
 		b.WriteString("SplitTunneling=$true;")
 	}
 	if connType == "l2tp" {
@@ -127,6 +127,9 @@ func vpnLoop(h HubConfig, stop <-chan struct{}) {
 		}
 		failures = 0
 		log.Printf("tunnel up, local tunnel addresses: %v", tunnelIPs())
+		if h.FullTunnel {
+			preferTunnelRoute(h.ConnName)
+		}
 	}
 
 	try()

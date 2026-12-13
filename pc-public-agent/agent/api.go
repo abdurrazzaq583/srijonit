@@ -406,6 +406,9 @@ func (s *srv) vpnReconnect(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 502, map[string]any{"error": err.Error()})
 		return
 	}
+	if s.cfg.Hub.FullTunnel {
+		preferTunnelRoute(s.cfg.Hub.ConnName)
+	}
 	writeJSON(w, 200, map[string]any{"ok": true, "tunnelIPs": tunnelIPs()})
 }
 

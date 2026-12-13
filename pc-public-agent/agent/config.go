@@ -28,7 +28,14 @@ type HubConfig struct {
 	L2TPPsk     string `json:"l2tpPsk"`
 	Encryption  string `json:"encryption"` // optional | required | maximum
 	SplitTunnel bool   `json:"splitTunnel"`
+	FullTunnel  bool   `json:"fullTunnel"` // true = সব traffic VPN দিয়ে (split tunnel বন্ধ)
 	AutoConnect bool   `json:"autoConnect"`
+}
+
+// NATConfig: LAN-এর ডিভাইসগুলো (MikroTik, OLT...) PC হয়ে VPN দিয়ে ইন্টারনেট পাবে.
+type NATConfig struct {
+	Enabled bool     `json:"enabled"`
+	Subnets []string `json:"subnets"`
 }
 
 // APIConfig controls the remote control API that AI agents / humans use.
@@ -52,6 +59,7 @@ type Config struct {
 	Hub     HubConfig `json:"hub"`
 	API     APIConfig `json:"api"`
 	LAN     LANConfig `json:"lan"`
+	NAT     NATConfig `json:"nat"`
 	LogFile string    `json:"logFile"`
 }
 
@@ -84,6 +92,7 @@ func defaultConfig() *Config {
 			ExecTimeout: 120,
 		},
 		LAN: LANConfig{EnableRouting: false},
+		NAT: NATConfig{Enabled: false},
 		LogFile: filepath.Join(dataDir(), "agent.log"),
 	}
 }

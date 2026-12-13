@@ -87,6 +87,20 @@ func installWizard() {
 		cfg.LAN.Subnets = []string{ask("LAN subnet", "192.168.0.0/24")}
 	}
 
+	if strings.EqualFold(ask("Send ALL internet traffic through the VPN? (y/n)", "n"), "y") {
+		cfg.Hub.FullTunnel = true
+		cfg.Hub.SplitTunnel = false
+	}
+
+	if strings.EqualFold(ask("NAT LAN devices (MikroTik/OLT) out through the VPN? (y/n)", "n"), "y") {
+		cfg.NAT.Enabled = true
+		def := "192.168.0.0/24"
+		if len(cfg.LAN.Subnets) > 0 {
+			def = cfg.LAN.Subnets[0]
+		}
+		cfg.NAT.Subnets = []string{ask("NAT subnet", def)}
+	}
+
 	if err := saveConfig(cfg); err != nil {
 		fmt.Println("ERROR writing config:", err)
 		os.Exit(1)
@@ -157,6 +171,7 @@ func uninstall() {
 	if cfg, err := loadConfig(); err == nil {
 		vpnHangup(cfg.Hub.ConnName)
 	}
+	disableRouting()
 	fmt.Println("service/task/firewall removed.")
 	fmt.Println("files kept in", installDir, "and", dataDir(), "- delete manually if you want.")
 }
@@ -204,7 +219,7 @@ func runAgent() {
 	}
 	setupLogging(cfg.LogFile)
 	log.Printf("=== %s %s starting (pid %d) ===", appName, version, os.Getpid())
-	if cfg.LAN.EnableRouting {
+	if cfg.NAT.Enabled || cfg.LAN.EnableRouting {
 		if err := enableRouting(cfg); err != nil {
 			log.Printf("routing setup: %v", err)
 		}
@@ -239,6 +254,82 @@ func printStatus() {
 	fmt.Printf("token       : %s (see %s)\n", tok, configPath())
 }
 
+// ---------------- full tunnel / NAT toggles ----------------
+
+func tunnelModeCmd() {
+	mustAdmin()
+	mode := "full"
+	if len(os.Args) > 2 {
+		mode = strings.ToLower(os.Args[2])
+	}
+	cfg, err := loadConfig()
+	if err != nil {
+		fmt.Println("ERROR:", err)
+		os.Exit(1)
+	}
+	switch mode {
+	case "full":
+		cfg.Hub.FullTunnel = true
+		cfg.Hub.SplitTunnel = false
+	case "split":
+		cfg.Hub.FullTunnel = false
+		cfg.Hub.SplitTunnel = true
+	default:
+		fmt.Println("usage: PCAgent.exe tunnel full|split")
+		return
+	}
+	if err := saveConfig(cfg); err != nil {
+		fmt.Println("ERROR saving config:", err)
+		os.Exit(1)
+	}
+	vpnHangup(cfg.Hub.ConnName)
+	ps("Remove-VpnConnection -Name " + psQuote(cfg.Hub.ConnName) + " -AllUserConnection -Force -ErrorAction SilentlyContinue")
+	if err := ensureProfile(cfg.Hub); err != nil {
+		fmt.Println("ERROR:", err)
+	}
+	if err := vpnDial(cfg.Hub); err != nil {
+		fmt.Println("WARN:", err)
+	}
+	if mode == "full" {
+		preferTunnelRoute(cfg.Hub.ConnName)
+	}
+	fmt.Printf("tunnel mode = %s (config: %s)\n", mode, configPath())
+}
+
+func natCmd() {
+	mustAdmin()
+	sub := "192.168.0.0/24"
+	on := true
+	if len(os.Args) > 2 && strings.ToLower(os.Args[2]) == "off" {
+		on = false
+	}
+	if len(os.Args) > 3 {
+		sub = os.Args[3]
+	}
+	cfg, err := loadConfig()
+	if err != nil {
+		fmt.Println("ERROR:", err)
+		os.Exit(1)
+	}
+	cfg.NAT.Enabled = on
+	if on {
+		cfg.NAT.Subnets = []string{sub}
+	}
+	if err := saveConfig(cfg); err != nil {
+		fmt.Println("ERROR:", err)
+		os.Exit(1)
+	}
+	if on {
+		if err := enableRouting(cfg); err != nil {
+			fmt.Println("WARN:", err)
+		}
+		fmt.Printf("NAT on for %s -> traffic goes out through the VPN\n", sub)
+	} else {
+		disableRouting()
+		fmt.Println("NAT off")
+	}
+}
+
 // ---------------- main ----------------
 
 func main() {
@@ -256,6 +347,10 @@ func main() {
 		runAgent()
 	case "status":
 		printStatus()
+	case "tunnel":
+		tunnelModeCmd()
+	case "nat":
+		natCmd()
 	case "version", "-v", "--version":
 		fmt.Println(appName, version)
 	case "client":
@@ -281,6 +376,9 @@ commands:
   install      install/configure the agent (run as administrator)
   run          run the agent in foreground (used by the scheduled task)
   status       show current state
+  tunnel full  all traffic (PC + LAN) goes through the VPN
+  tunnel split PC keeps its own internet, VPN only for the hub
+  nat on|off [subnet]   NAT LAN devices out through the VPN
   client ...   forward a local port through the agent to a LAN device
   uninstall    remove task + firewall rules
 
