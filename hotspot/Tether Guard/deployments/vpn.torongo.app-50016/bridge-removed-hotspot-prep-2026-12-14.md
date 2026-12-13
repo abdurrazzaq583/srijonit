@@ -168,7 +168,7 @@ API session ৫ মিনিট ধরে কাউন্টডাউন দে�
 
 ## ৭. এখন শুধু যা বাকি
 
-1. **`ether3`-এ কেবল** (পোর্ট ৩)। কেবল লাগালেই `ether3 running=true` → `dhcp1` `invalid` চলে যাবে → ক্লায়েন্ট `10.5.50.x` পাবে → ব্রাউজারে `SKYNET.login` পোর্টাল। **রাউটার সাইডে আর কোনো কাজ নেই।**
+1. ~~**`ether3`-এ কেবল**~~ → **হয়ে গেছে (১৪ ডিসে ০০:১৩):** `ether3 running=true`, `dhcp1 invalid=false`, ক্লায়েন্ট live — §১০ দেখুন। **রাউটার সাইডে আর কোনো কাজ নেই।**
 2. রাউটারের নিজের ভেতর থেকে পোর্টাল pages যাচাই করা যায়নি — `device-mode`-এ **`fetch=false`** (`/tool fetch` → *"not allowed by device-mode"*)। তাই ether3-এ একটা ল্যাপটপ/মোবাইল লাগিয়ে ব্রাউজার দিয়েই চূড়ান্ত টেস্ট করতে হবে।
 
 ### লগইন নিয়ে দুটো সতর্কতা (এখনই জানা দরকার)
@@ -207,6 +207,36 @@ API session ৫ মিনিট ধরে কাউন্টডাউন দে�
 2. **RADIUS unreachable হলে লগইন আটকে যেতে পারে** — আগের 50001 কেসে `35.154.245.13` unreachable ছিল। hotspot চালু হওয়ার পর RADIUS-ভিত্তিক লগইন আলাদা করে টেস্ট করা দরকার।
 3. **কোনো firewall filter rule নেই** + `ftp`/`telnet`/`www`/`api`/`winbox`/`ssh` সব খোলা + দুর্বল পাসওয়ার্ড (`sumon/123`) + `allow-remote-requests=yes` → হাবের `50016/60016` দিয়ে যে কেউ ঢুকতে পারে। আলাদা অনুমোদন পেলে input filter + service বন্ধ + পাসওয়ার্ড বদল করানো যাবে।
 4. `10.5.50.1/23` = `/23` (৫১০ ক্লায়েন্ট) — ছোট ছোট পোর্টালের জন্য বেশি; দরকার হলে পরে `/24`-এ নামানো যায় (এখন কিছু করা হয়নি)।
+
+---
+
+## ১০. লাইভ সেশন স্ন্যাপশট (১৪ ডিসে ০১:০৭, router uptime 52m)
+
+পোর্ট ৩-এ কেবল লাগানোর পর (`ether3` up 00:13:00) সব ঠিকঠাক চলছে:
+
+| চেক | ফল |
+|---|---|
+| `ether3` | **running=true** (link 00:13:00) |
+| `dhcp1` | **`invalid=false`** ✅ · lease 3d · pool `hs-pool-4` |
+| DHCP lease | ৪টি bound: `10.5.51.251–254` (host-name `SUMON-SONIYA`, `V2248`) |
+| `hotspot1` | `proxy-status=running` · `invalid=false` |
+| active session | **৩টি** — সব `radius=true`, `login-by=http-pap` |
+
+### একই ইউজার ৩টি ডিভাইসে লগইন (RADIUS অনুমোদিত)
+
+| # | user | MAC | IP | uptime | ডিভাইস |
+|---|---|---|---|---|---|
+| 1 | `85201894` | `40:B0:34:EB:D5:9D` | `10.5.51.251` | 9m52s | Windows (`SUMON-SONIYA`, MSFT 5.0) |
+| 2 | `85201894` | `28:16:AD:37:39:85` | `10.5.51.252` | 1m37s | Windows (`SUMON-SONIYA`, MSFT 5.0) |
+| 3 | `85201894` | `AE:1F:22:6E:3A:1D` | `10.5.51.253` | 13m58s | Android (`V2248`, private MAC) |
+
+- `session-time-left` ≈ **4w1d23h** — RADIUS থেকে দেওয়া লম্বা session।
+- লোকাল সেটিং কোনো limit দিচ্ছে না: user-profile `default` → **`shared-users=unlimited`**, `hotspot1` → `addresses-per-mac=20`।
+- **সিদ্ধান্তের জায়গা:** `use-radius=yes` থাকায় কে কত ডিভাইসে লগইন করতে পারবে তা ঠিক করে **RADIUS** (`Simultaneous-Use`/device-limit), RouterOS নয়। "১ ইউজার = ১ ডিভাইস" চাইলে RADIUS প্যানেলে ওই ইউজারের device limit = 1 করতে হবে (50001 কেসে `Device limit (1) reached` এই ভাবেই এসেছিল)।
+
+### ছোট নোট
+- `ether1` লিংক 00:12:46–00:13:23 (৩৭ সেকেন্ড) down ছিল — কেবল লাগানোর সময়ের নড়াচড়া; SSTP 00:14:55–00:14:58 (৩ সেকেন্ড) drop হয়ে নিজেই ফিরেছে।
+- ৪র্থ লিজ `10.5.51.254` (`D8:0E:29:C8:B7:BF`, `V2248`) এখনো authenticate করেনি — portal খোলা আছে, লগইন হয়নি।
 
 ---
 
