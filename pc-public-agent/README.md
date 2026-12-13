@@ -16,7 +16,7 @@
 |---|---|
 | Hub (your VPS) | `45.79.121.156` (Mumbai CHR, `m-vpn.torongo.app`) |
 | PC → hub | SSTP (default) বা L2TP, port 443 |
-| Tunnel subnet | `10.20.0.0/24` (PC পায় `10.20.0.101`) |
+| Tunnel subnet | `10.30.0.0/24` (PC পায় `10.30.0.101`) — WG-এর `10.20.0.0/24`-এর সাথে clash এড়াতে |
 | Public API | `http://45.79.121.156:20777/` (hub-এ dst-nat) |
 | Auth | `X-Agent-Token` header |
 
@@ -43,17 +43,17 @@ Winbox → New Terminal, অথবা `ros\pca-hub.rsc` ফাইলটা impor
 
 ```rsc
 # ২ক. একটা VPN account (PC-এর জন্য)
-/ppp profile add name=pca-profile local-address=10.20.0.1 \
-    remote-address=10.20.0.100 use-encryption=no
+/ppp profile add name=pca-profile local-address=10.30.0.1 \
+    remote-address=10.30.0.100 use-encryption=no
 /ppp secret add name=pc1 password=<STRONG_PASS> profile=pca-profile \
-    service=sstp remote-address=10.20.0.101
+    service=sstp remote-address=10.30.0.101
 
 # খ. PC-র API পাবলিক পোর্টে খুলে দেওয়া
 /ip firewall nat add chain=dstnat protocol=tcp dst-port=20777 \
-    action=dst-nat to-addresses=10.20.0.101 to-ports=8777
+    action=dst-nat to-addresses=10.30.0.101 to-ports=8777
 
 # গ. (ঐচ্ছিক) PC-র পেছনের LAN-এ route
-/ip route add dst-address=192.168.0.0/24 gateway=10.20.0.101
+/ip route add dst-address=192.168.0.0/24 gateway=10.30.0.101
 ```
 
 ### সার্টিফিকেট সমস্যা (গুরুত্বপূর্ণ)
@@ -105,7 +105,7 @@ PCAgent.exe install
 PCAgent.exe status
 ```
 
-`vpn up : True` আর `tunnel IPs : [10.20.0.101]` দেখলে কাজ শেষ।
+`vpn up : True` আর `tunnel IPs : [10.30.0.101]` দেখলে কাজ শেষ।
 
 ---
 
@@ -179,6 +179,10 @@ PCAgent.exe client -agent http://45.79.121.156:20777 -token TOKEN `
 
 ## ৫. সব bandwidth VPN দিয়ে পাঠানো (MikroTik আর upstream ব্যবহার করবে না)
 
+> **প্রায়োরিটি:** `ros\mikrotik-wg-primary.rsc` = **WireGuard ১ম**, PCAgent (SSTP/PC) **২য়**।
+> hub-এ WireGuard আর PCAgent দুটোই থাকলে এই ফাইলটাই ব্যবহার করুন —
+> `1st-wg` (distance 1) আর `2nd-pcagent` (distance 2), সাথে auto-failover।
+
 লক্ষ্য: PC + তার LAN-এর সব ডিভাইস (MikroTik, OLT, WiFi client) ইন্টারনেট পাবে
 **শুধু VPN tunnel দিয়ে** — লোকাল ISP (upstream) দিয়ে নয়।
 
@@ -239,11 +243,32 @@ MikroTik-এ:
 /ip route print where dst-address="0.0.0.0/0"
 /tool traceroute 8.8.8.8 count=3
 ```
-traceroute-এর প্রথম hop `192.168.0.103`, তারপর `10.20.0.x` হলে ট্রাফিক VPN দিয়ে যাচ্ছে।
+traceroute-এর প্রথম hop `192.168.0.103`, তারপর `10.30.0.x` হলে ট্রাফিক VPN দিয়ে যাচ্ছে।
 
 > **সতর্কতা:** full tunnel চালু থাকলে PC-র ইন্টারনেটও hub দিয়ে যাবে — hub বন্ধ/ডাউন
 > হলে PC-ও অফলাইন। ফিরতে: `PCAgent.exe tunnel split` → MikroTik-এ ISP route ফিরিয়ে দিন
 > (`ros\mikrotik-via-pc.rsc`-এর শেষে rollback কমান্ড আছে)।
+
+### ৫ক. WireGuard ১ম, PCAgent ২য় (দুটোই থাকলে)
+
+MikroTik সরাসরি hub-এ WireGuard দিয়ে যাবে, আর PC-র PCAgent পথটা ব্যাকআপ থাকবে:
+
+```rsc
+# 1st
+/ip route add dst-address=0.0.0.0/0 gateway=wg-torongo      distance=1 comment="1st-wg"
+# 2nd
+/ip route add dst-address=0.0.0.0/0 gateway=192.168.0.103  distance=2 comment="2nd-pcagent"
+
+/ip firewall nat add chain=srcnat out-interface=wg-torongo action=masquerade comment="nat-wg"
+```
+
+WireGuard interface কখনো "down" হয় না, তাই failover-এর জন্য একটা health-check
+scheduler দরকার — পুরোটা `ros\mikrotik-wg-primary.rsc`-এ আছে (৩০s পরপর
+hub-এ ping, fail করলে distance উল্টে যায়)।
+
+> ⚠️ **key কখনো ফাইলে রাখবেন না।** ওই রিপো GitHub-এ push হয়, MEGA-তেও sync হয়।
+> `.rsc` ফাইলে placeholder আছে — private key শুধু Winbox-এ সরাসরি বসান।
+> একবার চ্যাট/ফাইলে লিক হলে hub-এ peer-টা মুছে নতুন keypair বানান।
 
 ---
 
@@ -307,6 +332,7 @@ pc-public-agent\
     client.go             local port → remote LAN TCP forwarder
   ros\pca-hub.rsc         hub-side RouterOS script
   ros\mikrotik-via-pc.rsc MikroTik-এর সব ট্রাফিক PC/VPN দিয়ে পাঠানোর স্ক্রিপ্ট
+  ros\mikrotik-wg-primary.rsc  WireGuard ১ম + PCAgent ২য় (failover সহ)
   build.ps1               PCAgent.exe বানানোর স্ক্রিপ্ট
   test-agent.ps1          smoke test (health / exec / devices / tcp)
   dist\PCAgent.exe        বিল্ড করা বাইনারি
