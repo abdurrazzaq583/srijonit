@@ -4,7 +4,7 @@
 - **Router:** `Blac_Radius1_Branch-2a0201d0-4241-4bc6-ad79-997c49351e6b` · **RB450G** · MIPS 24Kc **680 MHz single core** · 256 MB · RouterOS **7.24 (stable)**
 - **Uptime:** 1h37m · **CPU load:** 1–3% · **Temperature:** 52 °C · **Voltage:** 12.3 V
 - **Router clock:** `2026-11-19 18:2x` (NTP বন্ধ, ঘড়ি ~২৫ দিন পিছিয়ে — শুধু লগের সময় তাই ভুল দেখায়)
-- **ধরন:** সম্পূর্ণ **read-only** — এই সেশনে রাউটারে **কোনো কনফিগারেশন পরিবর্তন করা হয়নি**।
+- **ধরন:** প্রথমে **read-only** অডিট; এরপর ইউজারের অনুমোদনে **ধাপ ১ (route distance) APPLIED** — বিস্তারিত §৭-এ।
 
 ---
 
@@ -186,3 +186,49 @@ NAT                  *1 masquerade (blanket) 5021 packets — কাজ কর�
 | কোনো পরিবর্তনই হয়নি (এই রিপোর্ট) | কিছু করার নেই |
 
 Backup: `/system/backup/save name=pre-wg-route-fix-2026-12-14` (ধাপ ০ চালালে)।
+
+---
+
+## ৭. APPLIED + VERIFIED (শুধু ধাপ ১ — dead WG default route)
+
+**ইউজারের অনুমোদন:** “শুধু route fix apply করো”।
+
+### ৭.১ Backup (আগে)
+```
+/system backup save name=pre-wg-route-fix-2026-12-14     → OK
+/export file=pre-wg-route-fix-2026-12-14                → OK
+```
+> রাউটারের ঘড়ি ২০২৬-১১-১৯ থাকায় backup ফাইলে তারিখ ওইভাবে দেখাবে; নামে 2026-12-14 রাখা হয়েছে।
+
+### ৭.২ পরিবর্তন (একটি মাত্র, revertable)
+```
+/ip route set *8000000C distance=5        # আগে distance=1 (wg-torongo default, ecmp)
+```
+
+### ৭.৩ Before → After (লাইভ মাপা)
+
+| পরিমাপ | আগে | পরে |
+|---|---|---|
+| default route | `wg-torongo` **distance=1, active, ecmp** + WAN distance=1 | `wg-torongo` **distance=5, inactive**; WAN distance=1 একমাত্র active |
+| `ping 8.8.8.8` | **1/5 (80% loss)** | **10/10 (0% loss)**, 30 ms |
+| `ping 1.1.1.1` | **0/5 (100% loss)** | **5/5 (0% loss)**, 6 ms |
+| `ping 192.46.212.67` (RADIUS primary) | **0/5**, status `connect:Network unreachable` | **5/5**, 50 ms, status **পরিষ্কার (খালি)** |
+| `/ip/hotspot/active` | **০** | **১** (`A6:8C:4E:27:0C:B4`, `authorized=true`) |
+| Hotspot লগ | `login failed: RADIUS server is not responding` | `logged in` ✅ (RADIUS উত্তর দিচ্ছে) |
+| Client traffic | — | established TCP:443 থেকে `57.144.86.3`; NAT counter 5021→5106 packets |
+| Walled garden | ৬২ static + ১ dynamic | **অপরিবর্তিত** (৬২ static + ১ dynamic) |
+| `wg-torongo` | handshake fail, rx=0 | **অপরিবর্তিত** (এখনো rx=0) — শুধু route থেকে সরানো হয়েছে, ডিলিট নয় |
+
+### ৭.৪ এখনো বাকি (এই পরিবর্তনের বাইরে)
+
+1. **RADIUS secondary `35.154.245.13` এখনো dead** — ping 100% loss, `status=connect:Network unreachable`। primary কাজ করছে, তাই লগইন হচ্ছে। (এই সার্ভারটি 50016-এও dead ছিল।)
+2. **২টি ক্লায়েন্ট** (`46:D1:A0:F2:B6:88`, `82:E4:DF:53:47:6A`) এখন সুন্দরভাবে deny হচ্ছে — লগ: `User "..." was not found or is unauthorized` → এরা RADIUS/ইউজার ডেটাবেসে নেই (একাউন্ট সমস্যা, কনফিগ সমস্যা নয়)।
+3. `install-hotspot-queue=false` — per-user rate-limit এখনো বসছে না (ধাপ ৩, অনুমোদিত হলে)।
+4. `wg-torongo` tunnel নিজে এখনো dead — হাবের পাশে peer/endpoint ঠিক করতে হবে; ঠিক হলে `distance=1` করে আবার ব্যবহার করা যাবে।
+5. NTP বন্ধ, ঘড়ি ~২৫ দিন পিছিয়ে — লগের সময় ভুল দেখায়।
+
+### ৭.৫ Rollback
+```
+/ip route set *8000000C distance=1
+```
+(অথবা `/system backup load name=pre-wg-route-fix-2026-12-14` — শুধু প্রয়োজন হলে।)
