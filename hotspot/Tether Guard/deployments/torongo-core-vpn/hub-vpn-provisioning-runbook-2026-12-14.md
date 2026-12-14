@@ -231,3 +231,12 @@ Hub-এ **একই dst-port-এ দুই সেট rule** ছিল:
 ---
 
 *সব তথ্য লাইভ: hub API `38.60.235.19:8728` (admin) + বাইরের TCP/HTTP টেস্ট। কোনো password এই ফাইলে নেই; backup ফাইল (credential থাকে) MEGA/Git-এ রাখা হয়নি।*
+
+---
+
+## ৯. হালনাগাদ — ১৪ ডিসেম্বর (slot ১৭ / ১৮)
+
+- **slot ১৭** — `50017/60017/30017` → `10.10.0.18` · user **`AlaminWifi`** · প্যানেল (tg_api_sys) 08:17 UTC-তে বানিয়েছে; এখন **session নেই (stale)**।
+- **slot ১৮** — `50018/60018/30018` → `10.10.0.19` · user **`Alaminwifi`** · 08:23 UTC-তে বানানো; session চালু কিন্তু **ক্লায়েন্ট হাবের IP নেয়নি** (৫০০১৫-স্টাইল; tunnel IP সম্ভবত `10.0.0.1`)। বিস্তারিত: [`alaminwifi-50018-global-login-fail-2026-12-14.md`](alaminwifi-50018-global-login-fail-2026-12-14.md)।
+- `60018`-এর `to-ports=8080` (8291 নয়) — Winbox-এর জন্য যাচাই/সংশোধন দরকার।
+- একই ক্লায়েন্টের দুটো secret + দুটো NAT সেট জীবিত — প্যানেলের duplicate provisioning-এর নতুন নজির (৫০০১৬-এর duplicate-NAT পরিবারের ভিন্ন রূপ)।
