@@ -47,4 +47,4 @@ Apply run: `FAILED_JOBS=0 TOTAL_JOBS=13`। Reboot হয়নি।
 
 ## ৬. নোট
 - পুরনো `HS-TTL-CHECK` chain rules ও interface list অপরিবর্তিত রাখা হয়েছে — শুধু তাদের connective pieces যোগ করা হয়েছে।
-- TTL guard একটি **deterrent**; TTL-修改 tool দিয়ে bypass সম্ভব। IPv6 global prefix যোগ হলে আলাদা rule লাগবে।
+- TTL guard একটি **deterrent**; TTL modification tool দিয়ে bypass সম্ভব। IPv6 global prefix যোগ হলে আলাদা rule লাগবে।
