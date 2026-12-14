@@ -61,3 +61,14 @@ API সেশন এখনো SSTP tunnel (`10.10.0.1:52207 → 192.168.89.1`) �
 4. Unauthorized MAC `B2:25:01:46:65:F3` কে RADIUS DB-তে allow করতে হবে (router-এ নয়)।
 
 Rollback-এর কিছু নেই — কোনো পরিবর্তনই হয়নি।
+
+## ৭. আপডেট — `23:01` (কমান্ড re-apply-র পর)
+
+ব্যবহারকারী নিজে উপরের RADIUS/profile/filter কমান্ডগুলো আবার চালিয়েছেন (লগে `*4/*5/*6` RADIUS client ও `*11` PoD rule নতুন করে যোগ হয়েছে)। পরে লাইভে দেখা গেছে:
+
+- **RADIUS পথ এখন কাজ করছে:** `/ip/hotspot/active`-এ `*A0533FC` — `user=B2:25:01:46:65:F3`, `login-by=mac`, **`radius=true`**, uptime `6m32s`, `3.5 MB in / 23.9 MB out`। 22:38:49-এ একই MAC `not found or is unauthorized` ছিল; 22:54:33-এ আবার চেষ্টা করে সফল হয়েছে → RADIUS DB-তে এখন MAC আছে (বা সার্ভার সাড়া দিয়েছে)।
+- কিন্তু 22:53:39-এ অন্য MAC `00:5F:67:45:D9:F6` এখনও `not found or is unauthorized` — **RADIUS DB-তে সেই MAC নেই**; router থেকে ঠিক করা যাবে না।
+- HTTP-PAP ইউজারনেম (`089659`, `47469945` ইত্যাদি) এখনও RADIUS-এ valid নয় → `invalid username or password` / `RADIUS server is not responding`।
+- `123/123` শুধু router-এর API credential; `/ip/hotspot/user`-এ `123` নেই।
+
+**সিদ্ধান্ত:** router কনফিগারেশন সঠিক; বাকি ব্যর্থতা RADIUS server-side user/MAC database ও credentials-এর সমস্যা, router-এর firewall/forwarding-এ নয়। RADIUS server-এই username/MAC approval ছাড়া router থেকে সমাধান করা যাবে না।
