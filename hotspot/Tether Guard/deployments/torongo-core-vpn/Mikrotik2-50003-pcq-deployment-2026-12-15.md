@@ -4,6 +4,8 @@ Router: `vpn.torongo.app:50003` · identity `Mikrotik2_New-764e67f3-a627-40e1-bc
 
 Workflow: **read-only → backup → apply → verify**. PPPoE server/pool/profiles/users unchanged except rate control; HotSpot/HS-TTL/SSTP/WAN NAT untouched.
 
+> **Update (same day):** PPP profile names are now `5Mbps` … `50Mbps` instead of `pppoe-5M` … `pppoe-50M`. PCQ `address-list`, mangle packet-marks and queue-tree names remain in the `5M` format and are unchanged. See `Mikrotik2-50003-profile-rename-2026-12-15.md`.
+
 ## ১. Read-only baseline
 - ৮টি PPP profile-এ `rate-limit=<speed>M/<speed>M` ছিল; `address-list` খালি; PPP active **খালি**।
 - Queue type-এ কোনো custom PCQ type ছিল না; queue tree **খালি**; simple queue-তে শুধু dynamic `hs-<hotspot>` (VLAN-55-Hotspot) আছে।

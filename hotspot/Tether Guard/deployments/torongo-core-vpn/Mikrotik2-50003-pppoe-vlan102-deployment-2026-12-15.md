@@ -4,6 +4,8 @@ Router: `vpn.torongo.app:50003` · identity `Mikrotik2_New-764e67f3-a627-40e1-bc
 
 Workflow: **read-only check → backup → apply → verify**. HotSpot/RADIUS/SSTP/ existing WAN PPPoE client untouched.
 
+> **Update (same day):** Profile names were later changed from `pppoe-5M` … `pppoe-50M` to `5Mbps` … `50Mbps`. See `Mikrotik2-50003-profile-rename-2026-12-15.md`. Test users and PPPoE server `default-profile` were updated accordingly; pool/VLAN/server interface unchanged.
+
 ## ১. Read-only findings
 - `ether4` **exists, enabled, but `running=false`** (no link). No VLAN was configured on it.
 - PPPoE server menu was **empty**; no PPP secrets (`Himel*` absent); no active PPP sessions.
