@@ -5,6 +5,8 @@
 - **পদ্ধতি:** read-only RouterOS API (`/print`, `/ping`, counter sampling) — **কোনো কনফিগ পরিবর্তন/reboot হয়নি**
 - **এই ফাইলে password/secret নেই**
 
+> ✅ **আপডেট (১২:২৩–১২:৩৫):** নিচের প্রস্তাবিত fix ব্যবহারকারীর অনুমোদনে **apply করা হয়েছে** — বিস্তারিত ও verify: `hotspot\reports\mirsorai-aurenet-50004-pppoe-nat-dns-applied-2026-12-14.md`. (hotspot/SSTP/RADIUS অপরিবর্তিত, reboot নেই।)
+
 ---
 
 ## ০. এক লাইনে উত্তর
