@@ -194,6 +194,13 @@
         .client-selection-bar { display:none; align-items:center; gap:10px; padding:8px 12px; border-bottom:1px solid #e8edf2; background:#f8fbff; font-size:12px; }
         .client-selection-bar.visible { display:flex; }
         .client-selection-bar button { border:0; background:transparent; color:#4d5966; cursor:pointer; font-weight:600; }
+        .client-selection-actions { margin-left:auto; display:flex; align-items:center; gap:7px; }
+        .client-selection-actions .action-icon { width:28px; height:28px; font-size:15px; }
+        .bulk-month-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:7px; max-height:220px; overflow:auto; margin:10px 0; }
+        .bulk-month-option { display:flex; align-items:center; gap:8px; padding:8px 10px; border:1px solid #dce3e9; border-radius:7px; background:#f8fafc; font-size:12px; cursor:pointer; }
+        .bulk-month-option input { accent-color:#f2ae00; }
+        .bulk-recharge-summary { padding:9px 11px; border-radius:7px; background:#f4f7fa; font-size:12px; line-height:1.7; }
+        .bulk-payment-note { display:block; margin-top:6px; color:#52616e; font-size:11px; }
 
         .client-table {
             width: 100%;
@@ -324,9 +331,9 @@
 
         .action-buttons {
             display: grid;
-            grid-template-columns: repeat(2, 26px);
+            grid-template-columns: repeat(3, 26px);
             gap: 2px;
-            min-width: 54px;
+            min-width: 82px;
             justify-content: center;
             align-content: center;
         }
@@ -348,6 +355,7 @@
         .action-settlement { color: #069b88; }
         .action-history, .action-report, .action-edit { color: #0878e8; }
         .action-payment, .action-recharge { color: #e98700; }
+        .action-delete { color:#dc3545; }
         .free-action-label { grid-column:1 / -1; font-size: 10px; align-self: center; }
 
         /* Modal */
@@ -683,7 +691,7 @@
 
         <div id="clientFilterSummary" class="client-filter-summary" data-page="pppoe" style="display:none"></div>
         <div class="client-table-container" data-page="pppoe">
-            <div id="clientSelectionBar" class="client-selection-bar"><strong id="selectedClientCount">0 selected</strong><button type="button" onclick="clearClientSelection()">✕ Cancel</button></div>
+            <div id="clientSelectionBar" class="client-selection-bar"><strong id="selectedClientCount">0 selected</strong><div class="client-selection-actions"><button type="button" onclick="openBulkRechargeModal()" class="action-icon action-recharge" title="Bulk Recharge selected clients" aria-label="Bulk Recharge selected clients">💰</button><button type="button" onclick="openBulkDeleteModal()" class="action-icon action-delete" title="Bulk Delete selected clients" aria-label="Bulk Delete selected clients">🗑️</button><button type="button" onclick="clearClientSelection()">✕ Cancel</button></div></div>
             <table class="client-table">
                 <thead>
                     <tr><th data-column="select" class="client-select-cell"><input type="checkbox" id="selectAllVisibleClients" aria-label="Select all visible clients" onchange="toggleSelectAllVisibleClients(this.checked)"></th><th data-column="client">Client</th><th data-column="zone">Zone</th><th data-column="billing">Billing</th><th data-column="charges">Balance</th><th data-column="status">Status</th><th data-column="paid">Paid Month</th><th data-column="unpaid">Unpaid Month</th><th data-column="actions"><span class="actions-heading">Actions<span class="column-visibility-tools"><button type="button" class="column-visibility-button" onclick="toggleColumnVisibilityMenu(event)" aria-label="Customize table columns" title="Customize table columns">▤</button><span id="columnVisibilityMenu" class="column-visibility-menu" onclick="event.stopPropagation()"></span></span></span></th></tr>
@@ -734,6 +742,42 @@
             <button class="btn btn-primary" style="width:100%;padding:11px" onclick="recordCustomerPayment()">✅ Record Payment</button>
         </div>
     </div>
+</div>
+<!-- Bulk Delete Confirmation Modal -->
+<div id="bulkDeleteConfirmModal" class="modal">
+  <div class="modal-content" style="max-width:460px">
+    <div class="modal-header"><h3>🗑️ Bulk Delete</h3><button class="close-modal" onclick="closeBulkDeleteModal()">✕</button></div>
+    <div class="modal-body">
+      <p id="bulkDeleteMessage" style="margin:0 0 16px"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn btn-outline" onclick="closeBulkDeleteModal()">No</button>
+        <button type="button" class="btn btn-outline" onclick="cancelBulkDeleteAndClear()">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="confirmBulkDelete()">Yes, Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- Bulk Recharge Modal -->
+<div id="bulkRechargeModal" class="modal">
+  <div class="modal-content" style="max-width:620px">
+    <div class="modal-header"><h3>💰 Bulk Recharge</h3><button class="close-modal" onclick="closeBulkRechargeModal()">✕</button></div>
+    <div class="modal-body">
+      <div id="bulkRechargeIntro" class="detail-card" style="margin-bottom:10px"></div>
+      <strong>Select unpaid / partial invoice month(s)</strong>
+      <div id="bulkRechargeMonths" class="bulk-month-list"></div>
+      <div id="bulkRechargeSummary" class="bulk-recharge-summary">Choose one or more months to see eligible clients and total due.</div>
+      <div class="manual-payment-grid" style="margin-top:12px">
+        <div class="form-group"><label for="bulkRechargeAmount">Amount per invoice (৳)</label><input id="bulkRechargeAmount" type="number" min="1" step="1" placeholder="Enter partial amount"></div>
+        <div class="form-group"><label for="bulkRechargeMethod">Payment Method</label><select id="bulkRechargeMethod"><option>Cash</option><option>Bank Transfer</option><option>Mobile Banking</option></select></div>
+      </div>
+      <small class="bulk-payment-note">Partial amount একই selected month-এর প্রতিটি eligible customer-এর invoice-এ যাবে; invoice-এর বাকি due-এর বেশি নেওয়া হবে না। কোনো customer-এর ঐ মাসের invoice Paid বা নেই হলে সেটি বাদ থাকবে।</small>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap">
+        <button type="button" class="btn btn-outline" onclick="closeBulkRechargeModal()">Cancel</button>
+        <button type="button" class="btn btn-outline" onclick="processBulkRecharge('partial')">🔄 Pay Partially</button>
+        <button type="button" class="btn btn-primary" onclick="processBulkRecharge('full')">✅ Pay Full</button>
+      </div>
+    </div>
+  </div>
 </div>
 <!-- Recharge Modal -->
 <div id="rechargeModal" class="modal">
@@ -813,6 +857,7 @@
     let selectedInvoices = [];
     const CLIENT_TABLE_COLUMNS = [{key:"select",label:"Select / Serial"},{key:"client",label:"Client"},{key:"zone",label:"Zone"},{key:"billing",label:"Billing"},{key:"charges",label:"Bill | Balance | Due"},{key:"status",label:"Status"},{key:"paid",label:"Paid Month"},{key:"unpaid",label:"Unpaid Month"},{key:"actions",label:"Actions"}];
     const CLIENT_COLUMN_VISIBILITY_KEY = "ispBillingVisibleColumns_v2_" + APP_BILLING_MODE;
+    const CLIENT_COLUMN_VISIBILITY_BACKUP_KEY = "ispBillingVisibleColumns_" + APP_BILLING_MODE;
     let visibleClientColumns = loadVisibleClientColumns();
     let visibleClientPasswords = new Set();
     let selectedClientIds = new Set();
@@ -1153,8 +1198,9 @@
     }
 
     function loadVisibleClientColumns(){
-        try{const saved=JSON.parse(localStorage.getItem(CLIENT_COLUMN_VISIBILITY_KEY)||"null");if(Array.isArray(saved)){const mapped=saved.map(key=>key==="name"||key==="pppoe"?"client":key==="billing"?"charges":["package","expire","days"].includes(key)?"billing":key);const migrated=mapped.filter((key,index,list)=>list.indexOf(key)===index&&CLIENT_TABLE_COLUMNS.some(column=>column.key===key));if(!migrated.includes("select"))migrated.unshift("select");if(!migrated.includes("zone"))migrated.push("zone");if(!migrated.includes("billing")&&["package","expire","days"].some(key=>saved.includes(key)))migrated.push("billing");return migrated.length?migrated:CLIENT_TABLE_COLUMNS.map(column=>column.key);}}catch(error){console.warn("Column visibility setting could not be loaded.",error);}return CLIENT_TABLE_COLUMNS.map(column=>column.key);
+        try{const saved=JSON.parse(localStorage.getItem(CLIENT_COLUMN_VISIBILITY_KEY)||localStorage.getItem(CLIENT_COLUMN_VISIBILITY_BACKUP_KEY)||"null");if(Array.isArray(saved)){const migrated=saved.filter((key,index,list)=>list.indexOf(key)===index&&CLIENT_TABLE_COLUMNS.some(column=>column.key===key));return migrated.length?migrated:CLIENT_TABLE_COLUMNS.map(column=>column.key);}}catch(error){console.warn("Column visibility setting could not be loaded.",error);}return CLIENT_TABLE_COLUMNS.map(column=>column.key);
     }
+    function saveVisibleClientColumns(){const value=JSON.stringify(visibleClientColumns);try{localStorage.setItem(CLIENT_COLUMN_VISIBILITY_KEY,value);localStorage.setItem(CLIENT_COLUMN_VISIBILITY_BACKUP_KEY,value);return true;}catch(error){console.warn("Column visibility could not be saved persistently.",error);return false;}}
     function populateColumnVisibilityMenu(){
         const menu=document.getElementById("columnVisibilityMenu");if(!menu)return;menu.innerHTML=CLIENT_TABLE_COLUMNS.map(column=>`<label><input type="checkbox" value="${column.key}" ${visibleClientColumns.includes(column.key)?"checked":""} onchange="setClientColumnVisibility('${column.key}',this.checked,this)"><span>${column.label}</span></label>`).join("");applyClientColumnVisibility();
     }
@@ -1162,7 +1208,7 @@
     function setClientColumnVisibility(key,visible,checkbox){
         if(!visible&&visibleClientColumns.length===1){if(checkbox)checkbox.checked=true;return;}
         if(visible&&!visibleClientColumns.includes(key))visibleClientColumns.push(key);else if(!visible)visibleClientColumns=visibleClientColumns.filter(item=>item!==key);
-        try{localStorage.setItem(CLIENT_COLUMN_VISIBILITY_KEY,JSON.stringify(visibleClientColumns));}catch(error){console.warn("Column visibility setting could not be saved.",error);}applyClientColumnVisibility();
+        saveVisibleClientColumns();applyClientColumnVisibility();
     }
     function applyClientColumnVisibility(){
         document.querySelectorAll("[data-column]").forEach(cell=>cell.classList.toggle("column-hidden",!visibleClientColumns.includes(cell.dataset.column)));
@@ -1175,6 +1221,59 @@
     function toggleClientSelection(clientId,checked){if(checked)selectedClientIds.add(clientId);else selectedClientIds.delete(clientId);updateClientSelectionUI([...document.querySelectorAll(".client-row-select")].map(input=>Number(input.value)));}
     function toggleSelectAllVisibleClients(checked){const ids=[...document.querySelectorAll(".client-row-select")].map(input=>Number(input.value));ids.forEach(id=>checked?selectedClientIds.add(id):selectedClientIds.delete(id));renderClientTable(document.getElementById("searchInput").value.toLowerCase());}
     function clearClientSelection(){selectedClientIds.clear();renderClientTable(document.getElementById("searchInput").value.toLowerCase());}
+    function deleteCustomer(clientId){const client=clients.find(item=>item.id===clientId);if(!client)return;if(!confirm(`Delete customer "${client.name}" (${client.pppoeId}) and all of their invoices and payment history? This cannot be undone.`))return;clients=clients.filter(item=>item.id!==clientId);selectedClientIds.delete(clientId);if(selectedClient?.id===clientId){selectedClient=null;closeModals();}persistClientData();updateFreeUsersListButton();renderClientTable(document.getElementById("searchInput").value.toLowerCase());}
+    function openBulkDeleteModal(){
+        const count=selectedClientIds.size;if(!count)return;
+        document.getElementById("bulkDeleteMessage").innerHTML='আপনি <strong>'+count+'</strong> জন selected customer এবং তাদের invoice/payment history delete করতে যাচ্ছেন। এই কাজটি ফেরত আনা যাবে না।';
+        document.getElementById("bulkDeleteConfirmModal").classList.add("active");
+    }
+    function closeBulkDeleteModal(){document.getElementById("bulkDeleteConfirmModal")?.classList.remove("active");}
+    function cancelBulkDeleteAndClear(){closeBulkDeleteModal();clearClientSelection();}
+    function confirmBulkDelete(){
+        const ids=new Set(selectedClientIds);if(!ids.size){closeBulkDeleteModal();return;}
+        const count=ids.size;clients=clients.filter(client=>!ids.has(client.id));
+        if(selectedClient&&ids.has(selectedClient.id)){selectedClient=null;closeModals();}
+        selectedClientIds.clear();closeBulkDeleteModal();persistClientData();updateFreeUsersListButton();
+        renderClientTable(document.getElementById("searchInput").value.toLowerCase());
+        alert(count+" selected customer(s) and their invoices/payment history deleted.");
+    }
+    function getBulkRechargeMonthKey(invoice){return String(invoice.year)+"-"+String(Number(invoice.monthIndex)+1).padStart(2,"0");}
+    function getBulkRechargeCandidates(){
+        const chosen=new Set(selectedClientIds),months=new Map();
+        clients.filter(client=>chosen.has(client.id)).forEach(client=>(client.invoices||[]).forEach(invoice=>{
+            if(!["unpaid","partial"].includes(invoice.status)||Number(invoice.due)<=0)return;
+            const key=getBulkRechargeMonthKey(invoice);if(!months.has(key))months.set(key,{key,label:invoice.month||key,items:[]});
+            months.get(key).items.push({client,invoice});
+        }));
+        return [...months.values()].sort((a,b)=>a.key.localeCompare(b.key));
+    }
+    function openBulkRechargeModal(){
+        if(!selectedClientIds.size)return;
+        const months=getBulkRechargeCandidates();if(!months.length){alert("Selected customer-দের কোনো unpaid বা partial invoice নেই।");return;}
+        document.getElementById("bulkRechargeIntro").innerHTML='<strong>'+selectedClientIds.size+'</strong> জন selected customer · নিচে শুধু unpaid/partial invoice থাকা মাসগুলো দেখানো হয়েছে।';
+        document.getElementById("bulkRechargeMonths").innerHTML=months.map(month=>'<label class="bulk-month-option"><input class="bulk-recharge-month" type="checkbox" value="'+month.key+'" onchange="updateBulkRechargeSummary()"><span>'+month.label+' · '+month.items.length+' invoice · '+month.items.reduce((sum,item)=>sum+Number(item.invoice.due||0),0)+' ৳ due</span></label>').join("");
+        document.getElementById("bulkRechargeAmount").value="";updateBulkRechargeSummary();document.getElementById("bulkRechargeModal").classList.add("active");
+    }
+    function closeBulkRechargeModal(){document.getElementById("bulkRechargeModal")?.classList.remove("active");}
+    function getSelectedBulkRechargeItems(){
+        const keys=new Set([...document.querySelectorAll(".bulk-recharge-month:checked")].map(input=>input.value));if(!keys.size)return[];
+        return clients.filter(client=>selectedClientIds.has(client.id)).flatMap(client=>(client.invoices||[]).filter(invoice=>keys.has(getBulkRechargeMonthKey(invoice))&&["unpaid","partial"].includes(invoice.status)&&Number(invoice.due)>0).map(invoice=>({client,invoice})));
+    }
+    function updateBulkRechargeSummary(){
+        const summary=document.getElementById("bulkRechargeSummary");if(!summary)return;
+        const items=getSelectedBulkRechargeItems(),customers=new Set(items.map(item=>item.client.id)),due=items.reduce((sum,item)=>sum+Number(item.invoice.due||0),0);
+        summary.innerHTML=items.length?'<strong>Eligible customers:</strong> '+customers.size+' · <strong>Invoices:</strong> '+items.length+' · <strong>Total selected due:</strong> '+due+' ৳':'Choose one or more months to see eligible clients and total due.';
+    }
+    function processBulkRecharge(mode){
+        const items=getSelectedBulkRechargeItems();if(!items.length){alert("কমপক্ষে একটি unpaid/partial invoice month select করুন।");return;}
+        const amountInput=Number(document.getElementById("bulkRechargeAmount").value||0);if(mode==="partial"&&(!Number.isFinite(amountInput)||amountInput<=0)){alert("Partial payment-এর amount লিখুন।");return;}
+        const method=document.getElementById("bulkRechargeMethod").value,amountTotal=items.reduce((sum,item)=>sum+(mode==="full"?Number(item.invoice.due):Math.min(amountInput,Number(item.invoice.due))),0);
+        const clientCount=new Set(items.map(item=>item.client.id)).size,summary=mode==="full"?"Full due ৳"+amountTotal:"প্রতি invoice-এ ৳"+amountInput+" পর্যন্ত (মোট সর্বোচ্চ ৳"+amountTotal+")";
+        if(!confirm(mode==="full"?clientCount+" জন customer-এর "+items.length+"টি unpaid/partial invoice-এ মোট ৳"+amountTotal+" payment record করবেন?":" "+clientCount+" জন customer-এর "+items.length+"টি invoice-এ "+summary+" payment record করবেন? ছোট due থাকলে সেটি full paid হবে। Continue?"))return;
+        const touched=new Set();items.forEach(({client,invoice})=>{const applied=mode==="full"?Number(invoice.due):Math.min(amountInput,Number(invoice.due));if(applied<=0)return;recordInvoiceEvent(invoice,{type:"payment",amount:applied,method,reference:"",source:"bulk-recharge"});invoice.paidAmount=Number(invoice.paidAmount||0)+applied;invoice.due=Math.max(0,Number(invoice.amount||0)-invoice.paidAmount-Number(invoice.discount||0));invoice.status=invoice.due===0?"paid":"partial";touched.add(client);});
+        touched.forEach(updateClientTotals);persistClientData();closeBulkRechargeModal();selectedClientIds.clear();updateFreeUsersListButton();renderClientTable(document.getElementById("searchInput").value.toLowerCase());
+        alert("Bulk recharge complete: "+touched.size+" customer(s), "+items.length+" invoice(s), payment ৳"+amountTotal+".");
+    }
     document.addEventListener("click",event=>{const menu=document.getElementById("columnVisibilityMenu");if(menu&&!menu.contains(event.target)&&!event.target.closest(".column-visibility-tools"))menu.classList.remove("open");});
 
     const activeClientFilters={mikrotik:"",zone:"",subZone:"",package:"",billingType:"",paymentStatus:"",connectionStatus:"",mikrotikStatus:"",autoOff:"",macBind:"",invoiceStatus:"",invoiceMonth:"",dueMin:"",dueMax:"",balanceMin:"",balanceMax:"",expireFrom:"",expireTo:"",expireDays:"",activationFrom:"",activationTo:""};
@@ -1188,6 +1287,7 @@
     function clientMatchesFilters(client){const f=activeClientFilters,expiry=client.expireDate||"",payment=client.billingType==="free"?"free":(String(client.paymentStatus||"").toLowerCase()||(client.totalDue>0?"unpaid":"paid")),connection=String(client.status||"active").toLowerCase(),mikrotikEnabled=!!(client.internetEnabled&&client.accountStatus!=="inactive"),macBound=!!String(client.macAddress||client.mac||"").trim()||client.macBound===true||client.macBind===true;if(f.mikrotik&&(client.mikroTikName||client.routerName||client.router||"MikroTik1")!==f.mikrotik)return false;if(f.zone&&(client.zone||"")!==f.zone)return false;if(f.subZone&&(client.subZone||"")!==f.subZone)return false;if(f.package&&(client.package||"")!==f.package)return false;if(f.billingType&&(client.billingType||"")!==f.billingType)return false;if(f.paymentStatus&&payment!==f.paymentStatus)return false;if(f.connectionStatus&&connection!==f.connectionStatus)return false;if(f.mikrotikStatus&&(mikrotikEnabled?"enabled":"disabled")!==f.mikrotikStatus)return false;if(f.autoOff&&(client.autoOff===false?"no":"yes")!==f.autoOff)return false;if(f.macBind&&(macBound?"bound":"unbound")!==f.macBind)return false;if(f.invoiceStatus||f.invoiceMonth){const matches=(client.invoices||[]).some(inv=>(!f.invoiceStatus||inv.status===f.invoiceStatus)&&(!f.invoiceMonth||`${inv.year}-${String(inv.monthIndex+1).padStart(2,"0")}`===f.invoiceMonth));if(!matches)return false;}const due=Number(client.totalDue)||0,balance=Number(client.balance)||0;if(f.dueMin!==""&&due<Number(f.dueMin))return false;if(f.dueMax!==""&&due>Number(f.dueMax))return false;if(f.balanceMin!==""&&balance<Number(f.balanceMin))return false;if(f.balanceMax!==""&&balance>Number(f.balanceMax))return false;if(f.expireDays){const target=localISODate(new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()+Number(f.expireDays)));if(expiry!==target)return false;}if(f.expireFrom&&(!/^\d{4}-\d{2}-\d{2}$/.test(expiry)||expiry<f.expireFrom))return false;if(f.expireTo&&(!/^\d{4}-\d{2}-\d{2}$/.test(expiry)||expiry>f.expireTo))return false;if(f.activationFrom&&(!client.activationDate||client.activationDate<f.activationFrom))return false;if(f.activationTo&&(!client.activationDate||client.activationDate>f.activationTo))return false;return true;}
     function renderClientFilterSummary(resultCount=0){const summary=document.getElementById("clientFilterSummary");if(!summary)return;const labels={mikrotik:"MikroTik",zone:"Zone",subZone:"Sub zone",package:"Package",billingType:"Billing type",paymentStatus:"Payment",connectionStatus:"Connection",mikrotikStatus:"MikroTik status",autoOff:"Auto Off",macBind:"MAC binding",invoiceStatus:"Invoice status"},items=[],search=document.getElementById("searchInput")?.value.trim();if(search)items.push(["Search",search]);Object.keys(labels).forEach(key=>{if(activeClientFilters[key])items.push([labels[key],activeClientFilters[key].replace(/\b\w/g,char=>char.toUpperCase())]);});if(activeClientFilters.invoiceMonth){const selected=document.getElementById("filterInvoiceMonth")?.selectedOptions[0]?.text||activeClientFilters.invoiceMonth;items.push(["Invoice month",selected]);}if(activeClientFilters.expireDays)items.push(["Expires in",`${activeClientFilters.expireDays} day(s)`]);const range=(key,label,suffix="")=>{const min=activeClientFilters[key+"Min"],max=activeClientFilters[key+"Max"];if(min!==""||max!=="")items.push([label,`${min||"0"}${suffix} – ${max||"Any"}${suffix}`]);};range("due","Due"," ৳");range("balance","Balance"," ৳");if(activeClientFilters.expireFrom||activeClientFilters.expireTo)items.push(["Expiry",`${activeClientFilters.expireFrom||"Any"} – ${activeClientFilters.expireTo||"Any"}`]);if(activeClientFilters.activationFrom||activeClientFilters.activationTo)items.push(["Activation",`${activeClientFilters.activationFrom||"Any"} – ${activeClientFilters.activationTo||"Any"}`]);if(!items.length){summary.style.display="none";summary.innerHTML="";return;}summary.style.display="block";summary.innerHTML=`<strong>Applied filters</strong> · ${resultCount} result(s) ${items.map(([label,value])=>`<span class="filter-summary-chip">${xmlEscape(label)}: ${xmlEscape(value)}</span>`).join("")}`;}
     document.addEventListener("click",event=>{if(!event.target.closest(".client-filter-wrap"))closeClientFilterPanel();});
+    window.addEventListener("beforeunload",saveVisibleClientColumns);
 
     function renderClientTable(searchTerm = "") {
         const visibleClients = clients.filter(c => viewingFreeUsers?c.billingType==="free":c.billingType===APP_BILLING_MODE);
@@ -1221,7 +1321,7 @@
                 <td data-column="paid">${renderMonthLinks(c, c.invoices.filter(inv => inv.status === "paid"), "—")}</td>
                 <td data-column="unpaid">${renderMonthLinks(c, c.invoices.filter(inv => inv.status === "unpaid" || inv.status === "partial"), "—")}</td>
                 <td data-column="actions" class="action-buttons">
-                    ${c.billingType==="free"?`<span class="free-action-label" title="Free service">🆓 Free</span><button class="action-icon action-edit" title="Edit customer" aria-label="Edit customer" onclick="openEditCustomerModal(${c.id})">✏️</button>`:`${c.billingType==="prepaid"&&c.billingPolicy==="date-to-date"?`<button class="action-icon action-settlement" title="Billing Date Settlement" aria-label="Billing Date Settlement" onclick="openBillingDateSettlement(${c.id})">📆</button>`:""}<button class="action-icon action-history" title="Recharge History" aria-label="Recharge History" onclick="viewRechargeHistory(${c.id})">🧾</button><button class="action-icon action-edit" title="Edit customer" aria-label="Edit customer" onclick="openEditCustomerModal(${c.id})">✏️</button><button class="action-icon action-payment" title="Make Payment" aria-label="Make Payment" onclick="openCustomerPaymentModal(${c.id})">💳</button><button class="action-icon action-recharge" title="Recharge" aria-label="Recharge" onclick="openRechargeModal(${c.id})">💰</button><button class="action-icon action-report" title="Bill Invoice Report" aria-label="Bill Invoice Report" onclick="viewInvoiceHistory(${c.id})">📋</button>`}
+                    ${c.billingType==="free"?`<span class="free-action-label" title="Free service">🆓 Free</span><button class="action-icon action-edit" title="Edit customer" aria-label="Edit customer" onclick="openEditCustomerModal(${c.id})">✏️</button>`:`${c.billingType==="prepaid"&&c.billingPolicy==="date-to-date"?`<button class="action-icon action-settlement" title="Billing Date Settlement" aria-label="Billing Date Settlement" onclick="openBillingDateSettlement(${c.id})">📆</button>`:""}<button class="action-icon action-history" title="Recharge History" aria-label="Recharge History" onclick="viewRechargeHistory(${c.id})">🧾</button><button class="action-icon action-edit" title="Edit customer" aria-label="Edit customer" onclick="openEditCustomerModal(${c.id})">✏️</button><button class="action-icon action-payment" title="Make Payment" aria-label="Make Payment" onclick="openCustomerPaymentModal(${c.id})">💳</button><button class="action-icon action-recharge" title="Recharge" aria-label="Recharge" onclick="openRechargeModal(${c.id})">💰</button><button class="action-icon action-report" title="Bill Invoice Report" aria-label="Bill Invoice Report" onclick="viewInvoiceHistory(${c.id})">📋</button>`}<button class="action-icon action-delete" title="Delete customer" aria-label="Delete customer" onclick="deleteCustomer(${c.id})">🗑️</button>
                 </td>
             </tr>`;
         }).join("");
@@ -1801,6 +1901,7 @@
     }
     const statsHeader=document.querySelector(".stats-header"),clientToolbar=document.querySelector(".search-bar");if(statsHeader&&clientToolbar)statsHeader.appendChild(clientToolbar);
     persistClientData();
+    saveVisibleClientColumns();
     populateColumnVisibilityMenu();
     renderClientTable("");
     window.extendInvoiceDueDate=extendInvoiceDueDate;
