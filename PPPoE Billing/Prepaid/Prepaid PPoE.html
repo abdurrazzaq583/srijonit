@@ -201,6 +201,10 @@
         .bulk-month-option input { accent-color:#f2ae00; }
         .bulk-recharge-summary { padding:9px 11px; border-radius:7px; background:#f4f7fa; font-size:12px; line-height:1.7; }
         .bulk-payment-note { display:block; margin-top:6px; color:#52616e; font-size:11px; }
+        .recharge-invoice-origin { display:none; margin:0 0 10px; padding:10px 12px; border:1px solid #d5e0ea; border-left:4px solid #f2ae00; border-radius:8px; background:#f7f9fb; font-size:11px; line-height:1.55; }
+        .recharge-invoice-origin.visible { display:grid; gap:6px; }
+        .recharge-origin-item { padding:6px 8px; border-radius:6px; background:#fff; }
+        .recharge-origin-item strong { color:#123449; }
 
         .client-table {
             width: 100%;
@@ -763,11 +767,12 @@
     <div class="modal-header"><h3>💰 Bulk Recharge</h3><button class="close-modal" onclick="closeBulkRechargeModal()">✕</button></div>
     <div class="modal-body">
       <div id="bulkRechargeIntro" class="detail-card" style="margin-bottom:10px"></div>
-      <strong>Select unpaid / partial invoice month(s)</strong>
+      <strong>Select unpaid / partial invoice month(s)</strong><small id="bulkRechargeOrderHint" class="bulk-payment-note" style="margin:4px 0"></small>
       <div id="bulkRechargeMonths" class="bulk-month-list"></div>
       <div id="bulkRechargeSummary" class="bulk-recharge-summary">Choose one or more months to see eligible clients and total due.</div>
       <div class="manual-payment-grid" style="margin-top:12px">
         <div class="form-group"><label for="bulkRechargeAmount">Amount per invoice (৳)</label><input id="bulkRechargeAmount" type="number" min="1" step="1" placeholder="Enter partial amount"></div>
+        <div class="form-group"><label for="bulkRechargeDiscount">Discount per invoice (৳)</label><input id="bulkRechargeDiscount" type="number" min="0" step="1" value="0" placeholder="Enter discount"></div>
         <div class="form-group"><label for="bulkRechargeMethod">Payment Method</label><select id="bulkRechargeMethod"><option>Cash</option><option>Bank Transfer</option><option>Mobile Banking</option></select></div>
       </div>
       <small class="bulk-payment-note">Partial amount একই selected month-এর প্রতিটি eligible customer-এর invoice-এ যাবে; invoice-এর বাকি due-এর বেশি নেওয়া হবে না। কোনো customer-এর ঐ মাসের invoice Paid বা নেই হলে সেটি বাদ থাকবে।</small>
@@ -784,6 +789,7 @@
     <div class="modal-content">
         <div class="modal-header"><h3>💰 Monthly Recharge</h3><button class="close-modal" onclick="closeModals()">✕</button></div>
         <div class="modal-body">
+            <div id="rechargeInvoiceOrigin" class="recharge-invoice-origin"></div>
             <div id="clientInfo" style="background:#f8f9fa;padding:15px;border-radius:12px;margin-bottom:12px;"></div><div id="advancePaymentPanel" class="detail-card" style="display:none;margin-bottom:12px"><h4>⏩ Advance Payment</h4><label for="advanceMonthCount">Advance months</label><select id="advanceMonthCount" onchange="prepareAdvancePayment()"><option value="">Select months</option><option value="1">1 month</option><option value="2">2 months</option><option value="3">3 months</option><option value="4">4 months</option><option value="5">5 months</option><option value="6">6 months</option><option value="7">7 months</option><option value="8">8 months</option><option value="9">9 months</option><option value="10">10 months</option><option value="11">11 months</option><option value="12">12 months</option></select><div id="advancePaymentPreview" style="margin-top:8px;color:#425466;font-size:12px">Select how many months to pay in advance.</div></div>
             <div class="payment-section" id="paymentSection" style="display:none">
                 <div class="payment-picker-row">
@@ -1180,6 +1186,52 @@
     function saveBillingModeSetting(value){billingModeSetting=APP_BILLING_MODE;homeBillingMode=APP_BILLING_MODE;document.getElementById("billingModeSetting").value=APP_BILLING_MODE;renderClientTable(document.getElementById("searchInput").value.toLowerCase());}
     applyCentralBillingPolicy();
     clients.forEach(c=>{ if((c.billingType==="prepaid"||c.billingType==="postpaid")&&c.activationDate){ const generated=invoicesForNewCustomer(c); const known=new Set(c.invoices.map(inv=>inv.invoiceId)); generated.forEach(inv=>{const existing=c.invoices.find(saved=>saved.invoiceId===inv.invoiceId);const sameMonth=c.invoices.some(saved=>saved.invoiceType!=="billing-settlement"&&saved.year===inv.year&&saved.monthIndex===inv.monthIndex);if(!existing&&!sameMonth)c.invoices.push(inv);else if(existing&&!existing.dueDate){existing.dueDate=inv.dueDate;existing.expireDate=inv.expireDate;existing.periodStart=inv.periodStart;existing.periodEnd=inv.periodEnd;}}); updateClientTotals(c); } });
+    // One-time refresh: populate 50 complete Bangladeshi demo customers and invoice histories.
+    if(localStorage.getItem("prepaidBdDemoSeedVersion")!=="1"){
+        const snapshotKey=CLIENT_STORAGE_KEY+"_before_bd_demo_seed";let snapshotSaved=!!localStorage.getItem(snapshotKey);
+        if(!snapshotSaved){try{localStorage.setItem(snapshotKey,JSON.stringify(clients));snapshotSaved=!!localStorage.getItem(snapshotKey);}catch(error){console.warn("Demo data seed skipped because the original customer data could not be backed up.",error);}}
+        if(snapshotSaved){
+        const maleFirst=["Abdur Rahim","Rakib","Hasan","Mohammad","Sabbir","Tanvir","Imran","Rafiul","Arif","Sajjad","Jahid","Shakib","Mamun","Sohel","Mahfuz","Nayeem","Rashedul","Fahim","Ruhul","Suman","Mehedi","Anisur","Shahadat","Kamal","Mizan"];
+        const femaleFirst=["Nusrat","Fatema","Sumaiya","Sadia","Mim","Sharmin","Jannatul","Tanjina","Rumana","Sanjida","Tasnim","Nabila","Roksana","Farzana","Ayesha","Mousumi","Sabrina","Nafisa","Lamia","Ishrat","Rima","Shila","Jui","Maliha","Sabina"];
+        const familyNames=["Jahan","Akter","Islam","Rahman","Hossain","Ahmed","Sultana","Khatun","Chowdhury","Mia","Uddin","Hasan","Kabir","Sarkar","Khan","Begum","Mahmud","Rana","Mollah","Haque"];
+        const locations=[
+            {zone:"Dhaka",sub:"Savar",areas:["Genda","Radio Colony","Hemayetpur","Ashulia"]},
+            {zone:"Dhaka",sub:"Mirpur",areas:["Pallabi","Kazipara","Rupnagar","Section 10"]},
+            {zone:"Rajshahi",sub:"Boalia",areas:["Talaimari","Shaheb Bazar","Kazla","Uposhohor"]},
+            {zone:"Chattogram",sub:"Panchlaish",areas:["Muradpur","Nasirabad","Sholokbahar","Oxygen"]},
+            {zone:"Sylhet",sub:"Sadar",areas:["Zindabazar","Amberkhana","Shibganj","Subidbazar"]},
+            {zone:"Khulna",sub:"Sonadanga",areas:["Boyra","Moylapota","Nirala","Shibbari"]},
+            {zone:"Bogura",sub:"Sadar",areas:["Nawab Bari Road","Thanthania","Jaleshwaritola","Satmatha"]},
+            {zone:"Cumilla",sub:"Sadar",areas:["Kandirpar","Jhautola","Shashongacha","Racecourse"]}
+        ];
+        const streets=["House","Road","Block","Lane"],phonePrefixes=["013","014","015","016","017","018","019"],payMethods=["Cash","bKash","Nagad","Bank Transfer"];
+        const usedPhones=new Set(clients.map(client=>String(client.mobile||"")));
+        let demoClients=clients.filter(client=>client.billingType==="prepaid").sort((a,b)=>(Number(a.serialNumber)||Number(a.id))-(Number(b.serialNumber)||Number(b.id))).slice(0,50);
+        let nextId=Math.max(0,...clients.map(client=>Number(client.id)||0))+1;
+        while(demoClients.length<50){const client={id:nextId++,serialNumber:1001+demoClients.length,name:"Demo Customer",pppoeId:"",mobile:"",package:"",packagePrice:0,billingType:"prepaid",billingPolicy:billingCyclePolicy,connectionDate:"",activationDate:"",invoices:[],payments:[],balance:0};clients.push(client);demoClients.push(client);}
+        const today=parseLocalDate(localISODate(new Date()));
+        demoClients.forEach((client,index)=>{
+            const female=index%2===1,firstList=female?femaleFirst:maleFirst,first=firstList[Math.floor(Math.random()*firstList.length)],family=familyNames[Math.floor(Math.random()*familyNames.length)],name=(female?"":"Md. ")+first+" "+family;
+            let mobile="";do{mobile=phonePrefixes[Math.floor(Math.random()*phonePrefixes.length)]+String(Math.floor(10000000+Math.random()*90000000));}while(usedPhones.has(mobile));usedPhones.add(mobile);
+            const location=locations[Math.floor(Math.random()*locations.length)],area=location.areas[Math.floor(Math.random()*location.areas.length)],street=streets[Math.floor(Math.random()*streets.length)],house=1+Math.floor(Math.random()*95),packageOption=packages.filter(item=>item.price>0)[Math.floor(Math.random()*packages.filter(item=>item.price>0).length)];
+            const activation=new Date(today);activation.setMonth(activation.getMonth()-Math.floor(Math.random()*36));activation.setDate(1+Math.floor(Math.random()*28));
+            const connection=new Date(activation);connection.setDate(connection.getDate()-(1+Math.floor(Math.random()*240)));
+            const serial=Number(client.serialNumber)||1001+index,slug=name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");
+            Object.assign(client,{serialNumber:serial,name,pppoeId:slug+"_"+serial,password:"123456",gender:female?"female":"male",mobile,email:slug+"."+serial+"@example.com",zone:location.zone,subZone:location.sub,address:street+" "+house+", "+area+", "+location.sub+", "+location.zone,package:packageOption.name,packagePrice:packageOption.price,billingType:"prepaid",billingPolicy:billingCyclePolicy,connectionDate:localISODate(connection),activationDate:localISODate(activation),accountStatus:index%9===0?"inactive":"active",autoOff:index%2===0,internetEnabled:true,routerName:"MikroTik1",mikroTikName:"MikroTik1",macAddress:index%2===0?"02:BD:00:00:"+String(Math.floor(index/256)).padStart(2,"0")+":"+String(index%256).padStart(2,"0"):"",macBound:index%2===0,macBind:index%2===0,balance:index%5===0?100+Math.floor(Math.random()*400):0,payments:[]});
+            delete client.billingAnchorDate;delete client.billingAnchorByPolicy;
+            client.invoices=invoicesForNewCustomer(client);
+            client.invoices.forEach((invoice,invoiceIndex)=>{
+                const state=(index+invoiceIndex)%3,base=parseLocalDate(invoice.periodStart||invoice.dueDate),method=payMethods[(index+invoiceIndex)%payMethods.length],event=(amount,offset)=>{const when=new Date(base.getFullYear(),base.getMonth(),Math.min(27,base.getDate()+offset),12,0,0);return {type:"payment",amount,method,reference:"DEMO-"+serial+"-"+invoiceIndex+"-"+offset,source:"demo-seed",recordedAt:when.toISOString(),dateLabel:when.toLocaleDateString("en-US",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})};};
+                invoice.discount=0;invoice.paymentHistory=[];
+                if(state===0){invoice.paidAmount=invoice.amount;invoice.due=0;invoice.status="paid";invoice.paymentHistory.push(event(invoice.amount,3));}
+                else if(state===1){invoice.paidAmount=0;invoice.due=invoice.amount;invoice.status="unpaid";}
+                else{invoice.paidAmount=Math.max(1,Math.floor(invoice.amount*(0.25+((index+invoiceIndex)%4)*0.1)));invoice.due=invoice.amount-invoice.paidAmount;invoice.status="partial";const firstPart=Math.max(1,Math.floor(invoice.paidAmount*0.4));invoice.paymentHistory.push(event(firstPart,4),event(invoice.paidAmount-firstPart,9));}
+            });
+            client.demoBdSeedVersion=1;updateClientTotals(client);
+        });
+        localStorage.setItem("prepaidBdDemoSeedVersion","1");persistClientData();
+        }else{console.warn("Demo data seed skipped: original customer data backup is unavailable.");}
+    }
     let currentClientFilter = null;
 
     function renderMonthLinks(client, invoices, emptyLabel) {
@@ -1246,14 +1298,16 @@
             const key=getBulkRechargeMonthKey(invoice);if(!months.has(key))months.set(key,{key,label:invoice.month||key,items:[]});
             months.get(key).items.push({client,invoice});
         }));
-        return [...months.values()].sort((a,b)=>a.key.localeCompare(b.key));
+        return [...months.values()].sort((a,b)=>manualRechargeOrder==="newest"?b.key.localeCompare(a.key):a.key.localeCompare(b.key));
     }
     function openBulkRechargeModal(){
         if(!selectedClientIds.size)return;
         const months=getBulkRechargeCandidates();if(!months.length){alert("Selected customer-দের কোনো unpaid বা partial invoice নেই।");return;}
+        const firstMonthKey=months[0].key;
         document.getElementById("bulkRechargeIntro").innerHTML='<strong>'+selectedClientIds.size+'</strong> জন selected customer · নিচে শুধু unpaid/partial invoice থাকা মাসগুলো দেখানো হয়েছে।';
-        document.getElementById("bulkRechargeMonths").innerHTML=months.map(month=>'<label class="bulk-month-option"><input class="bulk-recharge-month" type="checkbox" value="'+month.key+'" onchange="updateBulkRechargeSummary()"><span>'+month.label+' · '+month.items.length+' invoice · '+month.items.reduce((sum,item)=>sum+Number(item.invoice.due||0),0)+' ৳ due</span></label>').join("");
-        document.getElementById("bulkRechargeAmount").value="";updateBulkRechargeSummary();document.getElementById("bulkRechargeModal").classList.add("active");
+        document.getElementById("bulkRechargeOrderHint").innerText="Configuration rule: "+(manualRechargeOrder==="newest"?"Recent unpaid invoice first":"Very old unpaid invoice first")+" — first eligible month auto-selected; এরপর single বা multiple month বেছে নিতে পারবেন।";
+        document.getElementById("bulkRechargeMonths").innerHTML=months.map(month=>'<label class="bulk-month-option"><input class="bulk-recharge-month" type="checkbox" value="'+month.key+'" '+(month.key===firstMonthKey?"checked":"")+' onchange="updateBulkRechargeSummary()"><span>'+month.label+' · '+month.items.length+' invoice · '+month.items.reduce((sum,item)=>sum+Number(item.invoice.due||0),0)+' ৳ due</span></label>').join("");
+        document.getElementById("bulkRechargeAmount").value="";document.getElementById("bulkRechargeDiscount").value="0";updateBulkRechargeSummary();document.getElementById("bulkRechargeModal").classList.add("active");
     }
     function closeBulkRechargeModal(){document.getElementById("bulkRechargeModal")?.classList.remove("active");}
     function getSelectedBulkRechargeItems(){
@@ -1262,18 +1316,27 @@
     }
     function updateBulkRechargeSummary(){
         const summary=document.getElementById("bulkRechargeSummary");if(!summary)return;
-        const items=getSelectedBulkRechargeItems(),customers=new Set(items.map(item=>item.client.id)),due=items.reduce((sum,item)=>sum+Number(item.invoice.due||0),0);
-        summary.innerHTML=items.length?'<strong>Eligible customers:</strong> '+customers.size+' · <strong>Invoices:</strong> '+items.length+' · <strong>Total selected due:</strong> '+due+' ৳':'Choose one or more months to see eligible clients and total due.';
+        const items=getSelectedBulkRechargeItems(),customers=new Set(items.map(item=>item.client.id)),due=items.reduce((sum,item)=>sum+Number(item.invoice.due||0),0),discountPerInvoice=Number(document.getElementById("bulkRechargeDiscount")?.value||0),discount=Math.min(discountPerInvoice,...items.map(item=>Number(item.invoice.due||0)));
+        summary.innerHTML=items.length?'<strong>Eligible customers:</strong> '+customers.size+' · <strong>Invoices:</strong> '+items.length+' · <strong>Total due:</strong> '+due+' ৳ · <strong>Discount each:</strong> '+discount+' ৳':'Choose one or more months to see eligible clients and total due.';
     }
     function processBulkRecharge(mode){
         const items=getSelectedBulkRechargeItems();if(!items.length){alert("কমপক্ষে একটি unpaid/partial invoice month select করুন।");return;}
-        const amountInput=Number(document.getElementById("bulkRechargeAmount").value||0);if(mode==="partial"&&(!Number.isFinite(amountInput)||amountInput<=0)){alert("Partial payment-এর amount লিখুন।");return;}
-        const method=document.getElementById("bulkRechargeMethod").value,amountTotal=items.reduce((sum,item)=>sum+(mode==="full"?Number(item.invoice.due):Math.min(amountInput,Number(item.invoice.due))),0);
-        const clientCount=new Set(items.map(item=>item.client.id)).size,summary=mode==="full"?"Full due ৳"+amountTotal:"প্রতি invoice-এ ৳"+amountInput+" পর্যন্ত (মোট সর্বোচ্চ ৳"+amountTotal+")";
-        if(!confirm(mode==="full"?clientCount+" জন customer-এর "+items.length+"টি unpaid/partial invoice-এ মোট ৳"+amountTotal+" payment record করবেন?":" "+clientCount+" জন customer-এর "+items.length+"টি invoice-এ "+summary+" payment record করবেন? ছোট due থাকলে সেটি full paid হবে। Continue?"))return;
-        const touched=new Set();items.forEach(({client,invoice})=>{const applied=mode==="full"?Number(invoice.due):Math.min(amountInput,Number(invoice.due));if(applied<=0)return;recordInvoiceEvent(invoice,{type:"payment",amount:applied,method,reference:"",source:"bulk-recharge"});invoice.paidAmount=Number(invoice.paidAmount||0)+applied;invoice.due=Math.max(0,Number(invoice.amount||0)-invoice.paidAmount-Number(invoice.discount||0));invoice.status=invoice.due===0?"paid":"partial";touched.add(client);});
+        const amountInput=Number(document.getElementById("bulkRechargeAmount").value||0),discountInput=Number(document.getElementById("bulkRechargeDiscount").value||0);
+        if(mode==="partial"&&(!Number.isFinite(amountInput)||amountInput<=0)){alert("Partial payment-এর amount লিখুন।");return;}
+        if(!Number.isFinite(discountInput)||discountInput<0){alert("Discount 0 বা তার বেশি হতে হবে।");return;}
+        const method=document.getElementById("bulkRechargeMethod").value;
+        const totals=items.reduce((result,item)=>{const due=Number(item.invoice.due||0),discount=Math.min(discountInput,due),payment=mode==="full"?due-discount:Math.min(amountInput,due-discount);result.payment+=payment;result.discount+=discount;return result;},{payment:0,discount:0});
+        const clientCount=new Set(items.map(item=>item.client.id)).size;
+        const confirmText=mode==="full"?clientCount+" জন customer-এর "+items.length+"টি invoice full pay হবে। Payment ৳"+totals.payment+", discount ৳"+totals.discount+"। Continue?":clientCount+" জন customer-এর "+items.length+"টি invoice-এ প্রতি invoice ৳"+amountInput+" পর্যন্ত payment হবে (বাকি due অনুযায়ী cap হবে)। Payment ৳"+totals.payment+", discount ৳"+totals.discount+"। Continue?";
+        if(!confirm(confirmText))return;
+        const touched=new Set();items.forEach(({client,invoice})=>{
+            const due=Number(invoice.due||0),discount=Math.min(discountInput,due),payment=mode==="full"?due-discount:Math.min(amountInput,due-discount);
+            if(discount>0){recordInvoiceEvent(invoice,{type:"discount",amount:discount,method:"Discount",reference:"",source:"bulk-recharge"});invoice.discount=Number(invoice.discount||0)+discount;}
+            if(payment>0){recordInvoiceEvent(invoice,{type:"payment",amount:payment,method,reference:"",source:"bulk-recharge"});invoice.paidAmount=Number(invoice.paidAmount||0)+payment;}
+            invoice.due=Math.max(0,Number(invoice.amount||0)-Number(invoice.paidAmount||0)-Number(invoice.discount||0));invoice.status=invoice.due===0?"paid":((invoice.paidAmount>0||invoice.discount>0)?"partial":"unpaid");touched.add(client);
+        });
         touched.forEach(updateClientTotals);persistClientData();closeBulkRechargeModal();selectedClientIds.clear();updateFreeUsersListButton();renderClientTable(document.getElementById("searchInput").value.toLowerCase());
-        alert("Bulk recharge complete: "+touched.size+" customer(s), "+items.length+" invoice(s), payment ৳"+amountTotal+".");
+        alert("Bulk recharge complete: "+touched.size+" customer(s), "+items.length+" invoice(s), payment ৳"+totals.payment+", discount ৳"+totals.discount+".");
     }
     document.addEventListener("click",event=>{const menu=document.getElementById("columnVisibilityMenu");if(menu&&!menu.contains(event.target)&&!event.target.closest(".column-visibility-tools"))menu.classList.remove("open");});
 
@@ -1516,20 +1579,20 @@
         selectedMonth = selectedInvoice ? {year:selectedInvoice.year, month:selectedInvoice.monthIndex, displayName:selectedInvoice.month} : null;
         document.querySelectorAll(".month-btn").forEach(btn => btn.classList.remove("selected"));
         if (selectedMonth) {
-            const chosen = selectedInvoice ? document.querySelector(`.month-btn[data-invoice-key="${selectedInvoice.invoiceId}"]`) : document.querySelector(`.month-btn[data-month-key="${selectedMonth.year}-${selectedMonth.month}"]`);
+            const chosen = selectedInvoice ? document.querySelector('.month-btn[data-invoice-key="'+selectedInvoice.invoiceId+'"]') : document.querySelector('.month-btn[data-month-key="'+selectedMonth.year+'-'+selectedMonth.month+'"]');
             if (chosen) chosen.classList.add("selected");
         }
         renderPendingInvoiceDropdown();
         if (selectedInvoices.length) openPaymentModal(selectedInvoices);
         else {
-            document.getElementById("paymentInvoiceSummary").innerHTML = `<div class="invoice-item-modal" style="cursor:default;font-size:11px">Select one or more unpaid/partial invoice months from the dropdown.</div>`;
+            renderRechargeInvoiceOrigin();
+            document.getElementById("paymentInvoiceSummary").innerHTML = '<div class="invoice-item-modal" style="cursor:default;font-size:11px">Select one or more unpaid/partial invoice months from the dropdown.</div>';
             document.getElementById("paymentAmount").value = 0;
             document.getElementById("manualDiscount").value = 0;
             document.getElementById("paymentSection").style.display = "block";
             updateRechargeDateExtensionPanel();
         }
     }
-
     function selectInvoiceById(invoiceId){
         selectedInvoice=selectedClient?.invoices.find(inv=>inv.invoiceId===invoiceId);if(!selectedInvoice)return;
         selectedMonth={year:selectedInvoice.year,month:selectedInvoice.monthIndex,displayName:selectedInvoice.month};
@@ -1538,9 +1601,24 @@
         selectedInvoices=[selectedInvoice];renderPendingInvoiceDropdown();openPaymentModal(selectedInvoices);
     }
     function selectMonth(year,month,displayName){const invoice=selectedClient?.invoices.find(inv=>inv.year===year&&inv.monthIndex===month&&inv.month===displayName);if(invoice)selectInvoiceById(invoice.invoiceId);}
+    function renderRechargeInvoiceOrigin(){
+        const panel=document.getElementById("rechargeInvoiceOrigin");if(!panel)return;
+        const invoices=selectedInvoices.filter(invoice=>invoice&&invoice.status!=="paid"&&Number(invoice.due)>0);
+        if(!invoices.length){panel.innerHTML="";panel.classList.remove("visible");return;}
+        const cycle=selectedClient?.billingPolicy==="start-of-month"?"Start-of-Month":"Date-to-Date";
+        panel.innerHTML=invoices.map(invoice=>{
+            const isSettlement=invoice.invoiceType==="billing-settlement",isAdvance=invoice.invoiceType==="advance-payment";
+            const invoiceKind=isSettlement?"Billing Date Settlement invoice":(isAdvance?"Advance Payment invoice":"Monthly billing invoice");
+            const paymentState=invoice.status==="partial"?"PARTIAL PAID":"UNPAID";
+            const period=isSettlement&&invoice.periodStart&&invoice.periodEnd?" · Settlement period: "+settlementDateLabel(parseLocalDate(invoice.periodStart))+" – "+settlementDateLabel(parseLocalDate(invoice.periodEnd)):"";
+            return '<div class="recharge-origin-item"><strong>'+xmlEscape(invoiceKind)+'</strong> · '+xmlEscape(invoice.month||"Invoice month unavailable")+'<br><strong>Payment state:</strong> '+paymentState+' · Paid '+Number(invoice.paidAmount||0)+' ৳ · Due '+Number(invoice.due||0)+' ৳'+period+(isSettlement||isAdvance?"":"<br><strong>Billing cycle:</strong> "+xmlEscape(cycle))+'</div>';
+        }).join("");
+        panel.classList.add("visible");
+    }
     function openPaymentModal(invoices) {
         selectedInvoices = (Array.isArray(invoices) ? invoices : [invoices]).filter(inv => inv && inv.due > 0 && inv.status !== "paid");
         selectedInvoice = selectedInvoices[0] || null;
+        renderRechargeInvoiceOrigin();
         if (!selectedInvoices.length) { closePaymentModal(); return; }
         const totalDue = selectedInvoices.reduce((sum, inv) => sum + inv.due, 0);
         const invoiceLines = selectedInvoices.map(inv => `
