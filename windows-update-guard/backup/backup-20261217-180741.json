@@ -1,0 +1,93 @@
+﻿{
+    "When":  "2026-12-17T18:07:34",
+    "Registry":  {
+                     "HKLM:\\SOFTWARE\\Microsoft\\WindowsUpdate\\UX\\Settings|PauseFeatureUpdatesEndTime":  {
+                                                                                                                "Type":  "String",
+                                                                                                                "Value":  null,
+                                                                                                                "Exists":  false
+                                                                                                            },
+                     "HKLM:\\SOFTWARE\\Microsoft\\WindowsUpdate\\UX\\Settings|ActiveHoursEnd":  {
+                                                                                                    "Type":  "DWord",
+                                                                                                    "Value":  17,
+                                                                                                    "Exists":  true
+                                                                                                },
+                     "HKLM:\\SOFTWARE\\Microsoft\\WindowsUpdate\\UX\\Settings|PauseFeatureUpdatesStartTime":  {
+                                                                                                                  "Type":  "String",
+                                                                                                                  "Value":  null,
+                                                                                                                  "Exists":  false
+                                                                                                              },
+                     "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU|AutoInstallMinorUpdates":  {
+                                                                                                                      "Type":  "DWord",
+                                                                                                                      "Value":  null,
+                                                                                                                      "Exists":  false
+                                                                                                                  },
+                     "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU|AUOptions":  {
+                                                                                                        "Type":  "DWord",
+                                                                                                        "Value":  null,
+                                                                                                        "Exists":  false
+                                                                                                    },
+                     "HKLM:\\SOFTWARE\\Microsoft\\WindowsUpdate\\UX\\Settings|ActiveHoursStart":  {
+                                                                                                      "Type":  "DWord",
+                                                                                                      "Value":  8,
+                                                                                                      "Exists":  true
+                                                                                                  },
+                     "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU|NoAutoUpdate":  {
+                                                                                                           "Type":  "DWord",
+                                                                                                           "Value":  null,
+                                                                                                           "Exists":  false
+                                                                                                       },
+                     "HKLM:\\SOFTWARE\\Microsoft\\WindowsUpdate\\UX\\Settings|PauseQualityUpdatesStartTime":  {
+                                                                                                                  "Type":  "String",
+                                                                                                                  "Value":  null,
+                                                                                                                  "Exists":  false
+                                                                                                              },
+                     "HKLM:\\SOFTWARE\\Microsoft\\WindowsUpdate\\UX\\Settings|PauseQualityUpdatesEndTime":  {
+                                                                                                                "Type":  "String",
+                                                                                                                "Value":  null,
+                                                                                                                "Exists":  false
+                                                                                                            },
+                     "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU|NoAutoRebootWithLoggedOnUsers":  {
+                                                                                                                            "Type":  "DWord",
+                                                                                                                            "Value":  null,
+                                                                                                                            "Exists":  false
+                                                                                                                        },
+                     "HKLM:\\SOFTWARE\\Microsoft\\WindowsUpdate\\UX\\Settings|PauseUpdatesExpiryTime":  {
+                                                                                                            "Type":  "String",
+                                                                                                            "Value":  null,
+                                                                                                            "Exists":  false
+                                                                                                        }
+                 },
+    "Services":  {
+                     "UsoSvc":  {
+                                    "Start":  2
+                                },
+                     "WaaSMedicSvc":  {
+                                          "Start":  3
+                                      },
+                     "wuauserv":  {
+                                      "Start":  3
+                                  }
+                 },
+    "Tasks":  [
+                  {
+                      "Name":  "Scheduled Start",
+                      "Path":  "\\Microsoft\\Windows\\WindowsUpdate\\"
+                  },
+                  {
+                      "Name":  "ScanForUpdates",
+                      "Path":  "\\Microsoft\\Windows\\InstallService\\"
+                  },
+                  {
+                      "Name":  "ScanForUpdatesAsUser",
+                      "Path":  "\\Microsoft\\Windows\\InstallService\\"
+                  },
+                  {
+                      "Name":  "SmartRetry",
+                      "Path":  "\\Microsoft\\Windows\\InstallService\\"
+                  }
+              ],
+    "Wifi":  {
+                 "Cost":  "Cost settings      Cost                   : Unrestricted     Cost Source            : Default",
+                 "Name":  "Yupsis"
+             }
+}
