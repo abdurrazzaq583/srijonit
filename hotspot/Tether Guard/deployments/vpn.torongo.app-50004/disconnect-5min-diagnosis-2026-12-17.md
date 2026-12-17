@@ -138,6 +138,23 @@ Logout কারণের হিসাব:
 - **তবুও HS-TTL-BLOCKED-এ অন্য ডিভাইসের ট্রাফিক পড়ছে:** 16:39:54-এ `10.5.51.253`, `10.5.48.202`, `10.5.48.212`, `10.5.48.172`, `10.5.49.190` (16:38:56–59-এ created) এবং 16:37:15–30-এ আরও কয়েকটি IP (যেমন `10.5.49.63`, `10.5.48.59`, `10.5.48.213`, `10.5.48.66`, `10.5.49.44`, `10.5.49.16`, `10.5.48.178`, `10.5.49.18`) ব্লক হয়েছে। এগুলোর প্রায় সবই অতিরিক্ত **TP-Link MAC** (host table-এ `authorized=false`, uptime প্রায় `3d6h59m`, NTP/DNS traffic): `A8:29:DC:*` (১১টি host MAC), `EC:B9:31:*` (১০টি), `B8:FB:B3:A4:E3:98` (১টি), `60:15:6F:B9:76:81` (১টি) — এগুলোও একই ধরনের own AP/নেটওয়ার্ক ডিভাইস হতে পারে; একটি `84:A1:B7:9B:19:60` (Honor) host-ও একটি blocked IP-তে ছিল (সম্ভবত ক্লায়েন্ট/tethering — যাচাই দরকার)। এদের ownership নিশ্চিত হলে একইভাবে backup/verification-সহ whitelist করা উচিত; নিশ্চিত না হয়ে কাস্টমার ডিভাইস whitelist করা যাবে না।
 - **অন্যান্য:** active session `67` (16:39:54-এ, বাড়ছে); 16:37–16:39-এ কোনো `admin reset` নেই, প্রতি মিনিটে ১টি করে `keepalive timeout` (স্বাভাবিক cleanup); total mangle jump `581,060,598` packets / `160,881,510,101` bytes; drop rule `2,318,925` packets / `580,312,703` bytes; mark-tethered `342,943` packets / `90,701,104` bytes।
 
+### 2.10 Own AP-গুলোর নাম/আইপি ম্যাপ (16:44:56 snapshot, software-এ AP হিসেবে যোগ করার জন্য)
+
+RouterOS-এ এই ৬টি ডিভাইসের DHCP lease comment/hostname খালি; তাই প্রস্তাবিত label সহ vendor, MAC ও বর্তমান reachable IP:
+
+| প্রস্তাবিত নাম (software label) | Vendor | MAC | বর্তমান IP (lease bound + ARP reachable) |
+|---|---|---|---|
+| Ruijie-AP-13F1 | Ruijie Networks | `70:85:6C:6D:13:F1` | `10.5.50.38` |
+| Ruijie-AP-3246 | Ruijie Networks | `70:85:6C:6D:32:46` | `10.5.48.9` |
+| Ruijie-AP-373C | Ruijie Networks | `70:85:6C:6D:37:3C` | `10.5.48.28` |
+| Ruijie-AP-E717 | Ruijie Networks | `70:85:6C:7D:E7:17` | `10.5.48.12` |
+| Ruijie-AP-C128 | Ruijie Networks | `4C:49:68:6D:C1:28` | `10.5.50.61` |
+| TP-Link-AP-FC92 | TP-Link Systems | `C0:3A:55:CA:FC:92` | `10.5.49.16` |
+
+- নোট: host table-এ দেখা যাওয়া `10.5.50.1` হলো HotSpot gateway-সম্পর্কিত host entry, AP-এর IP নয়। DHCP history-তে পুরনো conflict/stale IP থাকতে পারে (যেমন `70:85:6C:6D:13:F1`-এর পুরনো `10.5.48.8`), সেগুলো ব্যবহার করবেন না।
+- `70:85:6C:6D:13:F1`-এর বর্তমান lease `10.5.50.38` (`last-seen=4h16m3s`, ARP `reachable`); `C0:3A:55:CA:FC:92`-এর lease `10.5.49.16` (`client-id=1:c0:3a:55:ca:fc:92`)।
+- সবগুলোর `login-by/radius` নেই (infrastructure device, `authorized=false`) — AP management/software-এ যোগ করার সময় vendor label/MAC suffix ব্যবহার করা যাবে; স্থায়ী নাম দরকার হলে DHCP static lease/comment যোগ করা যেতে পারে (আলাদা অনুমোদন সাপেক্ষে)।
+
 ---
 
 ## ৩. বিশ্লেষণ — কেন "প্রতি ৫–৬ মিনিটে disconnect" মনে হতে পারে
