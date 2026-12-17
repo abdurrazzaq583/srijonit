@@ -2,7 +2,7 @@
 
 - **রাউটার:** `vpn.torongo.app:50004` — MikroTik CCR2116-12G-4S+ (`Aurenet-3844a321-cc2f-4395-9108-429c1954fa5f`), RouterOS `7.25.3` (build `2026-12-07`), arm64 16 CPU
 - **Snapshots (Asia/Dhaka, RouterOS clock):** `2026-12-17 16:01:10` এবং `16:04:22`
-- **ধরন:** প্রথমে read-only তদন্ত; পরে আপনার নিশ্চিতকরণের ভিত্তিতে ১৬:৩৮-এ named backup নিয়ে own AP whitelist (৬টি MAC) প্রয়োগ করা হয়েছে (§2.9)।
+- **ধরন:** প্রথমে read-only তদন্ত; পরে আপনার নিশ্চিতকরণের ভিত্তিতে named backup নিয়ে own AP whitelist (৬টি MAC, ১৬:৩৮) ও স্থায়ী DHCP নাম + অতিরিক্ত TP-Link AP whitelist (১৭:০৭–১৭:১০) প্রয়োগ করা হয়েছে (§2.9, §2.11)।
 - **গোপনীয়তা:** RADIUS secret/পাসওয়ার্ড এই রিপোর্টে বা MEGA/Git ফাইলে নেই।
 
 ---
@@ -153,7 +153,51 @@ RouterOS-এ এই ৬টি ডিভাইসের DHCP lease comment/hostna
 
 - নোট: host table-এ দেখা যাওয়া `10.5.50.1` হলো HotSpot gateway-সম্পর্কিত host entry, AP-এর IP নয়। DHCP history-তে পুরনো conflict/stale IP থাকতে পারে (যেমন `70:85:6C:6D:13:F1`-এর পুরনো `10.5.48.8`), সেগুলো ব্যবহার করবেন না।
 - `70:85:6C:6D:13:F1`-এর বর্তমান lease `10.5.50.38` (`last-seen=4h16m3s`, ARP `reachable`); `C0:3A:55:CA:FC:92`-এর lease `10.5.49.16` (`client-id=1:c0:3a:55:ca:fc:92`)।
-- সবগুলোর `login-by/radius` নেই (infrastructure device, `authorized=false`) — AP management/software-এ যোগ করার সময় vendor label/MAC suffix ব্যবহার করা যাবে; স্থায়ী নাম দরকার হলে DHCP static lease/comment যোগ করা যেতে পারে (আলাদা অনুমোদন সাপেক্ষে)।
+- নাম স্থায়ী করা হয়েছে এবং TP-Link Archer C54 AP-গুলো whitelist করা হয়েছে (§2.11)।
+
+### 2.11 নাম স্থায়ী + TP-Link Archer C54 AP whitelist (17:06–17:10)
+
+- **Hostname যাচাই:** অতিরিক্ত blocked MAC-গুলোর DHCP lease `host-name` সবই `ArcherC54`; MAC vendor TP-Link (`A8:29:DC`, `EC:B9:31`, `B8:FB:B3`, `60:15:6F`); host entries `authorized=false`, uptime প্রায় `3d7h26m` (`60:15:6F:B9:37:CC` প্রায় `2d3h`), DNS/NTP traffic — অর্থাৎ own AP/নেটওয়ার্ক ডিভাইস হিসেবে নিশ্চিত।
+- **Named backup:** `Aurenet-3844a321-cc2f-4395-9108-20261217-1707.backup` (`225,097` bytes, `2026-12-17 17:07:07`) — `/system backup save name=before-apstatic-whitelist-50004-2026-12-17`।
+- **স্থায়ী DHCP নাম (static lease + comment):** আগের ৬টি own AP ও ২৪টি TP-Link Archer C54 — মোট ৩০টি AP-এর bound dynamic lease `/ip/dhcp-server/lease/make-static` করে comment-এ স্থায়ী নাম দেওয়া হয়েছে (সবগুলো `bound`, `dynamic=false`, IP অপরিবর্তিত):
+
+| স্থায়ী নাম (lease comment) | MAC | IP |
+|---|---|---|
+| Ruijie-AP-13F1 | `70:85:6C:6D:13:F1` | `10.5.50.38` |
+| Ruijie-AP-3246 | `70:85:6C:6D:32:46` | `10.5.48.9` |
+| Ruijie-AP-373C | `70:85:6C:6D:37:3C` | `10.5.48.28` |
+| Ruijie-AP-E717 | `70:85:6C:7D:E7:17` | `10.5.48.12` |
+| Ruijie-AP-C128 | `4C:49:68:6D:C1:28` | `10.5.50.61` |
+| TP-Link-AP-FC92 | `C0:3A:55:CA:FC:92` | `10.5.49.16` |
+| TP-Link-AP-9F27 | `A8:29:DC:02:9F:27` | `10.5.48.41` |
+| TP-Link-AP-9F3F | `A8:29:DC:02:9F:3F` | `10.5.49.44` |
+| TP-Link-AP-9FF6 | `A8:29:DC:02:9F:F6` | `10.5.48.203` |
+| TP-Link-AP-A00B | `A8:29:DC:02:A0:0B` | `10.5.48.173` |
+| TP-Link-AP-C50D | `A8:29:DC:02:C5:0D` | `10.5.49.18` |
+| TP-Link-AP-1FF3 | `A8:29:DC:04:1F:F3` | `10.5.48.172` |
+| TP-Link-AP-21A3 | `A8:29:DC:04:21:A3` | `10.5.51.253` |
+| TP-Link-AP-20E8 | `A8:29:DC:0D:20:E8` | `10.5.49.61` |
+| TP-Link-AP-F6C7 | `A8:29:DC:62:F6:C7` | `10.5.48.192` |
+| TP-Link-AP-44DF | `A8:29:DC:63:44:DF` | `10.5.48.231` |
+| TP-Link-AP-7881 | `A8:29:DC:63:78:81` | `10.5.48.123` |
+| TP-Link-AP-74B5 | `EC:B9:31:32:74:B5` | `10.5.49.190` |
+| TP-Link-AP-74EE | `EC:B9:31:32:74:EE` | `10.5.48.155` |
+| TP-Link-AP-75B7 | `EC:B9:31:32:75:B7` | `10.5.48.224` |
+| TP-Link-AP-7785 | `EC:B9:31:32:77:85` | `10.5.51.251` |
+| TP-Link-AP-7794 | `EC:B9:31:32:77:94` | `10.5.49.63` |
+| TP-Link-AP-A683 | `EC:B9:31:32:A6:83` | `10.5.49.58` |
+| TP-Link-AP-24C7 | `EC:B9:31:34:24:C7` | `10.5.48.212` |
+| TP-Link-AP-25A8 | `EC:B9:31:34:25:A8` | `10.5.48.202` |
+| TP-Link-AP-25FF | `EC:B9:31:34:25:FF` | `10.5.48.59` |
+| TP-Link-AP-A860 | `EC:B9:31:9A:A8:60` | `10.5.48.54` |
+| TP-Link-AP-E398 | `B8:FB:B3:A4:E3:98` | `10.5.48.213` |
+| TP-Link-AP-7681 | `60:15:6F:B9:76:81` | `10.5.48.178` |
+| TP-Link-AP-37CC | `60:15:6F:B9:37:CC` | `10.5.49.65` |
+
+- **Mangle whitelist (additive):** নতুন ২৪টি TP-Link Archer C54 MAC-এর জন্য `HS-TTL-CHECK` chain-এ `action=return` rule যোগ (.id `*1C`–`*33`, comment `HS-TTL: allow own AP <MAC>`), আগের ৬টি (`*16`–`*1B`) ও DHCP allow (`*10`)-এর আগে; মোট ৩০টি own AP MAC whitelist।
+- **যাচাই (17:10:25):** ৩০টি rule-এরই counter বাড়ছে (নতুন ২৪টির প্রতিটিতে ~`57–66` packets / ~`4.2–4.7 KB`; আগের ৬টিতে `334–1,217` packets); `HS-TTL-BLOCKED` list **খালি (`0`)**; static AP lease `30`টি `bound` (`nonbound=0`); active session `64`; 17:08-এর পর কোনো `admin reset` নেই (`2 keepalive timeout`, `1 lost dhcp lease`)। Counters: jump `584,310,456` packets / `161,716,383,096` bytes; mark-tethered `345,954` packets / `92,096,101` bytes; filter drop `2,343,179` packets / `588,587,494` bytes।
+- **Batch-এর সময় সংক্ষিপ্ত block:** 17:08:28-এ `10.5.48.41` (`TP-Link-AP-9F27`) একবার list-এ পড়েছিল; ১ মিনিটে expire হয়েছে এবং rule সক্রিয় হওয়ার পর পুনরায় পড়ছে না।
+- **এখনো whitelist না করা own-সদৃশ ডিভাইস (বর্তমানে blocked নয়):** অতিরিক্ত Ruijie MAC — RAP2260G `70:85:6C:6D:13:F6`, `34:3F`, `36:2E`, `36:F1`, `37:05` এবং switch `4C:49:68:F9:4A:3C` (RG-ES228GS-LP); এগুলো 17:06–17:10 snapshot-এ block হচ্ছে না। চাইলে এগুলোর জন্যও static name + whitelist করা যাবে। `2E:01:19:8E:B1:4B` (locally administered MAC) ক্লায়েন্ট/random MAC হওয়ায় whitelist করা হয়নি।
 
 ---
 
@@ -207,7 +251,8 @@ RouterOS-এ এই ৬টি ডিভাইসের DHCP lease comment/hostna
 
 - **Backup:** `/system backup save name=before-<change>-50004-2026-12-17` (প্রয়োজনে `/export` — secrets সংরক্ষণে সতর্কতা)।
 - **সম্পন্ন হয়েছে (16:38):** ৬টি নিশ্চিত own AP MAC (`70:85:6C:6D:13:F1`, `70:85:6C:6D:32:46`, `70:85:6C:6D:37:3C`, `70:85:6C:7D:E7:17`, `4C:49:68:6D:C1:28`, `C0:3A:55:CA:FC:92`)-এর জন্য `HS-TTL-CHECK`-এ `return` whitelist rule যোগ করা হয়েছে; backup `Aurenet-3844a321-cc2f-4395-9108-20261217-1638.backup`; যাচাই §2.9।
-- **অতিরিক্ত own AP প্রার্থী (ownership নিশ্চিত হলে whitelist):** অতিরিক্ত TP-Link MAC (`A8:29:DC:*`, `EC:B9:31:*`, `B8:FB:B3:A4:E3:98`, `60:15:6F:B9:76:81`) এখনো periodically block হচ্ছে — এগুলোও আপনার AP হলে জানান, একইভাবে যাচাই করে যোগ করা হবে।
+- **সম্পন্ন হয়েছে (17:07–17:10):** ৩০টি own AP (৬টি Ruijie/TP-Link + ২৪টি TP-Link Archer C54)-এর জন্য static DHCP lease + comment-এ স্থায়ী নাম এবং `HS-TTL-CHECK`-এ whitelist rule যোগ ও যাচাই; backup `Aurenet-3844a321-cc2f-4395-9108-20261217-1707.backup` (§2.11)।
+- **ঐচ্ছিক:** অতিরিক্ত Ruijie RAP2260G/switch MAC (বর্তমানে blocked নয়) চাইলে একইভাবে static name + whitelist করা যাবে (§2.11)।
 - **যদি HS-TTL false-positive প্রমাণিত হয়:** বৈধ ক্লায়েন্ট/OS-এর জন্য TTL allow-list পরিমার্জন (যেমন নির্দিষ্ট ডিভাইস/সোর্সের জন্য ৬৩/১২৭ allow) বা আক্রান্ত ক্লায়েন্টের জন্য সীমিত whitelist; সম্পূর্ণ HS-TTL বন্ধ করা বা tether-block দুর্বল করা সুপারিশ নয়।
 - **DHCP conflict:** দোষী ডিভাইস আইসোলেট/ঠিক করা; stale conflict lease পরিষ্কার করা (আলাদা অনুমোদন ছাড়া delete নয়)।
 - **`keepalive-timeout`:** ৫m থেকে ৩০m/none-এ ফেরানো শুধু পরীক্ষামূলকভাবে, তবে উপরের ডেটায় এটি মূল কারণ নয়।
@@ -217,7 +262,7 @@ RouterOS-এ এই ৬টি ডিভাইসের DHCP lease comment/hostna
 
 ## ৫. সীমাবদ্ধতা
 
-- `50004`-এ এই তদন্তে শুধুমাত্র ৬টি own AP MAC-এর জন্য additive whitelist rule যোগ করা হয়েছে (§2.9); এর বাইরে কোনো পরিবর্তন হয়নি।
+- `50004`-এ এই তদন্তে ৩০টি own AP MAC-এর জন্য additive whitelist rule, static DHCP lease + নাম comment যোগ করা হয়েছে (§2.9, §2.11); এর বাইরে কোনো পরিবর্তন হয়নি।
 - RouterOS `/log` বাফার শেষ ১০০০ এন্ট্রি ধরে; দ্রুত flush হওয়ায় ঘটনার সময় সাথে সাথে capture করা জরুরি।
 - ফিজিক্যাল ক্লায়েন্ট/ফোন টেস্ট ও AP/switch/RADIUS সার্ভার লগ API থেকে দেখা যায় না; সেগুলো ছাড়া HS-TTL vs DHCP vs WiFi-এর চূড়ান্ত কারণ নিশ্চিত করা যাবে না।
 - PSU2 fail ও NTP disabled নিশ্চিত, কিন্তু ৫–৬ মিনিটের disconnect-এর সাথে তাদের সরাসরি সম্পর্ক প্রমাণিত নয়।
