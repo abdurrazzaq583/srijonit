@@ -13,8 +13,8 @@ Live RouterOS ডেটায় **৫–৬ মিনিট পরপর নি
 
 তবু ইউজারদের "auto-disconnect/reconnect" অভিজ্ঞতার জন্য **৩টি বাস্তব suspect** আছে, যেগুলো live ডেটায় সমর্থিত:
 
-1. **HS-TTL guard (সবচেয়ে বড় suspect):** এটি 50004-এ সক্রিয় এবং `2,304,230` packets / `577,297,244` bytes drop করেছে। TTL 1/64/128/255 ছাড়া অন্য TTL-এর ক্লায়েন্ট IP `HS-TTL-BLOCKED` list-এ ১ মিনিটের জন্য block হয় (filter forward drop)। এতে HotSpot logout log না হয়েও streaming/video call ৬০ সেকেন্ড আটকে গিয়ে "disconnect/reconnect" মনে হতে পারে।
-2. **DHCP conflict/churn:** লিজ টেবিলে `532` এন্ট্রির মধ্যে `133` conflict; দুটি MAC (`B8:94:E7:1D:40:C7` — 50 conflict, `F8:AD:CB:15:B7:A4` — 45 conflict) অস্বাভাবিকভাবে অনেক IP/subnet জুড়ে conflict তৈরি করছে; ARP-এ একই MAC-এর `52`/`46` এন্ট্রি। লগে `21`টি `lost dhcp lease` logout এবং `36`টি MAC-এর repeated deassign/assign আছে।
+1. **HS-TTL guard (সবচেয়ে বড় suspect):** সক্রিয় এবং `2,313,300` packets / `579,550,893` bytes drop করেছে। TTL 1/64/128/255 ছাড়া অন্য TTL-এর ক্লায়েন্ট IP `HS-TTL-BLOCKED` list-এ ১ মিনিটের জন্য block হয় (filter forward drop)। **Follow-up যাচাইয়ে দেখা গেছে, একই ৬টি IP প্রতি ~৬০ সেকেন্ডে পুনরায় block হচ্ছে এবং এগুলো Ruijie/TP-Link MAC-এর router/AP-সদৃশ host (`authorized=false`, `found-by=ICMP redirect/echo`) — বিস্তারিত §2.8।** এরা নিজেদের AP/রিপিটার হলে এটি false-positive ও বড় কারণ; কাস্টমারের sharing router হলে block-ই উদ্দেশ্য।
+2. **DHCP conflict/churn:** লিজ টেবিলে `532` এন্ট্রির মধ্যে `134` conflict; দুটি MAC (`B8:94:E7:1D:40:C7` — 50 conflict, `F8:AD:CB:15:B7:A4` — 45 conflict) অস্বাভাবিকভাবে অনেক IP/subnet জুড়ে conflict তৈরি করছে; ARP-এ একই MAC-এর `52`/`46` এন্ট্রি। লগে `lost dhcp lease` logout এবং repeated deassign/assign আছে; follow-up লগে একই ফোনের ২–৩ সেকেন্ডের মধ্যে deassign → assign → re-login দেখা গেছে (§2.8)।
 3. **WiFi/AP/client-side reconnect বা roaming:** RouterOS-এর বাইরে AP/switch লগ ছাড়া নিশ্চিত করা যাবে না; তবে DHCP-তে একই ডিভাইসের ঘন ঘন deassign/assign এই সম্ভাবনাকে সমর্থন করে।
 
 `keepalive-timeout=5m` এবং RADIUS `radius-interim-update=5m` চোখে পড়ার মতো 5-মিনিটের সেটিং হলেও **এগুলো নিজে থেকে ৫ মিনিটে সেশন logout করে না** (নিচে ব্যাখ্যা দেখুন)।
@@ -46,14 +46,11 @@ PSU2 fail একটি গুরুত্বপূর্ণ হার্ডও�
 
 **অপারেটরের সাম্প্রতিক পরিবর্তন (লগ/অ্যাক্টিভ ডেটা অনুযায়ী):** `15:51–15:53`-এ Torongo/FBSupport `addresses-per-mac` → unlimited, `idle-timeout` 20m → 30m, `keepalive-timeout` 30m → 5m, `add-mac-cookie=no`, `shared-users=unlimited`, DNS এডিট, disabled queue-tree rules; `15:55:47`-এ Winbox থেকে অনেক hotspot cookie সরানো হয়; `15:55:59`-এ ব্যাপক `admin reset`।
 
-### 2.3 Active session (16:04 snapshot)
+### 2.3 Active session (16:04 ও follow-up snapshot)
 
-- `112`টি active session detail; uptime বিন্যাস:
-  - `<1m`: 4
-  - `1–4m`: 3
-  - `5–9m`: 48
-  - `10m+`: 11 (একটির uptime `3d6h24m23s`)
-- `5–9m` ক্লাস্টারটি মূলত `15:55:59`-এর mass `admin reset`-এর পর `15:56`-এর দিকে পুনরায় login হওয়া সেশন — অর্থাৎ ৫–৬ মিনিটের কোনো নিয়মিত logout নয়। ৩ দিনের বেশি পুরনো সেশনও টিকে আছে।
+- **সংশোধন:** আগের খসড়ায় "112 active session" লেখা হয়েছিল; প্রকৃতপক্ষে `112` হলো `/ip/hotspot/host` এন্ট্রি। Active session ছিল `56`টি (unique MAC 55)। 16:04 snapshot-এ active uptime বিন্যাস: `<1m`=4, `1–4m`=3, `5–9m`=49 (সবই `15:55:59`-এর mass `admin reset`-এর পর পুনরায় login)।
+- Follow-up snapshot-এ active সেশন স্থিতিশীল: `16:18:21`-এ `61`টি (unique MAC 59; `<1m`=1, `1–4m`=5, `5–9m`=4, `10–29m`=51), `16:19:46`-এ `62`টি (unique MAC 60; `<1m`=2, `1–4m`=3, `5–9m`=6, `10–29m`=51)।
+- `10–29m` ক্লাস্টারটি `15:55:59`-এর mass `admin reset`-এর পর `15:56`-এর দিকে পুনরায় login হওয়া সেশন — অর্থাৎ ৫–৬ মিনিটের কোনো নিয়মিত logout নয়।
 
 ### 2.4 Log (15:08:49–16:04:22, শেষ 1000 এন্ট্রি)
 
@@ -71,6 +68,7 @@ Logout কারণের হিসাব:
 - `15:55:59`-এ ৩৩২ সেশন `admin reset` — এটিই লগে একমাত্র বড় burst; `15:55:47`-এ অপারেটরের cookie remove-এর সাথে সরাসরি মেলে।
 - **`keepalive timeout` মাত্র ৩টি**, এবং সেগুলো `16:01:55–16:03:11`-এর মধ্যে ছড়ানো, কোনো periodic 5-minute burst নয়।
 - RADIUS/লগিন ব্যর্থতা: `User "<MAC>" was not found or is unauthorized.` (অস্বীকৃত/না-নিবন্ধিত ডিভাইস) এবং `Account subscription has expired.` (৪টি) — এগুলো অননুমোদিত/না-নিবন্ধিত ক্লায়েন্টের স্বাভাবিক rejection; কানেক্টেড সেশন disconnect করার প্রমাণ নয়।
+- **Follow-up (লগ বাফার 15:19–16:19):** মোট `keepalive timeout` ১৪টি (16:01:55–16:18:03; এর মধ্যে 16:05-এর পরে ১১টি) — প্রায় প্রতি ১–২ মিনিটে একটি করে ভিন্ন ভিন্ন ডিভাইসে, কোনো mass burst নয়; মোট `lost dhcp lease` ১২টি, `host removed: dhcp entry overrides dynamic one` ২টি; নতুন `admin reset` নেই। `Allow Torongo RADIUS PoD` rule-এর counter পুরো uptime-এ মাত্র `1` packet — অর্থাৎ RADIUS PoD দিয়ে নিয়মিত disconnect হচ্ছে না।
 
 ### 2.5 HS-TTL guard — সক্রিয় ও বড় পরিমাণ ট্রাফিক drop করছে
 
@@ -96,12 +94,40 @@ Logout কারণের হিসাব:
 
 - 2026-12-12-এর রিপোর্টেও একই DHCP churn/conflict, power-outage reboot, এবং `keepalive-timeout` পরিবর্তনের (none → 5m) উল্লেখ আছে। অর্থাৎ DHCP churn ও TTL-সংশ্লিষ্ট সমস্যা নতুন নয়।
 
+### 2.8 Follow-up যাচাই (16:18:21 ও 16:19:46, read-only)
+
+**HS-TTL-BLOCKED পুনরাবৃত্তি ও host ম্যাপিং**
+
+- দুটি snapshot-এই একই ৬টি IP প্রায় প্রতি ৬০ সেকেন্ডে পুনরায় list-এ ঢুকছে: `10.5.48.4`, `10.5.48.72`, `10.5.48.170`, `10.5.49.81`, `10.5.49.137`, `10.5.51.244` (16:19:10-এ creation-time, timeout 1m; 16:17:40-এও একই সেট ছিল)। এদের সাথে মাঝে মাঝে `10.5.49.65` ছিল।
+- `/ip/hotspot/host` অনুযায়ী এই IP-গুলো `to-address` হিসেবে আছে এমন host এন্ট্রি `authorized=false`, `address=10.5.50.1`, uptime ১–৩ দিন, `found-by=ICMP type<5> code<1> to ...` (ICMP redirect) বা `ICMP echo to ...`, এবং DHCP lease-এ ওই MAC-গুলোর IP ভিন্ন:
+
+| blocked IP (`to-address`) | host MAC | MAC vendor | DHCP lease (আলাদা IP) |
+|---|---|---|---|
+| `10.5.48.4` | `70:85:6C:6D:13:F1` | Ruijie Networks | `10.5.48.8` (status `conflict`) |
+| `10.5.51.244` | `70:85:6C:6D:32:46` | Ruijie Networks | `10.5.48.9` (bound) |
+| `10.5.48.170` | `70:85:6C:6D:37:3C` | Ruijie Networks | `10.5.48.28` (bound) |
+| `10.5.49.81` | `70:85:6C:7D:E7:17` | Ruijie Networks | `10.5.48.12` (bound) |
+| `10.5.49.137` | `C0:3A:55:CA:FC:92` | TP-Link Systems | `10.5.49.16` (bound) |
+| `10.5.48.72` | `4C:49:68:6D:C1:28` | Ruijie Networks | `10.5.50.61` (bound) |
+| `10.5.49.65` | `60:15:6F:B9:37:CC` | (অজানা) | `10.5.49.65` (bound, last-seen 14h+) |
+
+- অর্থাৎ periodic HS-TTL block-গুলো সাধারণ ফোনের নয় — **Ruijie/TP-Link নেটওয়ার্ক ডিভাইসের (router/AP/repeater)` MAC-এর সাথে যুক্ত host**, যেগুলো ICMP redirect পাঠায় ও `authorized=false` থাকে। এরা যদি ISP/নেটওয়ার্কের নিজেদের AP বা বৈধ repeater হয়, তবে HS-TTL guard ভুলভাবে তাদের ট্রাফিক প্রতি মিনিটে block করছে → পেছনের সব ব্যবহারকারীর নেটওয়ার্ক ৬০ সেকেন্ড বন্ধ/রিকানেক্ট হতে পারে। আর এগুলো কাস্টমারের sharing/tethering router হলে block হওয়াই guard-এর উদ্দেশ্য।
+
+**Counter ও অন্যান্য follow-up**
+
+- Filter drop rule (`HS-TTL: drop tethered`): `2,313,300` packets / `579,549,905` bytes (16:18) → `2,313,313` packets / `579,550,893` bytes (16:19)।
+- Mangle `HS-TTL-CHECK` jump: `578,112,430` packets / `159,116,233,747` bytes (16:18) → `578,476,896` packets / `159,422,493,670` bytes (16:19); TTL `64` return ≈ `573,072,177` packets — অর্থাৎ প্রায় সব ট্রাফিক স্বাভাবিক TTL 64-এ যাচ্ছে, non-standard TTL-এর পরিমাণ কম কিন্তু ধারাবাহিক।
+- Lease table স্থিতিশীল: `399 bound`, `134 conflict` (উভয় snapshot); নতুন conflict log: `16:04:19` (`B8:94:E7:1D:40:C7`) ও `16:06:18` (`90:F0:52:DE:7F:DC`)।
+- **DHCP churn দৃশ্যমান:** 16:18:54–16:19:56-এ অনেক ফোনের (realme-Note-50, Infinix-NOTE-Edge, V2317, OnePlus-Nord-N20-SE, REDMI-17, `90:F0:52:DE:7F:DC`) ২–৪ সেকেন্ডের মধ্যে `dhcp1 deassigned` → `dhcp1 assigned` (একই IP) → `trying to log in by mac` → `logged in`। `90:F0:52:DE:7F:DC` ক্ষেত্রে `16:19:49 lost dhcp lease` → `16:19:51 reassign` → `16:19:51 logged in`।
+- `keepalive timeout` মোট ১৪টি (16:01:55–16:18:03; এর মধ্যে `B8:94:E7:1D:40:C7` দুইবার, `90:F0:52:DE:7F:DC`, `C4:49:3E:C6:47:26`-ও আছে) — অর্থাৎ একই conflict-প্রবণ ডিভাইসগুলো unstable; তবে কোনো mass/periodic burst নয়।
+- System: uptime `3d6h38m36s`, CPU load `1%`, তাপমাত্রা অপরিবর্তিত, PSU2 `fail`, NTP disabled।
+
 ---
 
 ## ৩. বিশ্লেষণ — কেন "প্রতি ৫–৬ মিনিটে disconnect" মনে হতে পারে
 
 ### নিশ্চিত (Confirmed)
-- Live log-এ নিয়মিত ৫–৬ মিনিট পরপর logout burst **নেই**; একমাত্র mass logout `15:55:59`-এ manual `admin reset` (৩৩২ সেশন)।
+- Live log-এ নিয়মিত ৫–৬ মিনিট পরপর logout burst **নেই**; একমাত্র mass logout `15:55:59`-এ manual `admin reset` (৩৩২ সেশন)। Active সেশন 16:04-এ 56 → 16:19-এ 62 (স্থিতিশীল)।
 - HS-TTL guard সক্রিয় ও প্রচুর ট্রাফিক drop করছে; block-এর মেয়াদ ৬০ সেকেন্ড।
 - DHCP conflict ও repeated deassign/assign বাস্তবে ঘটছে; `lost dhcp lease` logout ২১টি।
 - `keepalive-timeout=5m`, `radius-interim-update=5m` কনফিগে আছে।
@@ -133,7 +159,8 @@ Logout কারণের হিসাব:
 
 ### A. Read-only যাচাই (আগে এগুলো করলে root cause নিশ্চিত হবে)
 
-1. **ঘটনার সময় টাইমস্ট্যাম্প নোট করুন** (ডিভাইস IP + ঘড়ির সময়)। তারপর capture করুন:
+1. **Ruijie/TP-Link MAC-গুলো কার?!** `70:85:6C:6D:13:F1`, `70:85:6C:6D:32:46`, `70:85:6C:6D:37:3C`, `70:85:6C:7D:E7:17`, `4C:49:68:6D:C1:28` (Ruijie) ও `C0:3A:55:CA:FC:92` (TP-Link) — এগুলো নিজেদের AP/repeater/switching gear হলে HS-TTL whitelist দরকার; কাস্টমারের sharing router হলে ব্লকই থাকা উচিত। ভৌত অবস্থান/switch port মিলিয়ে নিশ্চিত করুন।
+2. **ঘটনার সময় টাইমস্ট্যাম্প নোট করুন** (ডিভাইস IP + ঘড়ির সময়)। তারপর capture করুন:
    - `/log/print` (ওই ±২ মিনিট)
    - `/ip/firewall/address-list/print detail where list=HS-TTL-BLOCKED`
    - `/ip/firewall/filter/print stats` (HS-TTL drop counter)
