@@ -1,0 +1,165 @@
+# 50004 — ৫–৬ মিনিট পরপর HotSpot disconnect/রিকানেক্ট: Read-only Diagnosis Report
+
+- **রাউটার:** `vpn.torongo.app:50004` — MikroTik CCR2116-12G-4S+ (`Aurenet-3844a321-cc2f-4395-9108-429c1954fa5f`), RouterOS `7.25.3` (build `2026-12-07`), arm64 16 CPU
+- **Snapshots (Asia/Dhaka, RouterOS clock):** `2026-12-17 16:01:10` এবং `16:04:22`
+- **ধরন:** Read-only তদন্ত — এই রিপোর্টের জন্য রাউটারে **কোনো পরিবর্তন করা হয়নি**।
+- **গোপনীয়তা:** RADIUS secret/পাসওয়ার্ড এই রিপোর্টে বা MEGA/Git ফাইলে নেই।
+
+---
+
+## ১. সংক্ষিপ্ত সারসংক্ষেপ
+
+Live RouterOS ডেটায় **৫–৬ মিনিট পরপর নিয়মিত HotSpot logout-এর কোনো প্রমাণ পাওয়া যায়নি**। লগ উইন্ডো `15:08:49–16:04:22`-এ একমাত্র বড় logout burst হলো **`15:55:59`-এ ৩৩২টি সেশন `admin reset`** — যা ওই সময়ে Winbox/API থেকে কুকি/হোস্ট পরিষ্কার করার (operator manual action) সাথে মিলে যায়, কোনো periodic RouterOS timeout নয়।
+
+তবু ইউজারদের "auto-disconnect/reconnect" অভিজ্ঞতার জন্য **৩টি বাস্তব suspect** আছে, যেগুলো live ডেটায় সমর্থিত:
+
+1. **HS-TTL guard (সবচেয়ে বড় suspect):** এটি 50004-এ সক্রিয় এবং `2,304,230` packets / `577,297,244` bytes drop করেছে। TTL 1/64/128/255 ছাড়া অন্য TTL-এর ক্লায়েন্ট IP `HS-TTL-BLOCKED` list-এ ১ মিনিটের জন্য block হয় (filter forward drop)। এতে HotSpot logout log না হয়েও streaming/video call ৬০ সেকেন্ড আটকে গিয়ে "disconnect/reconnect" মনে হতে পারে।
+2. **DHCP conflict/churn:** লিজ টেবিলে `532` এন্ট্রির মধ্যে `133` conflict; দুটি MAC (`B8:94:E7:1D:40:C7` — 50 conflict, `F8:AD:CB:15:B7:A4` — 45 conflict) অস্বাভাবিকভাবে অনেক IP/subnet জুড়ে conflict তৈরি করছে; ARP-এ একই MAC-এর `52`/`46` এন্ট্রি। লগে `21`টি `lost dhcp lease` logout এবং `36`টি MAC-এর repeated deassign/assign আছে।
+3. **WiFi/AP/client-side reconnect বা roaming:** RouterOS-এর বাইরে AP/switch লগ ছাড়া নিশ্চিত করা যাবে না; তবে DHCP-তে একই ডিভাইসের ঘন ঘন deassign/assign এই সম্ভাবনাকে সমর্থন করে।
+
+`keepalive-timeout=5m` এবং RADIUS `radius-interim-update=5m` চোখে পড়ার মতো 5-মিনিটের সেটিং হলেও **এগুলো নিজে থেকে ৫ মিনিটে সেশন logout করে না** (নিচে ব্যাখ্যা দেখুন)।
+
+---
+
+## ২. যা Live RouterOS থেকে নিশ্চিত (Confirmed)
+
+### 2.1 সিস্টেম ও হার্ডওয়্যার
+
+| আইটেম | মান |
+|---|---|
+| Uptime | `3d6h24m37s` (16:04:22) — এই সময়ে কোনো reboot/crash নেই |
+| CPU load | `0%`, CPU temp `43°C`, SFP `51°C`, switch/board `34–36°C` |
+| Free memory | `16,385,449,984` বাইট (~16.38 GB) |
+| PSU | **PSU1 `ok`, PSU2 `fail`** (গুরুত্বপূর্ণ warning) |
+| NTP client | `disabled` / `status=stopped` (লগ টাইম correlate করা কঠিন করে) |
+| HDD free | ~`108.5 MB` |
+
+PSU2 fail একটি গুরুত্বপূর্ণ হার্ডওয়্যার ওয়ার্নিং, তবে uptime ৩ দিনের বেশি ও PSU1 ok থাকায় ৫–৬ মিনিটের disconnect-এর সরাসরি কারণ হিসেবে এটি প্রমাণিত নয়। NTP বন্ধ থাকায় টাইমস্ট্যাম্পে সামান্য হেরফের থাকতে পারে।
+
+### 2.2 HotSpot বর্তমান কনফিগ
+
+- Server: `hotspot1` on `HOTSPOT`, pool `hs-pool-21`, profile `hsprof1`
+- `idle-timeout=30m`, **`keepalive-timeout=5m`**, `login-timeout=none`, `addresses-per-mac=unlimited`
+- `hsprof1`: `login-by=mac,http-pap`, `mac-auth-mode=mac-as-username`, `use-radius=true`, `radius-accounting=true`, **`radius-interim-update=5m`**, `nas-port-type=wireless-802.11`, `dns-name=mamun.wifi`, `html-directory=AURENET`
+- User profile `default`: `add-mac-cookie=no`, `shared-users=unlimited`, `transparent-proxy=no`, `address-lists=""`
+- RADIUS: primary `192.46.212.67` (auth `2812`, accounting `2813`), backup `188.42.81.135`, timeout `3s`, `login,hotspot` service, message-auth required (secret রিপোর্টে নেই)
+
+**অপারেটরের সাম্প্রতিক পরিবর্তন (লগ/অ্যাক্টিভ ডেটা অনুযায়ী):** `15:51–15:53`-এ Torongo/FBSupport `addresses-per-mac` → unlimited, `idle-timeout` 20m → 30m, `keepalive-timeout` 30m → 5m, `add-mac-cookie=no`, `shared-users=unlimited`, DNS এডিট, disabled queue-tree rules; `15:55:47`-এ Winbox থেকে অনেক hotspot cookie সরানো হয়; `15:55:59`-এ ব্যাপক `admin reset`।
+
+### 2.3 Active session (16:04 snapshot)
+
+- `112`টি active session detail; uptime বিন্যাস:
+  - `<1m`: 4
+  - `1–4m`: 3
+  - `5–9m`: 48
+  - `10m+`: 11 (একটির uptime `3d6h24m23s`)
+- `5–9m` ক্লাস্টারটি মূলত `15:55:59`-এর mass `admin reset`-এর পর `15:56`-এর দিকে পুনরায় login হওয়া সেশন — অর্থাৎ ৫–৬ মিনিটের কোনো নিয়মিত logout নয়। ৩ দিনের বেশি পুরনো সেশনও টিকে আছে।
+
+### 2.4 Log (15:08:49–16:04:22, শেষ 1000 এন্ট্রি)
+
+Logout কারণের হিসাব:
+
+| কারণ | সংখ্যা |
+|---|---|
+| `admin reset` | **332** (সবই `15:55:59`-এ) |
+| `lost dhcp lease` | 21 |
+| `keepalive timeout` | 3 (`16:01:55`, `16:02:36`, `16:03:11`) |
+| `session timeout` | 1 |
+| `host removed: limiting addresses per mac` | 1 (পুরনো লিমিট সক্রিয় থাকার সময়ের) |
+| `host removed: dhcp entry overrides dynamic one` | 1 |
+
+- `15:55:59`-এ ৩৩২ সেশন `admin reset` — এটিই লগে একমাত্র বড় burst; `15:55:47`-এ অপারেটরের cookie remove-এর সাথে সরাসরি মেলে।
+- **`keepalive timeout` মাত্র ৩টি**, এবং সেগুলো `16:01:55–16:03:11`-এর মধ্যে ছড়ানো, কোনো periodic 5-minute burst নয়।
+- RADIUS/লগিন ব্যর্থতা: `User "<MAC>" was not found or is unauthorized.` (অস্বীকৃত/না-নিবন্ধিত ডিভাইস) এবং `Account subscription has expired.` (৪টি) — এগুলো অননুমোদিত/না-নিবন্ধিত ক্লায়েন্টের স্বাভাবিক rejection; কানেক্টেড সেশন disconnect করার প্রমাণ নয়।
+
+### 2.5 HS-TTL guard — সক্রিয় ও বড় পরিমাণ ট্রাফিক drop করছে
+
+- Mangle prerouting jump `HS-TTL-CHECK` on `in-interface=HOTSPOT`; DHCP `67/68` এবং TTL `1/64/128/255` return-allow; অন্য TTL হলে source IP `HS-TTL-BLOCKED` address-list-এ ১ মিনিটের জন্য যোগ হয়; filter forward সেই source-list drop করে।
+- Snapshot-এ কাউন্টার: mangle মার্কার প্রায় `339,876` packets / `~89.8 MB`; **drop rule `2,304,230` packets / `577,297,244` bytes**; dynamic blocked entriesও উপস্থিত ছিল (একটিতে ~`52s` বাকি)।
+- অর্থ: অনেক ট্রাফিক (সম্ভবত tethering-এর উদ্দেশ্যেই ধরা পড়ছে, কিন্তু false-positive হলেও) এই path-এ যাচ্ছে। কোনো বৈধ ফোন/ক্লায়েন্টের TTL ৬৩/১২৭ ইত্যাদি হয়ে block হলে সেই ডিভাইসের নেটওয়ার্ক ১ মিনিটের জন্য আটকে যাবে, অথচ HotSpot সেশন logout নাও হতে পারে।
+
+### 2.6 DHCP ও ARP — conflict/churn
+
+- DHCP server `dhcp1` on `HOTSPOT`, pool `hs-pool-21`, **`lease-time=3d`**, `use-radius=no`
+- Lease টেবিল snapshot (`532` এন্ট্রি):
+  - `398 bound`, **`133 conflict`**, `1 offered`
+  - Conflict-এর শীর্ষ `src-mac-address`:
+    - `B8:94:E7:1D:40:C7` — **50 conflicts**
+    - `F8:AD:CB:15:B7:A4` — **45 conflicts**
+    - `90:F0:52:DE:7F:DC` — 11 conflicts
+    - অন্যান্য: `FC:A9:F5:19:45:EE` (6), `68:C4:4C:23:D2:A6` (4), `B4:A5:AC:42:3B:2B` (4), `FC:5B:8C:D2:30:B1` (4) ...
+- ARP টেবিল: `691` এন্ট্রি; `B8:94:E7:1D:40:C7`-এর জন্য **52টি** ARP এন্ট্রি, `F8:AD:CB:15:B7:A4`-এর জন্য **46টি**; একই MAC একাধিক subnet (`10.5.48`–`10.5.51`) জুড়ে conflict/ARP-এ দেখা যাচ্ছে।
+- লগে `11`টি `Detected conflict by ARP response`; `36`টি ভিন্ন MAC-এর repeated `dhcp1 deassigned` — যেমন `90:F0:52:DE:7F:DC` 14 বার, `C4:49:3E:C6:47:26` 11 বার, `4E:55:D3:4C:49:FE` 7 বার, `88:BF:E4:BB:A4:7B` 6 বার, `E0:4C:12:1E:A5:13` 5 বার, `E4:8C:73:0E:9A:07` 5 বার।
+- `B8:94:E7:1D:40:C7` (POCO-M3 / Xiaomi vendor) এবং `F8:AD:CB:15:B7:A4`-এর অস্বাভাবিক conflict প্যাটার্নই সবচেয়ে বড় DHCP-সংশ্লিষ্ট সমস্যা।
+
+### 2.7 আগের 50004 রিপোর্টের সাথে মিল
+
+- 2026-12-12-এর রিপোর্টেও একই DHCP churn/conflict, power-outage reboot, এবং `keepalive-timeout` পরিবর্তনের (none → 5m) উল্লেখ আছে। অর্থাৎ DHCP churn ও TTL-সংশ্লিষ্ট সমস্যা নতুন নয়।
+
+---
+
+## ৩. বিশ্লেষণ — কেন "প্রতি ৫–৬ মিনিটে disconnect" মনে হতে পারে
+
+### নিশ্চিত (Confirmed)
+- Live log-এ নিয়মিত ৫–৬ মিনিট পরপর logout burst **নেই**; একমাত্র mass logout `15:55:59`-এ manual `admin reset` (৩৩২ সেশন)।
+- HS-TTL guard সক্রিয় ও প্রচুর ট্রাফিক drop করছে; block-এর মেয়াদ ৬০ সেকেন্ড।
+- DHCP conflict ও repeated deassign/assign বাস্তবে ঘটছে; `lost dhcp lease` logout ২১টি।
+- `keepalive-timeout=5m`, `radius-interim-update=5m` কনফিগে আছে।
+- PSU2 `fail`, NTP disabled।
+
+### সম্ভাব্য কারণ (Hypotheses — নিশ্চিত নয়)
+
+1. **HS-TTL guard false-positive / intermittent block (priority 1)**
+   - বৈধ ডিভাইসের TTL যদি ৬৪/১২৮ না হয়ে ৬৩/১২৭ বা অন্য হয় (যেমন কোনো AP/router-এর পথে decrement, বা ভিন্ন OS), তবে সেই ডিভাইসের সমস্ত forwarded ট্রাফিক ৬০ সেকেন্ড drop হবে → ভিডিও/স্ট্রিম আটকে যাবে, অ্যাপ রিকানেক্ট করবে; কিন্তু HotSpot সেশন logout log নাও হতে পারে। এরপর block শেষ হলে আবার স্বাভাবিক — ইউজারের কাছে "auto disconnect/reconnect" মনে হবে।
+   - যাচাই: আক্রান্ত ডিভাইসের IP `HS-TTL-BLOCKED` list-এ আছে কি না এবং ওই সময়ে filter drop counter বাড়ছে কি না।
+2. **DHCP conflict/churn (priority 2)**
+   - `B8:94:E7:1D:40:C7` ও `F8:AD:CB:15:B7:A4`-এর মতো ডিভাইস(গুলো) একাধিক IP/subnet-এ conflict তৈরি করছে — হতে পারে রগ (rogue) DHCP server, duplicate/static IP, AP/switch loop, বা MAC randomization/ভুল কনফিগ। এতে অন্য ক্লায়েন্টের IP সংঘর্ষ, `lost dhcp lease` logout, নতুন IP-তে re-login → "disconnect/reconnect"।
+   - যাচাই: ওই দুই MAC-এর ভৌত ডিভাইস শনাক্ত করে আইসোলেট করা; switch/AP/client সোর্স খোঁজা; `Detected conflict by ARP response`-এর সময়ের সাথে ইউজার কমপ্লেইন মিলানো।
+3. **WiFi/AP/roaming/client-side reconnect (priority 3)**
+   - DHCP deassign/assign একই ডিভাইসের জন্য ঘন ঘন হচ্ছে (আগের স্ন্যাপশটে `10.5.48.142` ইত্যাদির জন্য ৩০–৯০ সেকেন্ডে reassign); AP/switch লগ ছাড়া নিশ্চিত করা যাবে না। AP-তে deauth/roaming/channel-change/সিগন্যাল ড্রপ থাকলে HotSpot সেশনও মাঝে মাঝে `lost dhcp lease`/নতুন login দেখাতে পারে।
+4. **Hardware/time (secondary)**
+   - PSU2 fail ও NTP disabled — ৫ মিনিটের প্যাটার্নের সরাসরি কারণ নয়, তবে স্থিতিশীলতা ও লগ-টাইম correlate-এর জন্য ঠিক করা উচিত।
+
+### কেন `keepalive-timeout=5m` / RADIUS interim 5m মূল কারণ নয় (ব্যাখ্যা)
+
+- **`keepalive-timeout=5m`**: এটি RouterOS-এর ARP keepalive probe-এর interval (host-dead-time ~5s); সেশন ৫ মিনিটে শেষ করে না। কেবল host সাড়া না দিলে `logged out: keepalive timeout` হয় — লগে মাত্র ৩টি, তা-ও `16:01:55–16:03:11`-এ। নিয়মিত ৫–৬ মিনিটের burst নেই।
+- **`radius-interim-update=5m`**: এটি শুধু interim accounting পাঠায় (accounting update); নিজে থেকে সেশন logout করে না। RADIUS-server থেকে CoA/Disconnect-Request এলে আলাদা কথা — live লগে RADIUS-CoA-জনিত logout-এর কোনো প্রমাণ নেই (তবে RADIUS সার্ভারের লগ আলাদাভাবে দেখা দরকার)।
+- **`idle-timeout=30m`**: নিষ্ক্রিয় ৩০ মিনিটে logout; ৫–৬ মিনিটের কারণ নয়।
+- **`session-timeout`**: লগে মাত্র ১টি `session timeout`; periodic burst নয়।
+
+---
+
+## ৪. সুপারিশ (কোনো পরিবর্তন এখনো প্রয়োগ করা হয়নি)
+
+### A. Read-only যাচাই (আগে এগুলো করলে root cause নিশ্চিত হবে)
+
+1. **ঘটনার সময় টাইমস্ট্যাম্প নোট করুন** (ডিভাইস IP + ঘড়ির সময়)। তারপর capture করুন:
+   - `/log/print` (ওই ±২ মিনিট)
+   - `/ip/firewall/address-list/print detail where list=HS-TTL-BLOCKED`
+   - `/ip/firewall/filter/print stats` (HS-TTL drop counter)
+   - `/ip/hotspot/active/print detail`
+   - আক্রান্ত ডিভাইসের IP উপরের `HS-TTL-BLOCKED`-এ আছে কি না দেখুন — থাকলে HS-TTL false-positive প্রায় নিশ্চিত।
+2. **DHCP conflict-এর উৎস খুঁজুন:** `B8:94:E7:1D:40:C7` (50 conflicts) ও `F8:AD:CB:15:B7:A4` (45 conflicts) — কোন ডিভাইস/AP/switch/ক্লায়েন্ট তা শনাক্ত করুন। এগুলো যদি রগ DHCP/ডুপ্লিকেট static IP/loop হয়, নেটওয়ার্ক থেকে আলাদা করলে বাকি ক্লায়েন্টের `lost dhcp lease`/conflict কমে যাবে।
+3. **AP/switch লগ** (deauth/roaming/drop) ও **RADIUS সার্ভার লগ** (CoA/Disconnect-Request, interim accounting) পরীক্ষা করুন।
+4. **NTP চালু** ও **PSU2** পরীক্ষা/প্রতিস্থাপনের ব্যবস্থা নিন (আলাদা অনুমোদন সাপেক্ষে)।
+
+### B. সম্ভাব্য Fix (শুধু আপনার স্পষ্ট অনুমোদনের পর; আগে named backup নিতে হবে)
+
+- **Backup:** `/system backup save name=before-<change>-50004-2026-12-17` (প্রয়োজনে `/export` — secrets সংরক্ষণে সতর্কতা)।
+- **যদি HS-TTL false-positive প্রমাণিত হয়:** বৈধ ক্লায়েন্ট/OS-এর জন্য TTL allow-list পরিমার্জন (যেমন নির্দিষ্ট ডিভাইস/সোর্সের জন্য ৬৩/১২৭ allow) বা আক্রান্ত ক্লায়েন্টের জন্য সীমিত whitelist; সম্পূর্ণ HS-TTL বন্ধ করা বা tether-block দুর্বল করা সুপারিশ নয়।
+- **DHCP conflict:** দোষী ডিভাইস আইসোলেট/ঠিক করা; stale conflict lease পরিষ্কার করা (আলাদা অনুমোদন ছাড়া delete নয়)।
+- **`keepalive-timeout`:** ৫m থেকে ৩০m/none-এ ফেরানো শুধু পরীক্ষামূলকভাবে, তবে উপরের ডেটায় এটি মূল কারণ নয়।
+- **PSU2 / NTP:** হার্ডওয়্যার ও টাইম-সিঙ্ক ঠিক করা।
+
+---
+
+## ৫. সীমাবদ্ধতা
+
+- `50004`-এ এই তদন্তে কোনো কনফিগ পরিবর্তন করা হয়নি; উপরের সব fix প্রস্তাবিত (proposed)।
+- RouterOS `/log` বাফার শেষ ১০০০ এন্ট্রি ধরে; দ্রুত flush হওয়ায় ঘটনার সময় সাথে সাথে capture করা জরুরি।
+- ফিজিক্যাল ক্লায়েন্ট/ফোন টেস্ট ও AP/switch/RADIUS সার্ভার লগ API থেকে দেখা যায় না; সেগুলো ছাড়া HS-TTL vs DHCP vs WiFi-এর চূড়ান্ত কারণ নিশ্চিত করা যাবে না।
+- PSU2 fail ও NTP disabled নিশ্চিত, কিন্তু ৫–৬ মিনিটের disconnect-এর সাথে তাদের সরাসরি সম্পর্ক প্রমাণিত নয়।
+
+---
+
+*প্রস্তুত: 2026-12-17 (Asia/Dhaka) — Live read-only ডেটার ভিত্তিতে; কোনো credential বা RADIUS secret এই ডকুমেন্টে নেই।*
