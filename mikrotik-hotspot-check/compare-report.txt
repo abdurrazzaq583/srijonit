@@ -1,0 +1,136 @@
+﻿MikroTik Hotspot active MAC comparison
+Snapshot 1: 2026-12-18 17:18:40 (local 2026-12-18 17:18:52 +06:00)
+Snapshot 2: 2026-12-18 17:23:54 (local 2026-12-18 17:24:07 +06:00)
+Active: 225 -> 224
+Disappeared: 0  Appeared: 0  Stayed: 203
+
+== DISAPPEARED (were active at snapshot1, not active at snapshot2) ==
+
+== APPEARED (new active at snapshot2) ==
+
+== TETHER/T TL RULE COUNTERS ==
+Snapshot1 filter: id=*41 pkts=789 bytes=289737 comment=HS-TTL: drop tethered connection only (per-conn) RESTORE 2026-12-18 || id=*35 pkts=330719 bytes=81247694 comment=HS-TTL: drop tethered
+Snapshot2 filter: id=*41 pkts=793 bytes=291049 comment=HS-TTL: drop tethered connection only (per-conn) RESTORE 2026-12-18 || id=*35 pkts=330719 bytes=81247694 comment=HS-TTL: drop tethered
+Snapshot1 blocked-list count: 10  tether-conns: 0
+Snapshot2 blocked-list count: 0  tether-conns: 0
+
+== RELATED LOGS (keepalive/logout/login-failed or disappeared MAC mentions) ==
+2026-12-18 16:26:31 [hotspot,info,debug] 9A:92:5B:FA:9F:40 (10.5.49.48): login failed: User "9A:92:5B:FA:9F:40" was not found or is unauthorized.
+2026-12-18 16:26:52 [system,info,account] user FBSupport logged out from 10.5.48.21 via winbox
+2026-12-18 16:27:45 [hotspot,info,debug] 01310307479 (10.5.49.48): login failed: Device MAC (9A:92:5B:FA:9F:40) not registered. Device limit (1) reached. Use MAC Fresh on portal to switch device.
+2026-12-18 16:29:46 [hotspot,info,debug] 01823775754 (10.5.48.156): logged out: keepalive timeout
+2026-12-18 16:30:36 [system,info,account] user Torongo logged out from 10.10.0.1 via api
+2026-12-18 16:31:04 [hotspot,info,debug] BC:7A:BF:5E:1A:F0 (10.70.64.138): logged out: keepalive timeout
+2026-12-18 16:32:47 [hotspot,info,debug] D0:97:FE:55:DD:59 (10.165.77.71): logged out: keepalive timeout
+2026-12-18 16:33:03 [hotspot,info,debug] FE:41:C7:9A:C5:59 (10.5.48.183): logged out: keepalive timeout
+2026-12-18 16:33:08 [hotspot,info,debug] FE:41:C7:9A:C5:59 (10.73.135.45): logged out: keepalive timeout
+2026-12-18 16:39:22 [hotspot,info,debug] A4:CC:B9:53:74:73 (10.5.51.246): logged out: keepalive timeout
+2026-12-18 16:41:34 [hotspot,info,debug] 62:8E:CE:83:57:7F (10.5.49.50): login failed: User "62:8E:CE:83:57:7F" was not found or is unauthorized.
+2026-12-18 16:44:39 [system,info,account] user Torongo logged out from 10.10.0.1 via api
+2026-12-18 16:44:42 [hotspot,info,debug] D6:2F:B6:4F:A4:D3 (10.5.48.190): login failed: User "D6:2F:B6:4F:A4:D3" was not found or is unauthorized.
+2026-12-18 16:45:46 [system,info,account] user Torongo logged out from 10.10.0.1 via api
+2026-12-18 16:46:59 [hotspot,info,debug] 60:A4:D0:58:DC:30 (10.5.50.166): login failed: User "60:A4:D0:58:DC:30" was not found or is unauthorized.
+2026-12-18 16:48:26 [hotspot,info,debug] D0:D7:83:FF:88:40 (10.5.50.125): login failed: User "D0:D7:83:FF:88:40" was not found or is unauthorized.
+2026-12-18 16:49:33 [hotspot,info,debug] FC:A9:F5:2C:51:A1 (10.5.48.13): logged out: keepalive timeout
+2026-12-18 16:49:33 [hotspot,info,debug] E0:CC:F8:3B:28:95 (10.5.48.206): login failed: User "E0:CC:F8:3B:28:95" was not found or is unauthorized.
+2026-12-18 16:49:37 [hotspot,info,debug] 88:AD:D2:A6:09:34 (10.5.48.84): login failed: User "88:AD:D2:A6:09:34" was not found or is unauthorized.
+2026-12-18 16:51:00 [hotspot,info,debug] 56:54:3E:27:7E:9E (10.5.48.208): login failed: User "56:54:3E:27:7E:9E" was not found or is unauthorized.
+2026-12-18 16:54:11 [hotspot,info,debug] A4:CC:B9:53:74:73 (10.5.48.180): logged out: keepalive timeout
+2026-12-18 16:56:00 [system,info,account] user Torongo logged out from 10.10.0.1 via api
+2026-12-18 16:56:08 [system,info,account] user Torongo logged out from 10.10.0.1 via api
+2026-12-18 16:56:43 [system,info,account] user Torongo logged out from 10.10.0.1 via api
+2026-12-18 16:58:04 [system,info,account] user Torongo logged out from 10.10.0.1 via api
+2026-12-18 16:58:43 [hotspot,info,debug] 68:4D:B6:F0:3F:4E (100.108.249.33): logged out: keepalive timeout
+2026-12-18 16:59:46 [hotspot,info,debug] FE:41:C7:9A:C5:59 (10.162.29.182): logged out: keepalive timeout
+2026-12-18 17:00:38 [system,info,account] user Torongo logged out from 10.10.0.1 via api
+2026-12-18 17:02:24 [hotspot,info,debug] FE:41:C7:9A:C5:59 (100.115.85.8): logged out: keepalive timeout
+2026-12-18 17:03:02 [system,info,account] user FBSupport logged out from 10.5.48.21 via winbox
+2026-12-18 17:03:40 [hotspot,info,debug] FE:41:C7:9A:C5:59 (100.86.113.82): logged out: keepalive timeout
+2026-12-18 17:04:18 [hotspot,info,debug] FE:41:C7:9A:C5:59 (10.185.221.177): logged out: keepalive timeout
+2026-12-18 17:04:49 [hotspot,info,debug] FE:41:C7:9A:C5:59 (10.185.115.106): logged out: keepalive timeout
+2026-12-18 17:04:58 [system,info,account] user Torongo logged out from 10.10.0.1 via api
+2026-12-18 17:05:36 [hotspot,info,debug] FE:41:C7:9A:C5:59 (100.98.62.242): logged out: keepalive timeout
+2026-12-18 17:06:11 [hotspot,info,debug] BA:40:0E:E2:F7:E5 (10.5.48.223): login failed: User "BA:40:0E:E2:F7:E5" was not found or is unauthorized.
+2026-12-18 17:08:30 [hotspot,info,debug] AA:3B:14:1F:FF:BD (10.5.48.226): login failed: User "AA:3B:14:1F:FF:BD" was not found or is unauthorized.
+2026-12-18 17:09:27 [system,info,account] user FBSupport logged out from 10.5.48.21 via winbox
+2026-12-18 17:10:32 [pppoe,ppp,info,account] 123 logged out, 298 4015526 105495445 19664 91046 from 08:40:F3:97:2E:37
+2026-12-18 17:12:34 [pppoe,ppp,info,account] 123 logged out, 117 417069 12481861 1570 10969 from 08:40:F3:97:2E:37
+2026-12-18 17:12:59 [system,info,account] user Torongo logged out from 10.10.0.1 via api
+2026-12-18 17:13:28 [hotspot,info,debug] FC:A9:F5:2C:51:A1 (10.5.48.201): logged out: keepalive timeout
+2026-12-18 17:13:31 [pppoe,ppp,info,account] 123 logged out, 56 1578 17866 24 108 from 08:40:F3:97:2E:37
+2026-12-18 17:13:40 [hotspot,info,debug] 84:E9:C1:1D:00:0D (10.5.48.189): logged out: keepalive timeout
+2026-12-18 17:13:41 [hotspot,info,debug] A4:CC:B9:53:74:73 (100.97.132.147): logged out: keepalive timeout
+2026-12-18 17:13:56 [hotspot,info,debug] 14:8F:34:61:D9:73 (10.5.51.71): logged out: keepalive timeout
+2026-12-18 17:13:57 [hotspot,info,debug] 54:C0:78:17:AA:A5 (10.5.48.254): logged out: keepalive timeout
+2026-12-18 17:13:57 [hotspot,info,debug] E0:95:FF:90:21:96 (10.5.48.182): logged out: keepalive timeout
+2026-12-18 17:13:57 [hotspot,info,debug] F8:AD:CB:15:B7:A4 (10.5.48.221): logged out: keepalive timeout
+2026-12-18 17:13:57 [hotspot,info,debug] 01625146840 (10.5.48.206): logged out: keepalive timeout
+2026-12-18 17:13:58 [hotspot,info,debug] 01805454127 (10.5.48.21): logged out: keepalive timeout
+2026-12-18 17:15:01 [system,info,account] user Torongo logged out from 10.10.0.1 via winbox
+2026-12-18 17:16:11 [hotspot,info,debug] 70:85:6C:6D:36:2E (10.44.77.254): login failed: User "70:85:6C:6D:36:2E" was not found or is unauthorized.
+2026-12-18 17:16:11 [hotspot,info,debug] A8:29:DC:04:1F:F3 (10.5.48.172): login failed: User "A8:29:DC:04:1F:F3" was not found or is unauthorized.
+2026-12-18 17:16:12 [hotspot,info,debug] A8:29:DC:02:A0:0B (10.5.48.173): login failed: User "A8:29:DC:02:A0:0B" was not found or is unauthorized.
+2026-12-18 17:16:12 [hotspot,info,debug] A8:29:DC:04:21:A3 (10.5.51.253): login failed: User "A8:29:DC:04:21:A3" was not found or is unauthorized.
+2026-12-18 17:16:12 [hotspot,info,debug] EC:B9:31:32:74:B5 (10.5.49.190): login failed: User "EC:B9:31:32:74:B5" was not found or is unauthorized.
+2026-12-18 17:16:12 [hotspot,info,debug] EC:B9:31:32:A6:83 (10.5.49.58): login failed: User "EC:B9:31:32:A6:83" was not found or is unauthorized.
+2026-12-18 17:16:12 [hotspot,info,debug] A8:29:DC:02:C5:0D (10.5.49.18): login failed: User "A8:29:DC:02:C5:0D" was not found or is unauthorized.
+2026-12-18 17:16:12 [hotspot,info,debug] EC:B9:31:32:77:85 (10.5.51.251): login failed: User "EC:B9:31:32:77:85" was not found or is unauthorized.
+2026-12-18 17:16:12 [hotspot,info,debug] B8:FB:B3:A4:E3:98 (10.5.48.213): login failed: User "B8:FB:B3:A4:E3:98" was not found or is unauthorized.
+2026-12-18 17:16:12 [hotspot,info,debug] A8:29:DC:02:9F:27 (10.5.48.41): login failed: User "A8:29:DC:02:9F:27" was not found or is unauthorized.
+2026-12-18 17:16:12 [hotspot,info,debug] EC:B9:31:34:25:A8 (10.5.48.202): login failed: User "EC:B9:31:34:25:A8" was not found or is unauthorized.
+2026-12-18 17:16:12 [hotspot,info,debug] EC:B9:31:9A:A8:60 (10.5.48.54): login failed: User "EC:B9:31:9A:A8:60" was not found or is unauthorized.
+2026-12-18 17:16:12 [hotspot,info,debug] 68:F6:2B:DA:C5:D7 (10.5.49.76): login failed: User "68:F6:2B:DA:C5:D7" was not found or is unauthorized.
+2026-12-18 17:16:13 [hotspot,info,debug] 60:15:6F:B9:37:CC (10.5.49.65): login failed: User "60:15:6F:B9:37:CC" was not found or is unauthorized.
+2026-12-18 17:16:13 [hotspot,info,debug] 6C:24:A6:00:92:43 (10.5.50.161): login failed: User "6C:24:A6:00:92:43" was not found or is unauthorized.
+2026-12-18 17:16:13 [hotspot,info,debug] A8:29:DC:62:F6:C7 (10.5.48.192): login failed: User "A8:29:DC:62:F6:C7" was not found or is unauthorized.
+2026-12-18 17:16:13 [hotspot,info,debug] A8:29:DC:02:9F:F6 (10.5.48.203): login failed: User "A8:29:DC:02:9F:F6" was not found or is unauthorized.
+2026-12-18 17:16:13 [hotspot,info,debug] 70:85:6C:6D:36:F1 (10.5.50.114): login failed: User "70:85:6C:6D:36:F1" was not found or is unauthorized.
+2026-12-18 17:16:13 [hotspot,info,debug] 70:85:6C:7D:E7:17 (10.5.50.113): login failed: User "70:85:6C:7D:E7:17" was not found or is unauthorized.
+2026-12-18 17:16:13 [hotspot,info,debug] EC:B9:31:32:75:B7 (10.5.48.224): login failed: User "EC:B9:31:32:75:B7" was not found or is unauthorized.
+2026-12-18 17:16:13 [hotspot,info,debug] 70:85:6C:6D:37:05 (10.5.50.111): login failed: User "70:85:6C:6D:37:05" was not found or is unauthorized.
+2026-12-18 17:16:13 [hotspot,info,debug] EC:B9:31:32:74:EE (10.5.48.155): login failed: User "EC:B9:31:32:74:EE" was not found or is unauthorized.
+2026-12-18 17:16:13 [hotspot,info,debug] 4C:49:68:F9:4A:3C (10.5.48.15): login failed: User "4C:49:68:F9:4A:3C" was not found or is unauthorized.
+2026-12-18 17:16:13 [hotspot,info,debug] EC:B9:31:32:77:94 (10.5.49.63): login failed: User "EC:B9:31:32:77:94" was not found or is unauthorized.
+2026-12-18 17:16:13 [hotspot,info,debug] C0:3A:55:CA:FC:92 (10.5.49.16): login failed: User "C0:3A:55:CA:FC:92" was not found or is unauthorized.
+2026-12-18 17:16:13 [hotspot,info,debug] 70:85:6C:6D:32:46 (10.5.50.104): login failed: User "70:85:6C:6D:32:46" was not found or is unauthorized.
+2026-12-18 17:16:14 [hotspot,info,debug] A8:29:DC:63:78:81 (10.5.48.123): login failed: User "A8:29:DC:63:78:81" was not found or is unauthorized.
+2026-12-18 17:16:14 [hotspot,info,debug] 70:85:6C:6D:13:F1 (10.5.48.236): login failed: User "70:85:6C:6D:13:F1" was not found or is unauthorized.
+2026-12-18 17:16:14 [hotspot,info,debug] D4:D6:DF:84:E5:03 (10.5.49.2): login failed: User "D4:D6:DF:84:E5:03" was not found or is unauthorized.
+2026-12-18 17:16:14 [hotspot,info,debug] A8:29:DC:63:44:DF (10.5.48.231): login failed: User "A8:29:DC:63:44:DF" was not found or is unauthorized.
+2026-12-18 17:16:14 [hotspot,info,debug] A8:29:DC:0D:20:E8 (10.5.49.61): login failed: User "A8:29:DC:0D:20:E8" was not found or is unauthorized.
+2026-12-18 17:16:14 [hotspot,info,debug] EC:B9:31:34:24:C7 (10.5.48.212): login failed: User "EC:B9:31:34:24:C7" was not found or is unauthorized.
+2026-12-18 17:16:14 [hotspot,info,debug] A8:29:DC:02:9F:3F (10.5.49.44): login failed: User "A8:29:DC:02:9F:3F" was not found or is unauthorized.
+2026-12-18 17:16:14 [hotspot,info,debug] 4C:49:68:6D:C1:28 (10.5.50.121): login failed: User "4C:49:68:6D:C1:28" was not found or is unauthorized.
+2026-12-18 17:16:14 [hotspot,info,debug] 70:85:6C:6D:36:2E (10.5.50.109): login failed: User "70:85:6C:6D:36:2E" was not found or is unauthorized.
+2026-12-18 17:16:15 [hotspot,info,debug] 70:85:6C:6D:13:F6 (10.5.50.108): login failed: User "70:85:6C:6D:13:F6" was not found or is unauthorized.
+2026-12-18 17:16:15 [hotspot,info,debug] 60:15:6F:B9:76:81 (10.5.49.14): login failed: User "60:15:6F:B9:76:81" was not found or is unauthorized.
+2026-12-18 17:16:15 [hotspot,info,debug] C4:D4:D0:BB:1B:62 (10.5.50.103): logged out: host removed: overrided by static entry
+2026-12-18 17:16:15 [hotspot,info,debug] 70:85:6C:6D:34:3F (10.5.50.103): login failed: User "70:85:6C:6D:34:3F" was not found or is unauthorized.
+2026-12-18 17:16:20 [hotspot,info,debug] 60:15:6F:B9:76:81 (10.5.50.126): login failed: User "60:15:6F:B9:76:81" was not found or is unauthorized.
+2026-12-18 17:16:23 [hotspot,info,debug] 60:15:6F:B9:76:81 (10.5.50.128): login failed: User "60:15:6F:B9:76:81" was not found or is unauthorized.
+2026-12-18 17:16:23 [hotspot,info,debug] 60:15:6F:B9:76:81 (10.5.50.101): login failed: mac auth is already in progress
+2026-12-18 17:16:23 [hotspot,info,debug] 60:15:6F:B9:76:81 (10.5.50.112): login failed: mac auth is already in progress
+2026-12-18 17:16:24 [hotspot,info,debug] 60:15:6F:B9:76:81 (10.5.48.178): login failed: User "60:15:6F:B9:76:81" was not found or is unauthorized.
+2026-12-18 17:16:32 [hotspot,info,debug] 70:85:6C:6D:37:3C (10.5.50.112): login failed: User "70:85:6C:6D:37:3C" was not found or is unauthorized.
+2026-12-18 17:17:04 [hotspot,info,debug] 74:C5:30:5E:D4:3B (10.5.50.182): login failed: User "74:C5:30:5E:D4:3B" was not found or is unauthorized.
+2026-12-18 17:17:30 [system,info,account] user Torongo logged out from 10.10.0.1 via api
+2026-12-18 17:17:36 [hotspot,info,debug] 2A:CD:3F:B2:00:88 (10.5.48.239): login failed: User "2A:CD:3F:B2:00:88" was not found or is unauthorized.
+2026-12-18 17:17:41 [system,info,account] user Torongo logged out from 10.10.0.1 via api
+2026-12-18 17:18:20 [system,info,account] user Torongo logged out from 10.10.0.1 via api
+2026-12-18 17:18:40 [system,info,account] user Torongo logged out from 10.10.0.1 via api
+2026-12-18 17:18:42 [hotspot,info,debug] 01752474765 (10.5.48.239): login failed: Device MAC (2A:CD:3F:B2:00:88) not registered. Device limit (1) reached. Use MAC Fresh on portal to switch device.
+2026-12-18 17:18:42 [system,info,account] user Torongo logged out from 10.10.0.1 via api
+2026-12-18 17:18:46 [system,info,account] user Torongo logged out from 10.10.0.1 via api
+2026-12-18 17:18:46 [system,info,account] user Torongo logged out from 10.10.0.1 via api
+2026-12-18 17:18:46 [system,info,account] user Torongo logged out from 10.10.0.1 via api
+2026-12-18 17:18:47 [system,info,account] user Torongo logged out from 10.10.0.1 via api
+2026-12-18 17:18:47 [system,info,account] user Torongo logged out from 10.10.0.1 via api
+2026-12-18 17:18:52 [system,info,account] user Torongo logged out from 10.10.0.1 via api
+2026-12-18 17:23:38 [hotspot,info,debug] EE:97:C9:E0:26:0E (10.5.50.124): logged out: keepalive timeout
+2026-12-18 17:23:55 [system,info,account] user Torongo logged out from 10.10.0.1 via api
+2026-12-18 17:23:57 [system,info,account] user Torongo logged out from 10.10.0.1 via api
+2026-12-18 17:24:01 [system,info,account] user Torongo logged out from 10.10.0.1 via api
+2026-12-18 17:24:01 [system,info,account] user Torongo logged out from 10.10.0.1 via api
+2026-12-18 17:24:01 [system,info,account] user Torongo logged out from 10.10.0.1 via api
+2026-12-18 17:24:02 [system,info,account] user Torongo logged out from 10.10.0.1 via api
+2026-12-18 17:24:02 [system,info,account] user Torongo logged out from 10.10.0.1 via api
