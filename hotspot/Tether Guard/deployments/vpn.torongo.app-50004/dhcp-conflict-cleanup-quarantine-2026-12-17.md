@@ -81,3 +81,10 @@
 ---
 
 *প্রস্তুত: 2026-12-17 22:15 (Asia/Dhaka) — live RouterOS ডেটার ভিত্তিতে; credential/password নেই।*
+
+## ৭. জরুরি rollback (22:55)
+- ব্যবহারকারীর রিপোর্ট: "client ধরছে/ছাড়ছে, net stable না" — সাথে সাথে quarantine প্রত্যাহার করা হয়েছে।
+- Backup: efore-rollback-quarantine-50004-2026-12-17 (22:55)।
+- সরানো হয়েছে: *40-*44 (input src-mac drop), *3B-*3F (DHCP drop), ip-binding *1-*5 (blocked) — সবই remove, verify ip_bindings=0, input chain-এ quarantine rule নেই।
+- **অপরিবর্তিত/রয়ে গেছে:** আগের stale conflict lease delete (১৬৪টি) ফিরানো হয়নি (এগুলো bound client ছিল না); HS-TTL per-connection guard (*34/*3A) অপরিবর্তিত।
+- লক্ষ্য: ৫টি MAC-কে quarantine করার সময় input drop rule সব ট্রাফিক ব্লক করছিল; এটি প্রত্যাহার করা হয়েছে।
