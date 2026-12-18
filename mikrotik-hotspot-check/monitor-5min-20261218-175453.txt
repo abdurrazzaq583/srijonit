@@ -1,0 +1,142 @@
+﻿5-minute hotspot MAC monitor
+Baseline: 2026-12-18 17:49:46 uptime=11m41s active=49 unique=49 hosts=89
+Check:    2026-12-18 17:54:50 uptime=1m17s active=2 unique=2 hosts=2
+Disappeared: 48  Appeared: 1  Relogged(same MAC, uptime reset): 1  Uptime-stalled: 0
+
+== DISAPPEARED ==
+E0:CC:F8:3B:28:95 user=E0:CC:F8:3B:28:95 ip=10.5.48.206 uptime=11m28s idle=18s
+BC:7A:BF:5E:1A:F0 user=BC:7A:BF:5E:1A:F0 ip=10.5.48.117 uptime=11m28s idle=3m55s
+58:10:B7:86:06:9A user=58:10:B7:86:06:9A ip=10.5.49.135 uptime=11m27s idle=41s
+44:16:FA:B6:0E:E9 user=44:16:FA:B6:0E:E9 ip=10.5.51.5 uptime=8m53s idle=9s
+30:F2:3C:02:B0:BD user=30:F2:3C:02:B0:BD ip=10.5.48.141 uptime=11m28s idle=15s
+D4:CB:CC:6F:79:8F user=D4:CB:CC:6F:79:8F ip=10.5.49.106 uptime=11m27s idle=5s
+84:A1:B7:12:80:8A user=84:A1:B7:12:80:8A ip=10.5.48.235 uptime=11m28s idle=1s
+3C:20:F6:16:EB:08 user=3C:20:F6:16:EB:08 ip=10.5.51.116 uptime=11m27s idle=0s
+2C:0D:CF:9F:92:12 user=2C:0D:CF:9F:92:12 ip=10.5.49.96 uptime=10m29s idle=0s
+2E:07:19:81:A1:6A user=2E:07:19:81:A1:6A ip=10.5.49.193 uptime=11m15s idle=0s
+52:CE:1B:C4:C2:BD user=52:CE:1B:C4:C2:BD ip=10.5.48.152 uptime=11m28s idle=7s
+6C:24:A6:F8:79:EF user=6C:24:A6:F8:79:EF ip=10.5.49.107 uptime=11m27s idle=0s
+68:62:8A:02:73:32 user=68:62:8A:02:73:32 ip=10.5.48.107 uptime=11m28s idle=0s
+EE:97:C9:E0:26:0E user=EE:97:C9:E0:26:0E ip=10.5.50.124 uptime=11m28s idle=1s
+7C:C5:18:6B:91:61 user=7C:C5:18:6B:91:61 ip=10.5.51.19 uptime=11m28s idle=0s
+EA:55:39:61:DC:43 user=EA:55:39:61:DC:43 ip=10.5.49.92 uptime=11m27s idle=0s
+E4:E2:6C:72:FA:F5 user=E4:E2:6C:72:FA:F5 ip=10.5.49.148 uptime=11m28s idle=0s
+A4:C7:88:D8:FD:C2 user=A4:C7:88:D8:FD:C2 ip=10.5.51.44 uptime=11m26s idle=0s
+E0:95:FF:64:C7:DA user=E0:95:FF:64:C7:DA ip=10.5.48.112 uptime=11m28s idle=0s
+04:5E:0A:FE:5D:DA user=04:5E:0A:FE:5D:DA ip=10.5.50.155 uptime=6m25s idle=27s
+80:E7:69:71:CA:C7 user=80:E7:69:71:CA:C7 ip=10.5.48.248 uptime=11m28s idle=0s
+DE:E6:F6:9B:85:D0 user=DE:E6:F6:9B:85:D0 ip=10.5.51.73 uptime=8m34s idle=0s
+28:BB:B2:43:38:04 user=28:BB:B2:43:38:04 ip=10.5.50.227 uptime=11m28s idle=8s
+FE:41:C7:9A:C5:59 user=FE:41:C7:9A:C5:59 ip=10.5.50.128 uptime=11m28s idle=1s
+E4:F1:D4:D8:5E:81 user=E4:F1:D4:D8:5E:81 ip=10.5.51.131 uptime=11m28s idle=0s
+24:23:61:84:BA:ED user=24:23:61:84:BA:ED ip=10.5.50.154 uptime=11m26s idle=10s
+32:20:B6:15:F7:17 user=32:20:B6:15:F7:17 ip=10.5.48.94 uptime=11m28s idle=0s
+B0:A1:87:50:6D:61 user=B0:A1:87:50:6D:61 ip=10.5.50.225 uptime=11m28s idle=0s
+34:B9:8D:9F:15:E0 user=34:B9:8D:9F:15:E0 ip=10.5.49.66 uptime=11m28s idle=0s
+94:C5:A6:02:1A:72 user=94:C5:A6:02:1A:72 ip=10.5.51.11 uptime=11m28s idle=0s
+30:6A:85:BF:81:5D user=30:6A:85:BF:81:5D ip=10.5.50.178 uptime=11m27s idle=21s
+A4:CC:B9:53:74:73 user=A4:CC:B9:53:74:73 ip=10.5.48.1 uptime=9m45s idle=2m58s
+8E:C6:C4:FE:67:63 user=8E:C6:C4:FE:67:63 ip=10.5.48.98 uptime=11m28s idle=3s
+90:4C:02:F5:13:93 user=90:4C:02:F5:13:93 ip=10.5.50.101 uptime=11m28s idle=0s
+1C:9F:4F:07:F2:C2 user=1C:9F:4F:07:F2:C2 ip=10.5.50.250 uptime=11m28s idle=3s
+00:C7:11:A3:A9:32 user=00:C7:11:A3:A9:32 ip=10.5.49.133 uptime=11m7s idle=41s
+40:9A:30:F1:C2:7D user=40:9A:30:F1:C2:7D ip=10.5.48.238 uptime=11m28s idle=0s
+84:A1:B7:9B:19:60 user=84:A1:B7:9B:19:60 ip=10.5.48.66 uptime=11m28s idle=13s
+4A:71:28:18:C2:DC user=4A:71:28:18:C2:DC ip=10.5.51.35 uptime=11m6s idle=6s
+84:E9:C1:1D:00:0D user=84:E9:C1:1D:00:0D ip=10.5.48.189 uptime=11m27s idle=1s
+E0:AA:96:C4:08:5C user=E0:AA:96:C4:08:5C ip=10.5.51.31 uptime=11m14s idle=58s
+7C:C5:18:66:DD:D7 user=7C:C5:18:66:DD:D7 ip=10.5.48.77 uptime=11m26s idle=0s
+18:67:EF:78:93:EC user=18:67:EF:78:93:EC ip=10.5.51.2 uptime=11m28s idle=0s
+D4:BA:FA:36:64:D5 user=D4:BA:FA:36:64:D5 ip=10.5.48.70 uptime=8m44s idle=7s
+4C:BB:6F:C5:FA:5C user=4C:BB:6F:C5:FA:5C ip=10.5.48.164 uptime=11m28s idle=0s
+32:C4:BC:C0:14:8B user=32:C4:BC:C0:14:8B ip=10.5.51.177 uptime=11m28s idle=0s
+5C:1C:B9:C5:F9:AF user=5C:1C:B9:C5:F9:AF ip=10.5.51.132 uptime=11m27s idle=0s
+40:45:DA:B8:45:A5 user=40:45:DA:B8:45:A5 ip=10.5.49.254 uptime=11m27s idle=0s
+== APPEARED ==
+28:D5:55:4A:23:73 user=28:D5:55:4A:23:73 ip=10.5.51.87 uptime=38s
+== RELOGGED ==
+DC:A9:56:D4:BB:ED user=DC:A9:56:D4:BB:ED ip=10.5.51.7 uptime 11m28s -> 12s
+== UPTIME STALLED ==
+
+== OLD 17:45 BASELINE GAP ==
+old baseline 2026-12-18 17:45:56 active=52; disappeared=3, appeared=0
+old disappeared MACs: 04:5E:0A:FE:93:12, E2:1B:2C:13:A5:56, 4E:55:D3:4C:49:FE
+
+== TETHER BEFORE ==
+filter_*41_pkts=0
+filter_*41_disabled=
+filter_*35_pkts=0
+filter_*35_disabled=true
+mangle_*F_pkts=0
+mangle_*10_pkts=0
+mangle_*11_pkts=0
+mangle_*12_pkts=0
+mangle_*13_pkts=0
+mangle_*14_pkts=0
+mangle_*15_pkts=0
+mangle_*16_pkts=0
+blocked=0
+tether_conns=0
+== TETHER AFTER ==
+filter_*41_pkts=0
+filter_*41_disabled=
+filter_*35_pkts=0
+filter_*35_disabled=true
+mangle_*F_pkts=0
+mangle_*10_pkts=0
+mangle_*11_pkts=0
+mangle_*12_pkts=0
+mangle_*13_pkts=0
+mangle_*14_pkts=0
+mangle_*15_pkts=0
+mangle_*16_pkts=0
+blocked=0
+tether_conns=0
+
+== LINKS BEFORE ==
+sfp-sfpplus4=running=true last-up=2026-12-18 17:38:13 last-down= link-downs=0
+ether12=running=false last-up=2026-12-18 17:40:27 last-down=2026-12-18 17:45:14 link-downs=2
+== LINKS AFTER ==
+sfp-sfpplus4=running=false last-up=2026-12-18 17:54:31 last-down=2026-12-18 17:54:49 link-downs=3
+ether12=running=false last-up= last-down= link-downs=0
+
+== LOG COUNTS ==
+keepalive_timeout=6
+login_failed=41
+logged_in=78
+logged_out=17
+terminating=11
+pppoe_pool_error=0
+link_down=8
+
+== RELATED LOGS (last 120) ==
+2026-12-18 11:38:30 [system,error,critical] router rebooted without proper shutdown, probably power outage
+2026-12-18 11:38:31 [interface,info] lo link up
+2026-12-18 11:38:31 [sstp,ppp,info] Torongo-VPN: terminating... - could not resolve name
+2026-12-18 11:38:31 [sstp,ppp,info] Torongo-VPN: disconnected
+2026-12-18 11:38:31 [sstp,ppp,info] Torongo-VPN: terminating... - could not resolve name
+2026-12-18 11:38:31 [sstp,ppp,info] Torongo-VPN: disconnected
+2026-12-18 11:38:32 [sstp,ppp,info] Torongo-VPN: terminating... - could not resolve name
+2026-12-18 11:38:32 [sstp,ppp,info] Torongo-VPN: disconnected
+2026-12-18 11:38:33 [interface,info] 1st WAN link up
+2026-12-18 11:38:33 [sstp,ppp,info] Torongo-VPN: terminating... - could not resolve name
+2026-12-18 11:38:33 [sstp,ppp,info] Torongo-VPN: disconnected
+2026-12-18 11:38:34 [sstp,ppp,info] Torongo-VPN: terminating... - could not resolve name
+2026-12-18 11:38:34 [sstp,ppp,info] Torongo-VPN: disconnected
+2026-12-18 11:38:35 [interface,info] sfp-sfpplus4 link up (speed 1G, full duplex)
+2026-12-18 11:38:36 [interface,info] sfp-sfpplus1 link up (speed 1G, full duplex)
+2026-12-18 17:53:48 [interface,info] ether1 link up (speed 1G, full duplex)
+2026-12-18 17:53:50 [system,info,account] user Torongo logged in from 10.10.0.1 via winbox
+2026-12-18 17:53:55 [interface,info] sfp-sfpplus4 link down
+2026-12-18 17:54:04 [interface,info] sfp-sfpplus4 link up (speed 1G, full duplex)
+2026-12-18 17:54:12 [hotspot,info,debug] 28:D5:55:4A:23:73 (10.5.51.87): trying to log in by mac
+2026-12-18 17:54:12 [hotspot,account,info,debug] 28:D5:55:4A:23:73 (10.5.51.87): logged in
+2026-12-18 17:54:21 [system,info,account] user FBSupport logged in from 103.158.158.107 via winbox
+2026-12-18 17:54:22 [interface,info] sfp-sfpplus4 link down
+2026-12-18 17:54:22 [system,info,account] user FBSupport logged in from 103.158.158.107 via winbox
+2026-12-18 17:54:22 [system,info,account] user FBSupport logged in from 103.158.158.107 via winbox
+2026-12-18 17:54:31 [interface,info] sfp-sfpplus4 link up (speed 1G, full duplex)
+2026-12-18 17:54:38 [hotspot,info,debug] DC:A9:56:D4:BB:ED (10.5.51.7): trying to log in by mac
+2026-12-18 17:54:38 [hotspot,account,info,debug] DC:A9:56:D4:BB:ED (10.5.51.7): logged in
+2026-12-18 17:54:49 [interface,info] sfp-sfpplus4 link down
+2026-12-18 17:54:50 [system,info,account] user Torongo logged in from 10.10.0.1 via api
