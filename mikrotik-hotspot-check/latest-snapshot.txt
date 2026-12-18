@@ -1,4 +1,4 @@
-﻿latest_json=C:\Users\HJ\Documents\MEGA\HT Docs\mikrotik-hotspot-check\active-macs-20261218-174559.json
-latest_txt=C:\Users\HJ\Documents\MEGA\HT Docs\mikrotik-hotspot-check\active-macs-20261218-174559.txt
-router_time=2026-12-18 17:45:56
-active_count=52
+﻿latest_json=C:\Users\HJ\Documents\MEGA\HT Docs\mikrotik-hotspot-check\active-macs-20261218-174951.json
+latest_txt=C:\Users\HJ\Documents\MEGA\HT Docs\mikrotik-hotspot-check\active-macs-20261218-174951.txt
+router_time=2026-12-18 17:49:46
+active_count=49

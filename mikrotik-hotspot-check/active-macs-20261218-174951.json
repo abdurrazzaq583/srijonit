@@ -1,0 +1,501 @@
+﻿{
+    "router_time":  "2026-12-18 17:49:46",
+    "uptime":  "11m41s",
+    "cpu":  "0",
+    "active_count":  49,
+    "unique_macs":  49,
+    "hosts":  "89",
+    "unauthorized_hosts":  "40",
+    "active":  [
+                   {
+                       "mac":  "A4:CC:B9:53:74:73",
+                       "user":  "A4:CC:B9:53:74:73",
+                       "address":  "10.5.48.1",
+                       "login_by":  "mac",
+                       "uptime":  "9m45s",
+                       "idle":  "2m58s",
+                       "bytes_in":  "421323",
+                       "bytes_out":  "225516"
+                   },
+                   {
+                       "mac":  "18:67:EF:78:93:EC",
+                       "user":  "18:67:EF:78:93:EC",
+                       "address":  "10.5.51.2",
+                       "login_by":  "mac",
+                       "uptime":  "11m28s",
+                       "idle":  "0s",
+                       "bytes_in":  "2683058",
+                       "bytes_out":  "5785354"
+                   },
+                   {
+                       "mac":  "44:16:FA:B6:0E:E9",
+                       "user":  "44:16:FA:B6:0E:E9",
+                       "address":  "10.5.51.5",
+                       "login_by":  "mac",
+                       "uptime":  "8m53s",
+                       "idle":  "9s",
+                       "bytes_in":  "1560166",
+                       "bytes_out":  "24498424"
+                   },
+                   {
+                       "mac":  "DC:A9:56:D4:BB:ED",
+                       "user":  "DC:A9:56:D4:BB:ED",
+                       "address":  "10.5.51.7",
+                       "login_by":  "mac",
+                       "uptime":  "11m28s",
+                       "idle":  "0s",
+                       "bytes_in":  "3794073",
+                       "bytes_out":  "53617387"
+                   },
+                   {
+                       "mac":  "94:C5:A6:02:1A:72",
+                       "user":  "94:C5:A6:02:1A:72",
+                       "address":  "10.5.51.11",
+                       "login_by":  "mac",
+                       "uptime":  "11m28s",
+                       "idle":  "0s",
+                       "bytes_in":  "103211",
+                       "bytes_out":  "98334"
+                   },
+                   {
+                       "mac":  "7C:C5:18:6B:91:61",
+                       "user":  "7C:C5:18:6B:91:61",
+                       "address":  "10.5.51.19",
+                       "login_by":  "mac",
+                       "uptime":  "11m28s",
+                       "idle":  "0s",
+                       "bytes_in":  "7496972",
+                       "bytes_out":  "169734746"
+                   },
+                   {
+                       "mac":  "E0:AA:96:C4:08:5C",
+                       "user":  "E0:AA:96:C4:08:5C",
+                       "address":  "10.5.51.31",
+                       "login_by":  "mac",
+                       "uptime":  "11m14s",
+                       "idle":  "58s",
+                       "bytes_in":  "103322",
+                       "bytes_out":  "88370"
+                   },
+                   {
+                       "mac":  "4A:71:28:18:C2:DC",
+                       "user":  "4A:71:28:18:C2:DC",
+                       "address":  "10.5.51.35",
+                       "login_by":  "mac",
+                       "uptime":  "11m6s",
+                       "idle":  "6s",
+                       "bytes_in":  "3365767",
+                       "bytes_out":  "33710754"
+                   },
+                   {
+                       "mac":  "A4:C7:88:D8:FD:C2",
+                       "user":  "A4:C7:88:D8:FD:C2",
+                       "address":  "10.5.51.44",
+                       "login_by":  "mac",
+                       "uptime":  "11m26s",
+                       "idle":  "0s",
+                       "bytes_in":  "53713217",
+                       "bytes_out":  "327098172"
+                   },
+                   {
+                       "mac":  "84:A1:B7:9B:19:60",
+                       "user":  "84:A1:B7:9B:19:60",
+                       "address":  "10.5.48.66",
+                       "login_by":  "mac",
+                       "uptime":  "11m28s",
+                       "idle":  "13s",
+                       "bytes_in":  "3761558",
+                       "bytes_out":  "110756479"
+                   },
+                   {
+                       "mac":  "34:B9:8D:9F:15:E0",
+                       "user":  "34:B9:8D:9F:15:E0",
+                       "address":  "10.5.49.66",
+                       "login_by":  "mac",
+                       "uptime":  "11m28s",
+                       "idle":  "0s",
+                       "bytes_in":  "7676644",
+                       "bytes_out":  "290200358"
+                   },
+                   {
+                       "mac":  "D4:BA:FA:36:64:D5",
+                       "user":  "D4:BA:FA:36:64:D5",
+                       "address":  "10.5.48.70",
+                       "login_by":  "mac",
+                       "uptime":  "8m44s",
+                       "idle":  "7s",
+                       "bytes_in":  "365945",
+                       "bytes_out":  "382746"
+                   },
+                   {
+                       "mac":  "DE:E6:F6:9B:85:D0",
+                       "user":  "DE:E6:F6:9B:85:D0",
+                       "address":  "10.5.51.73",
+                       "login_by":  "mac",
+                       "uptime":  "8m34s",
+                       "idle":  "0s",
+                       "bytes_in":  "5136996",
+                       "bytes_out":  "73722217"
+                   },
+                   {
+                       "mac":  "7C:C5:18:66:DD:D7",
+                       "user":  "7C:C5:18:66:DD:D7",
+                       "address":  "10.5.48.77",
+                       "login_by":  "mac",
+                       "uptime":  "11m26s",
+                       "idle":  "0s",
+                       "bytes_in":  "2206777",
+                       "bytes_out":  "12056024"
+                   },
+                   {
+                       "mac":  "EA:55:39:61:DC:43",
+                       "user":  "EA:55:39:61:DC:43",
+                       "address":  "10.5.49.92",
+                       "login_by":  "mac",
+                       "uptime":  "11m27s",
+                       "idle":  "0s",
+                       "bytes_in":  "3406363",
+                       "bytes_out":  "68162323"
+                   },
+                   {
+                       "mac":  "32:20:B6:15:F7:17",
+                       "user":  "32:20:B6:15:F7:17",
+                       "address":  "10.5.48.94",
+                       "login_by":  "mac",
+                       "uptime":  "11m28s",
+                       "idle":  "0s",
+                       "bytes_in":  "7959727",
+                       "bytes_out":  "95287143"
+                   },
+                   {
+                       "mac":  "2C:0D:CF:9F:92:12",
+                       "user":  "2C:0D:CF:9F:92:12",
+                       "address":  "10.5.49.96",
+                       "login_by":  "mac",
+                       "uptime":  "10m29s",
+                       "idle":  "0s",
+                       "bytes_in":  "3143266",
+                       "bytes_out":  "142292690"
+                   },
+                   {
+                       "mac":  "8E:C6:C4:FE:67:63",
+                       "user":  "8E:C6:C4:FE:67:63",
+                       "address":  "10.5.48.98",
+                       "login_by":  "mac",
+                       "uptime":  "11m28s",
+                       "idle":  "3s",
+                       "bytes_in":  "1448001",
+                       "bytes_out":  "33856183"
+                   },
+                   {
+                       "mac":  "90:4C:02:F5:13:93",
+                       "user":  "90:4C:02:F5:13:93",
+                       "address":  "10.5.50.101",
+                       "login_by":  "mac",
+                       "uptime":  "11m28s",
+                       "idle":  "0s",
+                       "bytes_in":  "5099901",
+                       "bytes_out":  "120409253"
+                   },
+                   {
+                       "mac":  "D4:CB:CC:6F:79:8F",
+                       "user":  "D4:CB:CC:6F:79:8F",
+                       "address":  "10.5.49.106",
+                       "login_by":  "mac",
+                       "uptime":  "11m27s",
+                       "idle":  "5s",
+                       "bytes_in":  "1948400",
+                       "bytes_out":  "16698375"
+                   },
+                   {
+                       "mac":  "68:62:8A:02:73:32",
+                       "user":  "68:62:8A:02:73:32",
+                       "address":  "10.5.48.107",
+                       "login_by":  "mac",
+                       "uptime":  "11m28s",
+                       "idle":  "0s",
+                       "bytes_in":  "8753048",
+                       "bytes_out":  "141306507"
+                   },
+                   {
+                       "mac":  "6C:24:A6:F8:79:EF",
+                       "user":  "6C:24:A6:F8:79:EF",
+                       "address":  "10.5.49.107",
+                       "login_by":  "mac",
+                       "uptime":  "11m27s",
+                       "idle":  "0s",
+                       "bytes_in":  "6104090",
+                       "bytes_out":  "97978222"
+                   },
+                   {
+                       "mac":  "E0:95:FF:64:C7:DA",
+                       "user":  "E0:95:FF:64:C7:DA",
+                       "address":  "10.5.48.112",
+                       "login_by":  "mac",
+                       "uptime":  "11m28s",
+                       "idle":  "0s",
+                       "bytes_in":  "2496621",
+                       "bytes_out":  "17337701"
+                   },
+                   {
+                       "mac":  "3C:20:F6:16:EB:08",
+                       "user":  "3C:20:F6:16:EB:08",
+                       "address":  "10.5.51.116",
+                       "login_by":  "mac",
+                       "uptime":  "11m27s",
+                       "idle":  "0s",
+                       "bytes_in":  "712592",
+                       "bytes_out":  "666897"
+                   },
+                   {
+                       "mac":  "BC:7A:BF:5E:1A:F0",
+                       "user":  "BC:7A:BF:5E:1A:F0",
+                       "address":  "10.5.48.117",
+                       "login_by":  "mac",
+                       "uptime":  "11m28s",
+                       "idle":  "3m55s",
+                       "bytes_in":  "30482",
+                       "bytes_out":  "53337"
+                   },
+                   {
+                       "mac":  "EE:97:C9:E0:26:0E",
+                       "user":  "EE:97:C9:E0:26:0E",
+                       "address":  "10.5.50.124",
+                       "login_by":  "mac",
+                       "uptime":  "11m28s",
+                       "idle":  "1s",
+                       "bytes_in":  "3866857",
+                       "bytes_out":  "77839797"
+                   },
+                   {
+                       "mac":  "FE:41:C7:9A:C5:59",
+                       "user":  "FE:41:C7:9A:C5:59",
+                       "address":  "10.5.50.128",
+                       "login_by":  "mac",
+                       "uptime":  "11m28s",
+                       "idle":  "1s",
+                       "bytes_in":  "4347983",
+                       "bytes_out":  "93095850"
+                   },
+                   {
+                       "mac":  "E4:F1:D4:D8:5E:81",
+                       "user":  "E4:F1:D4:D8:5E:81",
+                       "address":  "10.5.51.131",
+                       "login_by":  "mac",
+                       "uptime":  "11m28s",
+                       "idle":  "0s",
+                       "bytes_in":  "5443236",
+                       "bytes_out":  "123027756"
+                   },
+                   {
+                       "mac":  "5C:1C:B9:C5:F9:AF",
+                       "user":  "5C:1C:B9:C5:F9:AF",
+                       "address":  "10.5.51.132",
+                       "login_by":  "mac",
+                       "uptime":  "11m27s",
+                       "idle":  "0s",
+                       "bytes_in":  "110192",
+                       "bytes_out":  "126183"
+                   },
+                   {
+                       "mac":  "00:C7:11:A3:A9:32",
+                       "user":  "00:C7:11:A3:A9:32",
+                       "address":  "10.5.49.133",
+                       "login_by":  "mac",
+                       "uptime":  "11m7s",
+                       "idle":  "41s",
+                       "bytes_in":  "290196",
+                       "bytes_out":  "598952"
+                   },
+                   {
+                       "mac":  "58:10:B7:86:06:9A",
+                       "user":  "58:10:B7:86:06:9A",
+                       "address":  "10.5.49.135",
+                       "login_by":  "mac",
+                       "uptime":  "11m27s",
+                       "idle":  "41s",
+                       "bytes_in":  "9809340",
+                       "bytes_out":  "184702046"
+                   },
+                   {
+                       "mac":  "30:F2:3C:02:B0:BD",
+                       "user":  "30:F2:3C:02:B0:BD",
+                       "address":  "10.5.48.141",
+                       "login_by":  "mac",
+                       "uptime":  "11m28s",
+                       "idle":  "15s",
+                       "bytes_in":  "5865397",
+                       "bytes_out":  "212826171"
+                   },
+                   {
+                       "mac":  "E4:E2:6C:72:FA:F5",
+                       "user":  "E4:E2:6C:72:FA:F5",
+                       "address":  "10.5.49.148",
+                       "login_by":  "mac",
+                       "uptime":  "11m28s",
+                       "idle":  "0s",
+                       "bytes_in":  "49285167",
+                       "bytes_out":  "20586146"
+                   },
+                   {
+                       "mac":  "52:CE:1B:C4:C2:BD",
+                       "user":  "52:CE:1B:C4:C2:BD",
+                       "address":  "10.5.48.152",
+                       "login_by":  "mac",
+                       "uptime":  "11m28s",
+                       "idle":  "7s",
+                       "bytes_in":  "3265892",
+                       "bytes_out":  "54889366"
+                   },
+                   {
+                       "mac":  "24:23:61:84:BA:ED",
+                       "user":  "24:23:61:84:BA:ED",
+                       "address":  "10.5.50.154",
+                       "login_by":  "mac",
+                       "uptime":  "11m26s",
+                       "idle":  "10s",
+                       "bytes_in":  "401471",
+                       "bytes_out":  "825381"
+                   },
+                   {
+                       "mac":  "04:5E:0A:FE:5D:DA",
+                       "user":  "04:5E:0A:FE:5D:DA",
+                       "address":  "10.5.50.155",
+                       "login_by":  "mac",
+                       "uptime":  "6m25s",
+                       "idle":  "27s",
+                       "bytes_in":  "51624",
+                       "bytes_out":  "105155"
+                   },
+                   {
+                       "mac":  "4C:BB:6F:C5:FA:5C",
+                       "user":  "4C:BB:6F:C5:FA:5C",
+                       "address":  "10.5.48.164",
+                       "login_by":  "mac",
+                       "uptime":  "11m28s",
+                       "idle":  "0s",
+                       "bytes_in":  "28551024",
+                       "bytes_out":  "79313237"
+                   },
+                   {
+                       "mac":  "32:C4:BC:C0:14:8B",
+                       "user":  "32:C4:BC:C0:14:8B",
+                       "address":  "10.5.51.177",
+                       "login_by":  "mac",
+                       "uptime":  "11m28s",
+                       "idle":  "0s",
+                       "bytes_in":  "12989723",
+                       "bytes_out":  "410663241"
+                   },
+                   {
+                       "mac":  "30:6A:85:BF:81:5D",
+                       "user":  "30:6A:85:BF:81:5D",
+                       "address":  "10.5.50.178",
+                       "login_by":  "mac",
+                       "uptime":  "11m27s",
+                       "idle":  "21s",
+                       "bytes_in":  "88069",
+                       "bytes_out":  "110955"
+                   },
+                   {
+                       "mac":  "84:E9:C1:1D:00:0D",
+                       "user":  "84:E9:C1:1D:00:0D",
+                       "address":  "10.5.48.189",
+                       "login_by":  "mac",
+                       "uptime":  "11m27s",
+                       "idle":  "1s",
+                       "bytes_in":  "2338869",
+                       "bytes_out":  "18931034"
+                   },
+                   {
+                       "mac":  "2E:07:19:81:A1:6A",
+                       "user":  "2E:07:19:81:A1:6A",
+                       "address":  "10.5.49.193",
+                       "login_by":  "mac",
+                       "uptime":  "11m15s",
+                       "idle":  "0s",
+                       "bytes_in":  "7098832",
+                       "bytes_out":  "219964365"
+                   },
+                   {
+                       "mac":  "E0:CC:F8:3B:28:95",
+                       "user":  "E0:CC:F8:3B:28:95",
+                       "address":  "10.5.48.206",
+                       "login_by":  "mac",
+                       "uptime":  "11m28s",
+                       "idle":  "18s",
+                       "bytes_in":  "4214155",
+                       "bytes_out":  "66599418"
+                   },
+                   {
+                       "mac":  "B0:A1:87:50:6D:61",
+                       "user":  "B0:A1:87:50:6D:61",
+                       "address":  "10.5.50.225",
+                       "login_by":  "mac",
+                       "uptime":  "11m28s",
+                       "idle":  "0s",
+                       "bytes_in":  "14316174",
+                       "bytes_out":  "247428833"
+                   },
+                   {
+                       "mac":  "28:BB:B2:43:38:04",
+                       "user":  "28:BB:B2:43:38:04",
+                       "address":  "10.5.50.227",
+                       "login_by":  "mac",
+                       "uptime":  "11m28s",
+                       "idle":  "8s",
+                       "bytes_in":  "5472046",
+                       "bytes_out":  "136468690"
+                   },
+                   {
+                       "mac":  "84:A1:B7:12:80:8A",
+                       "user":  "84:A1:B7:12:80:8A",
+                       "address":  "10.5.48.235",
+                       "login_by":  "mac",
+                       "uptime":  "11m28s",
+                       "idle":  "1s",
+                       "bytes_in":  "3688866",
+                       "bytes_out":  "106557430"
+                   },
+                   {
+                       "mac":  "40:9A:30:F1:C2:7D",
+                       "user":  "40:9A:30:F1:C2:7D",
+                       "address":  "10.5.48.238",
+                       "login_by":  "mac",
+                       "uptime":  "11m28s",
+                       "idle":  "0s",
+                       "bytes_in":  "61490910",
+                       "bytes_out":  "161698760"
+                   },
+                   {
+                       "mac":  "80:E7:69:71:CA:C7",
+                       "user":  "80:E7:69:71:CA:C7",
+                       "address":  "10.5.48.248",
+                       "login_by":  "mac",
+                       "uptime":  "11m28s",
+                       "idle":  "0s",
+                       "bytes_in":  "5963062",
+                       "bytes_out":  "102039432"
+                   },
+                   {
+                       "mac":  "1C:9F:4F:07:F2:C2",
+                       "user":  "1C:9F:4F:07:F2:C2",
+                       "address":  "10.5.50.250",
+                       "login_by":  "mac",
+                       "uptime":  "11m28s",
+                       "idle":  "3s",
+                       "bytes_in":  "1579100",
+                       "bytes_out":  "1032522"
+                   },
+                   {
+                       "mac":  "40:45:DA:B8:45:A5",
+                       "user":  "40:45:DA:B8:45:A5",
+                       "address":  "10.5.49.254",
+                       "login_by":  "mac",
+                       "uptime":  "11m27s",
+                       "idle":  "0s",
+                       "bytes_in":  "63987951",
+                       "bytes_out":  "14148818"
+                   }
+               ]
+}
