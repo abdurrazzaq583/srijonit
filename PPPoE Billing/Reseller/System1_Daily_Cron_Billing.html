@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System 1: দৈনিক ব্যালেন্স কাটা (Cron) Billing Simulator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Bengali', 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .active-row-highlight {
+            background-color: #fef9c3 !important;
+            outline: 2px solid #eab308;
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .panel-hidden { display: none !important; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+    <!-- Top Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-lg shrink-0">
+                    ট
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">
+                        SYSTEM 1: দৈনিক ব্যালেন্স কাটা (Cron)
+                    </h1>
+                    <p class="text-xs sm:text-sm text-slate-500">
+                        প্রতিদিন Cron চলে Active ইউজারদের দৈনিক বিল (ট্যারিফ ÷ দিন) কাটবে — Admin ও Reseller প্যানেল
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="resetAllData()"
+                    class="px-3.5 py-2 rounded-lg border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+                    <span>সমস্ত ডাটা রিসেট</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Panel Selector: Admin vs Reseller -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900">প্যানেল নির্বাচন করুন</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">অ্যাডমিন প্যানেল থেকে প্যাকেজ, রিসেলার, ব্যালেন্স ও Cron সিমুলেশন পরিচালনা করবেন। রিসেলার প্যানেল থেকে নিজের ইউজার ও স্টেটমেন্ট দেখতে পারবেন।</p>
+                </div>
+                <div class="flex gap-2 shrink-0">
+                    <button type="button" onclick="switchPanel('admin')" id="btnPanelAdmin"
+                        class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition shadow">
+                        👑 অ্যাডমিন প্যানেল
+                    </button>
+                    <button type="button" onclick="switchPanel('reseller')" id="btnPanelReseller"
+                        class="px-5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm transition">
+                        👤 রিসেলার প্যানেল
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 space-y-6">
+
+        <!-- Notification Banner -->
+        <div id="toastBanner" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 text-sm text-emerald-900">
+                <span class="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shrink-0">✓</span>
+                <span id="toastText">সফল হয়েছে।</span>
+            </div>
+            <button type="button" onclick="closeToast()" class="text-emerald-700 hover:text-emerald-900 text-xs font-bold px-2 py-1">বন্ধ করুন ✕</button>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- ADMIN PANEL                                               -->
+        <!-- ========================================================= -->
+        <section id="adminPanelContainer" class="space-y-6">
+
+            <!-- Balance & Cron Controls -->
+            <section class="bg-white border border-slate-200 rounded-xl p-5 sm:p-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-5 space-y-2.5">
+                        <span class="block text-sm font-bold text-slate-800">Cron কাটার নিয়ম (মোড)</span>
+                        <div class="space-y-2 text-xs">
+                            <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer">
+                                <input type="radio" name="cronMode" value="sequential" checked onchange="runInstantSimulation()" class="mt-0.5">
+                                <span><strong>Sequential (ক্রমানুসারে):</strong> ইউজার লিস্ট অনুযায়ী একের পর এক বিল কাটবে; ব্যালেন্স কম হলে ওই ইউজার Disable হবে।</span>
+                            </label>
+                            <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-200 bg-white cursor-pointer">
+                                <input type="radio" name="cronMode" value="lowest_first" onchange="runInstantSimulation()" class="mt-0.5">
+                                <span><strong>Lowest Bill First:</strong> কম বিলের Active ইউজারদের আগে Enable করবে।</span>
+                            </label>
+                            <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-200 bg-white cursor-pointer">
+                                <input type="radio" name="cronMode" value="strict_stop" onchange="runInstantSimulation()" class="mt-0.5">
+                                <span><strong>Strict Stop:</strong> প্রথম যে ইউজারে ব্যালেন্স শেষ হবে, পরের সবাইকে Disable করবে।</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-7 space-y-2.5 border-t lg:border-t-0 lg:border-l border-slate-200 pt-4 lg:pt-0 lg:pl-6">
+                        <span class="block text-sm font-bold text-slate-800">রিসেলার উপলব্ধ ব্যালেন্স (ট)</span>
+                        <div class="relative">
+                            <input type="number" id="balanceInput" value="50000" min="0" step="1" onchange="runInstantSimulation()"
+                                class="w-full pl-4 pr-12 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-bold text-base focus:outline-none focus:border-slate-900">
+                            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 font-bold text-sm">ট</span>
+                        </div>
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            <button type="button" onclick="applyPreset(50000)" class="px-2.5 py-1.5 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold">৫০,০০০ ট</button>
+                            <button type="button" onclick="applyPreset(500)" class="px-2.5 py-1.5 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold">৫০০ ট</button>
+                            <button type="button" onclick="applyPreset(100)" class="px-2.5 py-1.5 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold">১০০ ট</button>
+                            <button type="button" onclick="applyPreset(0)" class="px-2.5 py-1.5 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold">০ ট</button>
+                        </div>
+                        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3">
+                            <div class="flex items-center gap-2">
+                                <label class="text-xs font-bold text-slate-700">মাসের দিনের সংখ্যা:</label>
+                                <input type="number" id="daysInMonthInput" value="30" min="28" max="31" step="1"
+                                    class="w-16 px-2 py-1.5 rounded border border-slate-300 text-xs font-bold text-slate-900 bg-white focus:outline-none focus:border-slate-900"
+                                    onchange="runInstantSimulation()">
+                                <span class="text-xs text-slate-500">(ট্যারিফ ÷ দিন)</span>
+                            </div>
+                            <button type="button" onclick="openAdminAddBalanceModal()" class="ml-auto px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
+                                + রিসেলার ব্যালেন্স যোগ
+                            </button>
+                            <button type="button" onclick="openAddUserModal()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
+                                + নতুন ইউজার
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- KPI Cards -->
+            <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+                <div class="bg-white border border-slate-200 rounded-xl p-4">
+                    <div class="text-xs font-medium text-slate-500">উপলব্ধ ব্যালেন্স</div>
+                    <div id="kpiOpening" class="text-xl font-bold text-slate-900 mt-1">50,000 ট</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-4">
+                    <div class="text-xs font-medium text-slate-500">মোট কাটা</div>
+                    <div id="kpiDeducted" class="text-xl font-bold text-rose-600 mt-1">0 ট</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-4">
+                    <div class="text-xs font-medium text-slate-500">অবশিষ্ট ব্যালেন্স</div>
+                    <div id="kpiRemaining" class="text-xl font-bold text-slate-900 mt-1">50,000 ট</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-4">
+                    <div class="text-xs font-medium text-slate-500">এনাবলড ইউজার</div>
+                    <div id="kpiEnabled" class="text-xl font-bold text-emerald-600 mt-1">0</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-4">
+                    <div class="text-xs font-medium text-slate-500">ডিসেবলড ইউজার</div>
+                    <div id="kpiDisabled" class="text-xl font-bold text-rose-600 mt-1">0</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-4">
+                    <div class="text-xs font-medium text-slate-500">ইনঅ্যাকটিভ / এক্সপায়ার্ড</div>
+                    <div class="text-xl font-bold text-slate-700 mt-1"><span id="kpiInactive">0</span> / <span id="kpiExpired" class="text-amber-600">0</span></div>
+                </div>
+            </section>
+
+            <!-- Package Management -->
+            <section class="space-y-2">
+                <button type="button" onclick="toggleSection('pkgCommContent', 'pkgIcon')" class="w-full flex items-center justify-between bg-indigo-50 border border-indigo-200 rounded-xl p-4 text-left hover:bg-indigo-100 transition">
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm font-bold text-indigo-900">📦 প্যাকেজ ও দৈনিক ট্যারিফ তৈরি (অ্যাডমিন)</span>
+                        <span id="pkgIcon" class="text-indigo-600 font-bold text-xs">▼</span>
+                    </div>
+                    <span class="text-xs text-indigo-700 font-semibold" id="pkgCount">0 টি প্যাকেজ</span>
+                </button>
+                <div id="pkgCommContent" class="hidden bg-white border border-indigo-100 rounded-xl p-4 sm:p-5 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">প্যাকেজের নাম</label>
+                            <input type="text" id="newPkgName" placeholder="যেমন: 5Mbps প্যাকেজ" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">স্পিড (Mbps)</label>
+                            <input type="number" id="newPkgSpeed" value="5" min="1" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">প্যাকেজের দাম (ট)</label>
+                            <input type="number" id="newPkgPrice" value="525" min="1" oninput="calcPkgPreview()" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">মাসিক ট্যারিফ / অ্যাডমিন শেয়ার (%)</label>
+                            <input type="number" id="newPkgAdminPct" value="40" min="0" max="100" oninput="calcPkgPreview()" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs">
+                        <div>মাসিক ট্যারিফ: <strong id="pkgPreviewTariff" class="text-rose-600">210 ট</strong> · দৈনিক কাটা (÷৩০): <strong id="pkgPreviewDaily" class="text-indigo-700">7 ট</strong></div>
+                        <button type="button" onclick="savePackage()" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold">প্যাকেজ সংরক্ষণ করুন</button>
+                    </div>
+                    <div class="overflow-x-auto border border-slate-200 rounded-lg">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                                <tr>
+                                    <th class="py-2 px-3">#</th>
+                                    <th class="py-2 px-3">প্যাকেজ</th>
+                                    <th class="py-2 px-3">স্পিড</th>
+                                    <th class="py-2 px-3 text-right">দাম</th>
+                                    <th class="py-2 px-3 text-right">মাসিক ট্যারিফ</th>
+                                    <th class="py-2 px-3 text-right">দৈনিক কাটা</th>
+                                    <th class="py-2 px-3 text-center">অ্যাকশন</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pkgListBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Reseller Management -->
+            <section class="space-y-2">
+                <button type="button" onclick="toggleSection('resellerContent', 'resellerIcon')" class="w-full flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-left hover:bg-emerald-100 transition">
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm font-bold text-emerald-900">👤 রিসেলার তৈরি ও অ্যাসাইনমেন্ট (অ্যাডমিন)</span>
+                        <span id="resellerIcon" class="text-emerald-600 font-bold text-xs">▼</span>
+                    </div>
+                    <span class="text-xs text-emerald-700 font-semibold" id="resellerCount">0 টি রিসেলার</span>
+                </button>
+                <div id="resellerContent" class="hidden bg-white border border-emerald-100 rounded-xl p-4 sm:p-5 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">রিসেলারের নাম</label>
+                            <input type="text" id="newResellerName" placeholder="যেমন: Reseller4" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">অ্যাসাইন করা প্যাকেজ</label>
+                            <select id="newResellerPkgAssign" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"></select>
+                        </div>
+                        <div class="flex items-end">
+                            <button type="button" onclick="saveReseller()" class="w-full px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">রিসেলার যোগ করুন</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto border border-slate-200 rounded-lg">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                                <tr>
+                                    <th class="py-2 px-3">#</th>
+                                    <th class="py-2 px-3">রিসেলারের নাম</th>
+                                    <th class="py-2 px-3">প্যাকেজ</th>
+                                    <th class="py-2 px-3 text-right">ব্যালেন্স (ট)</th>
+                                    <th class="py-2 px-3 text-center">অ্যাকশন</th>
+                                </tr>
+                            </thead>
+                            <tbody id="resellerListBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Pending Recharge Requests -->
+            <section class="bg-white border border-amber-200 rounded-xl p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h3 class="text-sm sm:text-base font-bold text-amber-900">⏳ পেন্ডিং রিচার্জ রিকুয়েস্ট</h3>
+                        <p class="text-xs text-amber-700">রিসেলারদের পাঠানো ব্যালেন্স রিকুয়েস্ট অনুমোদন বা প্রত্যাখ্যান করুন।</p>
+                    </div>
+                    <span class="text-xs font-semibold bg-amber-100 text-amber-800 px-2 py-1 rounded-md" id="pendingRequestCount">0 টি পেন্ডিং</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-amber-50 border-b border-amber-200 text-amber-800">
+                            <tr>
+                                <th class="py-2 px-3">#</th>
+                                <th class="py-2 px-3">রিসেলার</th>
+                                <th class="py-2 px-3 text-right">টাকার পরিমাণ</th>
+                                <th class="py-2 px-3">সময়</th>
+                                <th class="py-2 px-3 text-center">অ্যাকশন</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pendingRequestListBody" class="divide-y divide-amber-100"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Daily Cron User Table -->
+            <section class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div class="p-4 border-b border-slate-200 space-y-3">
+                    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                        <div class="flex flex-wrap gap-1.5" id="filterTabs">
+                            <button type="button" onclick="setFilter('all')" data-filter="all" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">All (<span id="countAll">0</span>)</button>
+                            <button type="button" onclick="setFilter('active')" data-filter="active" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Active (<span id="countActive">0</span>)</button>
+                            <button type="button" onclick="setFilter('inactive')" data-filter="inactive" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Inactive (<span id="countInactive">0</span>)</button>
+                            <button type="button" onclick="setFilter('expired')" data-filter="expired" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800">Expired (<span id="countExpired">0</span>)</button>
+                            <button type="button" onclick="setFilter('enabled')" data-filter="enabled" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700">Enabled (<span id="countEnabled">0</span>)</button>
+                            <button type="button" onclick="setFilter('disabled')" data-filter="disabled" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700">Disabled (<span id="countDisabled">0</span>)</button>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="resellerFilter" onchange="renderTable()" class="px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700">
+                                <option value="">সব রিসেলার</option>
+                            </select>
+                            <select id="packageFilter" onchange="renderTable()" class="px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700">
+                                <option value="">সব প্যাকেজ</option>
+                            </select>
+                            <span class="text-xs text-slate-500 bg-slate-100 px-2.5 py-1.5 rounded-lg font-medium whitespace-nowrap">
+                                দৈনিক মোট বিল: <strong id="totalActivePotentialBill" class="text-slate-900">0</strong> ট
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col xl:flex-row xl:items-center gap-2">
+                        <input type="text" id="searchInput" oninput="renderTable()" placeholder="User খুঁজুন..."
+                            class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm text-slate-800 w-full xl:flex-1">
+                        <div class="flex flex-wrap items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg p-1.5">
+                            <span class="text-[11px] font-bold text-slate-500 px-1">Cron সিমুলেশন</span>
+                            <button type="button" onclick="runInstantSimulation()" class="px-3 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold">Cron রান করুন</button>
+                            <button type="button" id="stepRunBtn" onclick="toggleStepSimulation()" class="px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">স্টেপ-বাই-স্টেপ</button>
+                            <select id="simSpeedSelect" class="border border-slate-300 rounded-md px-2 py-1 text-[11px] font-semibold bg-white">
+                                <option value="220">গতি: ধীর</option>
+                                <option value="90" selected>গতি: মাঝারি</option>
+                                <option value="25">গতি: দ্রুত</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="simStatusText" class="text-[11px] font-semibold text-slate-600 bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1.5">
+                        রেডি: ইউজারের হিসাব প্রস্তুত।
+                    </div>
+                </div>
+                <div class="overflow-x-auto max-h-[520px]">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-slate-50 sticky top-0 z-10 border-b border-slate-200 text-xs uppercase text-slate-600 font-bold">
+                            <tr>
+                                <th class="py-3 px-4">#</th>
+                                <th class="py-3 px-4">User Name</th>
+                                <th class="py-3 px-4">Status</th>
+                                <th class="py-3 px-4">প্যাকেজ / রিসেলার</th>
+                                <th class="py-3 px-4">দৈনিক কাটা (ট)</th>
+                                <th class="py-3 px-4">Balance Before</th>
+                                <th class="py-3 px-4">Deducted</th>
+                                <th class="py-3 px-4">Balance After</th>
+                                <th class="py-3 px-4">Action</th>
+                                <th class="py-3 px-4">Cron Decision Log</th>
+                            </tr>
+                        </thead>
+                        <tbody id="userTableBody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Balance Statement (Admin) -->
+            <section class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900">ব্যালেন্স স্টেটমেন্ট — সব রিসেলার (Cron ও রিচার্জ)</h3>
+                        <p class="text-xs text-slate-500">প্রতিটি দৈনিক কাটা ও ব্যালেন্স যোগের আগে/পরে হিসাব।</p>
+                    </div>
+                    <select id="statementResellerFilter" onchange="renderBalanceStatement()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700">
+                        <option value="">সব রিসেলার</option>
+                    </select>
+                </div>
+                <div class="overflow-x-auto max-h-[380px]">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-slate-50 sticky top-0 z-10 border-b border-slate-200 text-[11px] uppercase text-slate-600 font-bold">
+                            <tr>
+                                <th class="py-2.5 px-3">সময়</th>
+                                <th class="py-2.5 px-3">রিসেলার</th>
+                                <th class="py-2.5 px-3">ট্রানজেকশন</th>
+                                <th class="py-2.5 px-3">বিবরণ</th>
+                                <th class="py-2.5 px-3 text-right">আগে</th>
+                                <th class="py-2.5 px-3 text-right">কাটা</th>
+                                <th class="py-2.5 px-3 text-right">যোগ</th>
+                                <th class="py-2.5 px-3 text-right">পরে</th>
+                            </tr>
+                        </thead>
+                        <tbody id="balanceStatementBody" class="divide-y divide-slate-100 text-xs"></tbody>
+                    </table>
+                </div>
+            </section>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- RESELLER PANEL                                            -->
+        <!-- ========================================================= -->
+        <section id="resellerPanelContainer" class="panel-hidden space-y-6">
+            <section class="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">রিসেলার প্যানেল (System 1 — দৈনিক Cron)</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">আপনার ইউজারদের দৈনিক চার্জ, ব্যালেন্স ও ব্যালেন্স রিকুয়েস্ট পরিচালনা করুন।</p>
+                </div>
+                <div class="flex items-end gap-4">
+                    <div>
+                        <label class="text-xs text-slate-500 block">রিসেলার নির্বাচন</label>
+                        <select id="resellerSelectSwitch" onchange="switchResellerAccount()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"></select>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xs text-slate-500">আপনার ব্যালেন্স</div>
+                        <div id="resellerOwnBalance" class="text-2xl font-bold text-slate-900">0 ট</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-4">
+                    <div class="text-xs font-bold text-indigo-700 mb-1">অ্যাসাইন করা প্যাকেজ ও দৈনিক ট্যারিফ</div>
+                    <div id="resellerAssignedPackage" class="font-bold text-slate-900">—</div>
+                    <div class="text-xs text-indigo-700 mt-1">দৈনিক কাটা: <strong id="resellerDailyTariff">0 ট</strong> / Active ইউজার</div>
+                </div>
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-4">
+                    <div class="text-xs font-bold text-amber-800 mb-2">ব্যালেন্স রিচার্জ রিকুয়েস্ট</div>
+                    <div class="flex gap-2">
+                        <input type="number" id="resellerRequestAmount" placeholder="টাকার পরিমাণ" min="1" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                        <button type="button" onclick="resellerRequestBalance()" class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold whitespace-nowrap">রিকুয়েস্ট পাঠান</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div class="p-4 border-b border-slate-200">
+                    <h3 class="text-sm font-bold text-slate-900">আমার ইউজার তালিকা (দৈনিক কাটা)</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-600 font-bold">
+                            <tr>
+                                <th class="py-3 px-4">#</th>
+                                <th class="py-3 px-4">User Name</th>
+                                <th class="py-3 px-4">Status</th>
+                                <th class="py-3 px-4">প্যাকেজ</th>
+                                <th class="py-3 px-4 text-right">দৈনিক কাটা (ট)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resellerUserTableBody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div class="p-4 border-b border-slate-200">
+                    <h3 class="text-sm font-bold text-slate-900">আমার ব্যালেন্স স্টেটমেন্ট</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-600 font-bold">
+                            <tr>
+                                <th class="py-2.5 px-3">সময়</th>
+                                <th class="py-2.5 px-3">ট্রানজেকশন</th>
+                                <th class="py-2.5 px-3">বিবরণ</th>
+                                <th class="py-2.5 px-3 text-right">আগে</th>
+                                <th class="py-2.5 px-3 text-right">কাটা</th>
+                                <th class="py-2.5 px-3 text-right">যোগ</th>
+                                <th class="py-2.5 px-3 text-right">পরে</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resellerStatementBody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </section>
+        </section>
+    </main>
+
+    <!-- Admin Add Balance Modal -->
+    <div id="adminAddBalanceModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-lg space-y-4">
+            <div class="flex items-center justify-between border-b pb-3">
+                <h3 class="text-base font-bold">রিসেলার ব্যালেন্স যোগ করুন</h3>
+                <button type="button" onclick="closeAdminAddBalanceModal()" class="text-slate-400 font-bold">✕</button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold mb-1">রিসেলার</label>
+                    <select id="adminAddBalanceReseller" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">টাকার পরিমাণ (ট)</label>
+                    <input type="number" id="adminAddBalanceAmount" min="1" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeAdminAddBalanceModal()" class="px-4 py-2 rounded-lg border text-xs font-semibold">বাতিল</button>
+                <button type="button" onclick="adminAddBalanceConfirm()" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold">যোগ করুন</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add User Modal -->
+    <div id="addUserModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-lg space-y-4">
+            <div class="flex items-center justify-between border-b pb-3">
+                <h3 class="text-base font-bold">নতুন ইউজার যোগ করুন</h3>
+                <button type="button" onclick="closeAddUserModal()" class="text-slate-400 font-bold">✕</button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold mb-1">User Name</label>
+                    <input type="text" id="newUserName" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold mb-1">Status</label>
+                        <select id="newUserStatus" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                            <option value="Active">Active</option>
+                            <option value="Inactive">Inactive</option>
+                            <option value="Expired">Expired</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">ডিফল্ট দৈনিক বিল (ট)</label>
+                        <input type="number" id="newUserBill" value="10" min="1" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">রিসেলার</label>
+                    <select id="newUserReseller" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">প্যাকেজ</label>
+                    <select id="newUserPackage" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"></select>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeAddUserModal()" class="px-4 py-2 rounded-lg border text-xs font-semibold">বাতিল</button>
+                <button type="button" onclick="addNewUser()" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold">যোগ করুন</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DEFAULT_PACKAGES = [
+            { id: 1, name: "5Mbps প্যাকেজ", speedMbps: 5, packagePrice: 525, adminSharePct: 40, tariffAmount: 210 },
+            { id: 2, name: "10Mbps প্যাকেজ", speedMbps: 10, packagePrice: 750, adminSharePct: 30, tariffAmount: 225 },
+            { id: 3, name: "40Mbps প্যাকেজ", speedMbps: 40, packagePrice: 2500, adminSharePct: 20, tariffAmount: 500 }
+        ];
+        const DEFAULT_RESELLERS = [
+            { id: 1, name: "Reseller1", balance: 5000, assignedPackageId: 1 },
+            { id: 2, name: "Reseller3", balance: 8000, assignedPackageId: 2 },
+            { id: 3, name: "Reseller5", balance: 10000, assignedPackageId: 3 }
+        ];
+        const INITIAL_USERS = [
+            { name: "R1-User1", status: "Active", bill: 10, assignedResellerId: 1, assignedPackageId: 1, tariffAmount: 210 },
+            { name: "R1-User2", status: "Active", bill: 10, assignedResellerId: 1, assignedPackageId: 1, tariffAmount: 210 },
+            { name: "R1-User3", status: "Active", bill: 20, assignedResellerId: 1, assignedPackageId: 1, tariffAmount: 210 },
+            { name: "R1-User4", status: "Inactive", bill: 10, assignedResellerId: 1, assignedPackageId: 1, tariffAmount: 210 },
+            { name: "R1-User5", status: "Expired", bill: 20, assignedResellerId: 1, assignedPackageId: 1, tariffAmount: 210 },
+            { name: "R3-User1", status: "Active", bill: 10, assignedResellerId: 2, assignedPackageId: 2, tariffAmount: 225 },
+            { name: "R3-User2", status: "Active", bill: 5, assignedResellerId: 2, assignedPackageId: 2, tariffAmount: 225 },
+            { name: "R3-User3", status: "Inactive", bill: 10, assignedResellerId: 2, assignedPackageId: 2, tariffAmount: 225 },
+            { name: "R5-User1", status: "Active", bill: 15, assignedResellerId: 3, assignedPackageId: 3, tariffAmount: 500 },
+            { name: "R5-User2", status: "Active", bill: 25, assignedResellerId: 3, assignedPackageId: 3, tariffAmount: 500 },
+            { name: "R5-User3", status: "Expired", bill: 10, assignedResellerId: 3, assignedPackageId: 3, tariffAmount: 500 }
+        ];
+
+        let packages = JSON.parse(JSON.stringify(DEFAULT_PACKAGES));
+        let resellers = JSON.parse(JSON.stringify(DEFAULT_RESELLERS));
+        let users = JSON.parse(JSON.stringify(INITIAL_USERS));
+        let nextPkgId = 4, nextResellerId = 4;
+        let rechargeRequests = [];
+        let balanceLedger = [];
+        let simulationResults = [];
+        let currentFilter = 'all';
+        let currentResellerId = 1;
+        let isStepRunning = false, stepTimer = null, highlightedIndex = -1;
+
+        function escapeHtml(t) { return String(t ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+        function formatTK(n) { return (Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ট'; }
+        function getDaysInMonth() { return Math.max(28, Number(document.getElementById('daysInMonthInput')?.value) || 30); }
+        function getDailyDeduction(user) {
+            if (user.assignedPackageId) {
+                const pkg = packages.find(p => p.id === user.assignedPackageId);
+                if (pkg && pkg.tariffAmount > 0) return pkg.tariffAmount / getDaysInMonth();
+            }
+            return Number(user.bill) || 10;
+        }
+        function showToast(msg) {
+            document.getElementById('toastText').innerHTML = msg;
+            document.getElementById('toastBanner').classList.remove('hidden');
+        }
+        function closeToast() { document.getElementById('toastBanner').classList.add('hidden'); }
+        function toggleSection(id, iconId) {
+            const el = document.getElementById(id);
+            const icon = document.getElementById(iconId);
+            el.classList.toggle('hidden');
+            if (icon) icon.textContent = el.classList.contains('hidden') ? '▼' : '▲';
+        }
+        function switchPanel(panel) {
+            document.getElementById('adminPanelContainer').classList.toggle('panel-hidden', panel !== 'admin');
+            document.getElementById('resellerPanelContainer').classList.toggle('panel-hidden', panel !== 'reseller');
+            document.getElementById('btnPanelAdmin').className = panel === 'admin'
+                ? 'px-5 py-2.5 rounded-xl bg-slate-900 text-white font-bold text-sm transition shadow'
+                : 'px-5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-sm transition';
+            document.getElementById('btnPanelReseller').className = panel === 'reseller'
+                ? 'px-5 py-2.5 rounded-xl bg-slate-900 text-white font-bold text-sm transition shadow'
+                : 'px-5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-sm transition';
+            if (panel === 'reseller') renderResellerPanel();
+        }
+        function getCronMode() { return document.querySelector('input[name="cronMode"]:checked')?.value || 'sequential'; }
+        function applyPreset(val) { document.getElementById('balanceInput').value = val; runInstantSimulation(); }
+
+        function runInstantSimulation() {
+            if (stepTimer) { clearInterval(stepTimer); stepTimer = null; isStepRunning = false; highlightedIndex = -1; }
+            document.getElementById('stepRunBtn').textContent = 'স্টেপ-বাই-স্টেপ';
+            const opening = Math.max(0, Number(document.getElementById('balanceInput').value) || 0);
+            const mode = getCronMode();
+            const indices = users.map((_, i) => i);
+            if (mode === 'lowest_first') {
+                indices.sort((a, b) => (users[a].status !== 'Active') - (users[b].status !== 'Active') || getDailyDeduction(users[a]) - getDailyDeduction(users[b]));
+            }
+            balanceLedger = balanceLedger.filter(e => e.type !== 'cron_cut');
+            let bal = opening, halted = false;
+            simulationResults = new Array(users.length);
+            for (const i of indices) {
+                const u = users[i];
+                if (u.status !== 'Active') {
+                    simulationResults[i] = { balBefore: bal, deducted: 0, balAfter: bal, action: 'No Action', note: `${u.status} — বিল কাটা হবে না` };
+                    continue;
+                }
+                if (mode === 'strict_stop' && halted) {
+                    simulationResults[i] = { balBefore: bal, deducted: 0, balAfter: bal, action: 'Disable', note: 'ব্যালেন্স শেষ হওয়ায় Cron থেমেছে' };
+                    continue;
+                }
+                const cut = getDailyDeduction(u);
+                if (bal >= cut) {
+                    const after = bal - cut;
+                    simulationResults[i] = { balBefore: bal, deducted: cut, balAfter: after, action: 'Enable', note: `ব্যালেন্স পর্যাপ্ত` };
+                    const r = resellers.find(x => x.id === u.assignedResellerId);
+                    balanceLedger.unshift({
+                        time: new Date().toLocaleTimeString('en-US', { hour12: false }),
+                        resellerId: r ? r.id : 0, resellerName: r ? r.name : 'রিসেলার নেই',
+                        type: 'cron_cut', typeLabel: 'Cron দৈনিক কাটা', desc: u.name,
+                        before: bal, cut, recharge: 0, after
+                    });
+                    bal = after;
+                } else {
+                    if (mode === 'strict_stop') halted = true;
+                    simulationResults[i] = { balBefore: bal, deducted: 0, balAfter: bal, action: 'Disable', note: `ব্যালেন্স অপর্যাপ্ত` };
+                }
+            }
+            updateKPIs(opening);
+            renderTable();
+            renderBalanceStatement();
+            document.getElementById('simStatusText').textContent = `সম্পন্ন: মোট ${users.length} জন চেক · অবশিষ্ট ব্যালেন্স ${formatTK(bal)}`;
+        }
+
+        function toggleStepSimulation() {
+            if (isStepRunning) { clearInterval(stepTimer); stepTimer = null; isStepRunning = false; document.getElementById('stepRunBtn').textContent = 'স্টেপ-বাই-স্টেপ'; return; }
+            const opening = Math.max(0, Number(document.getElementById('balanceInput').value) || 0);
+            let bal = opening, ptr = 0;
+            simulationResults = users.map(() => ({ balBefore: null, deducted: 0, balAfter: null, action: 'Pending', note: 'অপেক্ষায়...' }));
+            isStepRunning = true;
+            document.getElementById('stepRunBtn').textContent = 'Pause';
+            const speed = Number(document.getElementById('simSpeedSelect').value) || 90;
+            stepTimer = setInterval(() => {
+                if (ptr >= users.length) {
+                    clearInterval(stepTimer); stepTimer = null; isStepRunning = false; highlightedIndex = -1;
+                    document.getElementById('stepRunBtn').textContent = 'স্টেপ-বাই-স্টেপ';
+                    renderTable();
+                    return;
+                }
+                const u = users[ptr];
+                highlightedIndex = ptr;
+                if (u.status !== 'Active') {
+                    simulationResults[ptr] = { balBefore: bal, deducted: 0, balAfter: bal, action: 'No Action', note: `${u.status} — বিল কাটা হবে না` };
+                } else {
+                    const cut = getDailyDeduction(u);
+                    if (bal >= cut) {
+                        simulationResults[ptr] = { balBefore: bal, deducted: cut, balAfter: bal - cut, action: 'Enable', note: 'ব্যালেন্স পর্যাপ্ত' };
+                        bal -= cut;
+                    } else {
+                        simulationResults[ptr] = { balBefore: bal, deducted: 0, balAfter: bal, action: 'Disable', note: 'ব্যালেন্স অপর্যাপ্ত' };
+                    }
+                }
+                updateKPIs(opening);
+                renderTable();
+                ptr++;
+            }, speed);
+        }
+
+        function updateKPIs(opening) {
+            let deducted = 0, enabled = 0, disabled = 0, inactive = 0, expired = 0, potential = 0;
+            users.forEach((u, i) => {
+                if (u.status === 'Active') potential += getDailyDeduction(u);
+                else if (u.status === 'Expired') expired++;
+                else inactive++;
+                const r = simulationResults[i];
+                if (r) { deducted += r.deducted || 0; if (r.action === 'Enable') enabled++; if (r.action === 'Disable') disabled++; }
+            });
+            document.getElementById('kpiOpening').textContent = formatTK(opening);
+            document.getElementById('kpiDeducted').textContent = formatTK(deducted);
+            document.getElementById('kpiRemaining').textContent = formatTK(Math.max(0, opening - deducted));
+            document.getElementById('kpiEnabled').textContent = enabled;
+            document.getElementById('kpiDisabled').textContent = disabled;
+            document.getElementById('kpiInactive').textContent = inactive;
+            document.getElementById('kpiExpired').textContent = expired;
+            document.getElementById('totalActivePotentialBill').textContent = potential.toFixed(2);
+            document.getElementById('countAll').textContent = users.length;
+            document.getElementById('countActive').textContent = users.filter(u => u.status === 'Active').length;
+            document.getElementById('countInactive').textContent = inactive;
+            document.getElementById('countExpired').textContent = expired;
+            document.getElementById('countEnabled').textContent = enabled;
+            document.getElementById('countDisabled').textContent = disabled;
+        }
+
+        function setFilter(f) {
+            currentFilter = f;
+            document.querySelectorAll('.filter-tab').forEach(b => {
+                b.className = b.dataset.filter === f
+                    ? 'filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white'
+                    : 'filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700';
+            });
+            renderTable();
+        }
+        function toggleUserStatus(i) {
+            const next = { Active: 'Inactive', Inactive: 'Expired', Expired: 'Active' };
+            users[i].status = next[users[i].status] || 'Active';
+            runInstantSimulation();
+        }
+        function renderTable() {
+            const tbody = document.getElementById('userTableBody');
+            const q = document.getElementById('searchInput').value.trim().toLowerCase();
+            const rf = document.getElementById('resellerFilter').value;
+            const pf = document.getElementById('packageFilter').value;
+            let html = '';
+            users.forEach((u, i) => {
+                const r = simulationResults[i] || { balBefore: null, deducted: 0, balAfter: null, action: 'Pending', note: '' };
+                if (currentFilter === 'active' && u.status !== 'Active') return;
+                if (currentFilter === 'inactive' && u.status !== 'Inactive') return;
+                if (currentFilter === 'expired' && u.status !== 'Expired') return;
+                if (currentFilter === 'enabled' && r.action !== 'Enable') return;
+                if (currentFilter === 'disabled' && r.action !== 'Disable') return;
+                if (rf && String(u.assignedResellerId) !== rf) return;
+                if (pf && String(u.assignedPackageId) !== pf) return;
+                if (q && !u.name.toLowerCase().includes(q)) return;
+
+                const pkg = packages.find(p => p.id === u.assignedPackageId);
+                const res = resellers.find(x => x.id === u.assignedResellerId);
+                const actionCls = r.action === 'Enable' ? 'bg-emerald-600 text-white' : r.action === 'Disable' ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-500';
+                const statusCls = u.status === 'Active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : u.status === 'Expired' ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-slate-100 text-slate-600 border-slate-200';
+                html += `<tr class="hover:bg-slate-50 ${i === highlightedIndex ? 'active-row-highlight' : ''}">
+                    <td class="py-2.5 px-4 text-slate-400">${i + 1}</td>
+                    <td class="py-2.5 px-4 font-bold text-slate-900">${escapeHtml(u.name)}</td>
+                    <td class="py-2.5 px-4"><button onclick="toggleUserStatus(${i})" class="px-2.5 py-0.5 rounded-full text-xs font-semibold border ${statusCls}">${u.status}</button></td>
+                    <td class="py-2.5 px-4 text-xs text-slate-600">${pkg ? escapeHtml(pkg.name) : 'ডিফল্ট'} / ${res ? escapeHtml(res.name) : '—'}</td>
+                    <td class="py-2.5 px-4 font-bold">${formatTK(getDailyDeduction(u))}</td>
+                    <td class="py-2.5 px-4">${r.balBefore !== null ? formatTK(r.balBefore) : '—'}</td>
+                    <td class="py-2.5 px-4 font-bold text-rose-600">${r.deducted > 0 ? '-' + formatTK(r.deducted) : '0 ট'}</td>
+                    <td class="py-2.5 px-4 font-semibold">${r.balAfter !== null ? formatTK(r.balAfter) : '—'}</td>
+                    <td class="py-2.5 px-4"><span class="px-2 py-1 rounded text-xs font-bold ${actionCls}">${r.action}</span></td>
+                    <td class="py-2.5 px-4 text-xs text-slate-500">${escapeHtml(r.note)}</td>
+                </tr>`;
+            });
+            tbody.innerHTML = html || `<tr><td colspan="10" class="py-8 text-center text-slate-400">কোনো ইউজার পাওয়া যায়নি।</td></tr>`;
+        }
+
+        function calcPkgPreview() {
+            const p = Math.max(0, Number(document.getElementById('newPkgPrice').value) || 0);
+            const pct = Math.min(100, Math.max(0, Number(document.getElementById('newPkgAdminPct').value) || 0));
+            const t = Math.round(p * pct / 100 * 100) / 100;
+            document.getElementById('pkgPreviewTariff').textContent = formatTK(t);
+            document.getElementById('pkgPreviewDaily').textContent = formatTK(t / getDaysInMonth());
+        }
+        function savePackage() {
+            const name = document.getElementById('newPkgName').value.trim() || `প্যাকেজ ${packages.length + 1}`;
+            const speedMbps = Math.max(1, Number(document.getElementById('newPkgSpeed').value) || 5);
+            const packagePrice = Math.max(1, Number(document.getElementById('newPkgPrice').value) || 525);
+            const adminSharePct = Math.min(100, Math.max(0, Number(document.getElementById('newPkgAdminPct').value) || 40));
+            const tariffAmount = Math.round(packagePrice * adminSharePct / 100 * 100) / 100;
+            packages.push({ id: nextPkgId++, name, speedMbps, packagePrice, adminSharePct, tariffAmount });
+            document.getElementById('newPkgName').value = '';
+            renderPackages(); updateDropdowns(); showToast(`প্যাকেজ <strong>${escapeHtml(name)}</strong> যোগ করা হয়েছে।`);
+        }
+        function deletePackage(id) { packages = packages.filter(p => p.id !== id); renderPackages(); updateDropdowns(); runInstantSimulation(); }
+        function renderPackages() {
+            document.getElementById('pkgCount').textContent = `${packages.length} টি প্যাকেজ`;
+            document.getElementById('pkgListBody').innerHTML = packages.map((p, i) => `
+                <tr>
+                    <td class="py-2 px-3">${i + 1}</td>
+                    <td class="py-2 px-3 font-bold">${escapeHtml(p.name)}</td>
+                    <td class="py-2 px-3">${p.speedMbps} Mbps</td>
+                    <td class="py-2 px-3 text-right">${formatTK(p.packagePrice)}</td>
+                    <td class="py-2 px-3 text-right text-rose-600 font-bold">${formatTK(p.tariffAmount)} (${p.adminSharePct}%)</td>
+                    <td class="py-2 px-3 text-right text-indigo-700 font-bold">${formatTK(p.tariffAmount / getDaysInMonth())}</td>
+                    <td class="py-2 px-3 text-center"><button onclick="deletePackage(${p.id})" class="text-rose-600 hover:underline">মুছুন</button></td>
+                </tr>`).join('');
+        }
+
+        function saveReseller() {
+            const name = document.getElementById('newResellerName').value.trim() || `Reseller${resellers.length + 1}`;
+            const assignedPackageId = Number(document.getElementById('newResellerPkgAssign').value) || null;
+            resellers.push({ id: nextResellerId++, name, balance: 0, assignedPackageId });
+            document.getElementById('newResellerName').value = '';
+            renderResellers(); updateDropdowns(); showToast(`রিসেলার <strong>${escapeHtml(name)}</strong> যোগ করা হয়েছে।`);
+        }
+        function deleteReseller(id) { resellers = resellers.filter(r => r.id !== id); renderResellers(); updateDropdowns(); runInstantSimulation(); }
+        function renderResellers() {
+            document.getElementById('resellerCount').textContent = `${resellers.length} টি রিসেলার`;
+            document.getElementById('resellerListBody').innerHTML = resellers.map((r, i) => {
+                const p = packages.find(x => x.id === r.assignedPackageId);
+                return `<tr>
+                    <td class="py-2 px-3">${i + 1}</td>
+                    <td class="py-2 px-3 font-bold">${escapeHtml(r.name)}</td>
+                    <td class="py-2 px-3">${p ? escapeHtml(p.name) : '—'}</td>
+                    <td class="py-2 px-3 text-right font-semibold">${formatTK(r.balance)}</td>
+                    <td class="py-2 px-3 text-center"><button onclick="deleteReseller(${r.id})" class="text-rose-600 hover:underline">মুছুন</button></td>
+                </tr>`;
+            }).join('');
+        }
+
+        function updateDropdowns() {
+            const rOpts = resellers.map(r => `<option value="${r.id}">${escapeHtml(r.name)}</option>`).join('');
+            const pOpts = packages.map(p => `<option value="${p.id}">${escapeHtml(p.name)} (${formatTK(p.tariffAmount)})</option>`).join('');
+            document.getElementById('resellerFilter').innerHTML = '<option value="">সব রিসেলার</option>' + rOpts;
+            document.getElementById('packageFilter').innerHTML = '<option value="">সব প্যাকেজ</option>' + pOpts;
+            document.getElementById('statementResellerFilter').innerHTML = '<option value="">সব রিসেলার</option>' + rOpts;
+            document.getElementById('newResellerPkgAssign').innerHTML = '<option value="">প্যাকেজ নির্বাচন</option>' + pOpts;
+            document.getElementById('newUserReseller').innerHTML = '<option value="">রিসেলার নির্বাচন</option>' + rOpts;
+            document.getElementById('newUserPackage').innerHTML = '<option value="">প্যাকেজ নির্বাচন</option>' + pOpts;
+            document.getElementById('adminAddBalanceReseller').innerHTML = rOpts;
+        }
+
+        function resellerRequestBalance() {
+            const amt = Number(document.getElementById('resellerRequestAmount').value) || 0;
+            const r = resellers.find(x => x.id === currentResellerId);
+            if (!amt || !r) return;
+            rechargeRequests.push({ id: Date.now(), resellerId: r.id, resellerName: r.name, amount: amt, status: 'pending', time: new Date().toLocaleTimeString('en-US', { hour12: false }) });
+            document.getElementById('resellerRequestAmount').value = '';
+            renderPendingRequests(); showToast(`রিকুয়েস্ট পাঠানো হয়েছে: ${formatTK(amt)}`);
+        }
+        function renderPendingRequests() {
+            const pending = rechargeRequests.filter(x => x.status === 'pending');
+            document.getElementById('pendingRequestCount').textContent = `${pending.length} টি পেন্ডিং`;
+            document.getElementById('pendingRequestListBody').innerHTML = pending.length ? pending.map((q, i) => `
+                <tr>
+                    <td class="py-2 px-3">${i + 1}</td>
+                    <td class="py-2 px-3 font-bold">${escapeHtml(q.resellerName)}</td>
+                    <td class="py-2 px-3 text-right font-bold text-amber-800">${formatTK(q.amount)}</td>
+                    <td class="py-2 px-3">${q.time}</td>
+                    <td class="py-2 px-3 text-center">
+                        <button onclick="approveReq(${q.id})" class="text-emerald-700 font-semibold mr-2">অনুমোদন</button>
+                        <button onclick="declineReq(${q.id})" class="text-rose-600 font-semibold">প্রত্যাখ্যান</button>
+                    </td>
+                </tr>`).join('') : `<tr><td colspan="5" class="py-4 text-center text-slate-400">কোনো পেন্ডিং রিকুয়েস্ট নেই।</td></tr>`;
+        }
+        function approveReq(id) {
+            const q = rechargeRequests.find(x => x.id === id);
+            const r = q && resellers.find(x => x.id === q.resellerId);
+            if (!r) return;
+            const before = r.balance; r.balance += q.amount; q.status = 'approved';
+            balanceLedger.unshift({ time: new Date().toLocaleTimeString('en-US', { hour12: false }), resellerId: r.id, resellerName: r.name, type: 'topup', typeLabel: 'রিকুয়েস্ট অনুমোদন', desc: 'ব্যালেন্স যোগ', before, cut: 0, recharge: q.amount, after: r.balance });
+            renderPendingRequests(); renderResellers(); renderBalanceStatement(); showToast(`${escapeHtml(r.name)}-এর ব্যালেন্সে ${formatTK(q.amount)} যোগ হয়েছে।`);
+        }
+        function declineReq(id) { const q = rechargeRequests.find(x => x.id === id); if (q) q.status = 'declined'; renderPendingRequests(); }
+
+        function openAdminAddBalanceModal() { document.getElementById('adminAddBalanceModal').classList.replace('hidden', 'flex'); }
+        function closeAdminAddBalanceModal() { document.getElementById('adminAddBalanceModal').classList.replace('flex', 'hidden'); }
+        function adminAddBalanceConfirm() {
+            const id = Number(document.getElementById('adminAddBalanceReseller').value);
+            const amt = Number(document.getElementById('adminAddBalanceAmount').value) || 0;
+            const r = resellers.find(x => x.id === id);
+            if (!r || !amt) return;
+            const before = r.balance; r.balance += amt;
+            balanceLedger.unshift({ time: new Date().toLocaleTimeString('en-US', { hour12: false }), resellerId: r.id, resellerName: r.name, type: 'topup', typeLabel: 'অ্যাডমিন টপ-আপ', desc: 'সরাসরি ব্যালেন্স যোগ', before, cut: 0, recharge: amt, after: r.balance });
+            closeAdminAddBalanceModal(); renderResellers(); renderBalanceStatement(); showToast(`${escapeHtml(r.name)}-এর ব্যালেন্সে ${formatTK(amt)} যোগ হয়েছে।`);
+        }
+
+        function openAddUserModal() { document.getElementById('newUserName').value = `User${users.length + 1}`; document.getElementById('addUserModal').classList.replace('hidden', 'flex'); }
+        function closeAddUserModal() { document.getElementById('addUserModal').classList.replace('flex', 'hidden'); }
+        function addNewUser() {
+            const name = document.getElementById('newUserName').value.trim() || `User${users.length + 1}`;
+            const status = document.getElementById('newUserStatus').value;
+            const bill = Math.max(1, Number(document.getElementById('newUserBill').value) || 10);
+            const assignedResellerId = Number(document.getElementById('newUserReseller').value) || null;
+            const assignedPackageId = Number(document.getElementById('newUserPackage').value) || null;
+            users.push({ name, status, bill, assignedResellerId, assignedPackageId });
+            closeAddUserModal(); runInstantSimulation();
+        }
+
+        function renderBalanceStatement() {
+            const rf = document.getElementById('statementResellerFilter').value;
+            const rows = balanceLedger.filter(e => !rf || String(e.resellerId) === rf);
+            document.getElementById('balanceStatementBody').innerHTML = rows.length ? rows.map(e => `
+                <tr>
+                    <td class="py-2 px-3 text-slate-500">${e.time}</td>
+                    <td class="py-2 px-3 font-semibold">${escapeHtml(e.resellerName)}</td>
+                    <td class="py-2 px-3"><span class="px-2 py-0.5 rounded text-[11px] font-semibold ${e.cut > 0 ? 'bg-sky-50 text-sky-700' : 'bg-emerald-50 text-emerald-700'}">${escapeHtml(e.typeLabel)}</span></td>
+                    <td class="py-2 px-3">${escapeHtml(e.desc)}</td>
+                    <td class="py-2 px-3 text-right">${formatTK(e.before)}</td>
+                    <td class="py-2 px-3 text-right font-bold text-rose-600">${e.cut > 0 ? '-' + formatTK(e.cut) : '—'}</td>
+                    <td class="py-2 px-3 text-right font-bold text-emerald-600">${e.recharge > 0 ? '+' + formatTK(e.recharge) : '—'}</td>
+                    <td class="py-2 px-3 text-right font-bold">${formatTK(e.after)}</td>
+                </tr>`).join('') : `<tr><td colspan="8" class="py-6 text-center text-slate-400">কোনো ট্রানজেকশন নেই।</td></tr>`;
+
+            const ownRows = balanceLedger.filter(e => e.resellerId === currentResellerId);
+            document.getElementById('resellerStatementBody').innerHTML = ownRows.length ? ownRows.map(e => `
+                <tr>
+                    <td class="py-2 px-3 text-slate-500">${e.time}</td>
+                    <td class="py-2 px-3 font-semibold">${escapeHtml(e.typeLabel)}</td>
+                    <td class="py-2 px-3">${escapeHtml(e.desc)}</td>
+                    <td class="py-2 px-3 text-right">${formatTK(e.before)}</td>
+                    <td class="py-2 px-3 text-right font-bold text-rose-600">${e.cut > 0 ? '-' + formatTK(e.cut) : '—'}</td>
+                    <td class="py-2 px-3 text-right font-bold text-emerald-600">${e.recharge > 0 ? '+' + formatTK(e.recharge) : '—'}</td>
+                    <td class="py-2 px-3 text-right font-bold">${formatTK(e.after)}</td>
+                </tr>`).join('') : `<tr><td colspan="7" class="py-6 text-center text-slate-400">কোনো ট্রানজেকশন নেই।</td></tr>`;
+        }
+
+        function renderResellerPanel() {
+            const sel = document.getElementById('resellerSelectSwitch');
+            sel.innerHTML = resellers.map(r => `<option value="${r.id}" ${r.id === currentResellerId ? 'selected' : ''}>${escapeHtml(r.name)}</option>`).join('');
+            const r = resellers.find(x => x.id === currentResellerId) || resellers[0];
+            if (!r) return;
+            document.getElementById('resellerOwnBalance').textContent = formatTK(r.balance);
+            const p = packages.find(x => x.id === r.assignedPackageId);
+            document.getElementById('resellerAssignedPackage').textContent = p ? p.name : 'কোনো প্যাকেজ অ্যাসাইন নেই';
+            document.getElementById('resellerDailyTariff').textContent = p ? formatTK(p.tariffAmount / getDaysInMonth()) : '0 ট';
+            const myUsers = users.filter(u => u.assignedResellerId === r.id);
+            document.getElementById('resellerUserTableBody').innerHTML = myUsers.length ? myUsers.map((u, i) => {
+                const pkg = packages.find(x => x.id === u.assignedPackageId);
+                return `<tr>
+                    <td class="py-2.5 px-4">${i + 1}</td>
+                    <td class="py-2.5 px-4 font-bold">${escapeHtml(u.name)}</td>
+                    <td class="py-2.5 px-4">${u.status}</td>
+                    <td class="py-2.5 px-4">${pkg ? escapeHtml(pkg.name) : '—'}</td>
+                    <td class="py-2.5 px-4 text-right font-bold">${formatTK(getDailyDeduction(u))}</td>
+                </tr>`;
+            }).join('') : `<tr><td colspan="5" class="py-6 text-center text-slate-400">কোনো ইউজার নেই।</td></tr>`;
+            renderBalanceStatement();
+        }
+        function switchResellerAccount() { currentResellerId = Number(document.getElementById('resellerSelectSwitch').value); renderResellerPanel(); }
+
+        function resetAllData() {
+            if (!confirm('সব ডাটা রিসেট করতে চান?')) return;
+            packages = JSON.parse(JSON.stringify(DEFAULT_PACKAGES));
+            resellers = JSON.parse(JSON.stringify(DEFAULT_RESELLERS));
+            users = JSON.parse(JSON.stringify(INITIAL_USERS));
+            rechargeRequests = []; balanceLedger = [];
+            document.getElementById('balanceInput').value = 50000;
+            renderPackages(); renderResellers(); updateDropdowns(); renderPendingRequests(); runInstantSimulation();
+        }
+
+        window.onload = () => {
+            renderPackages(); renderResellers(); updateDropdowns(); renderPendingRequests(); runInstantSimulation();
+        };
+    </script>
+</body>
+</html>

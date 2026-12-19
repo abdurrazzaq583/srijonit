@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System 2: মাসিক কমিশন শেয়ারিং Billing Simulator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Bengali', 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .panel-hidden { display: none !important; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+    <!-- Top Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shrink-0">
+                    ট
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">
+                        SYSTEM 2: মাসিক কমিশন শেয়ারিং
+                    </h1>
+                    <p class="text-xs sm:text-sm text-slate-500">
+                        ইউজার রিচার্জের সময় একবারে অ্যাডমিন শেয়ার/ট্যারিফ কেটে নেওয়া হবে — Admin ও Reseller প্যানেল
+                    </p>
+                </div>
+            </div>
+            <button type="button" onclick="resetAllData()"
+                class="px-3.5 py-2 rounded-lg border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-sm font-semibold transition">
+                সমস্ত ডাটা রিসেট
+            </button>
+        </div>
+    </header>
+
+    <!-- Panel Selector -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+                <h2 class="text-base sm:text-lg font-bold text-slate-900">প্যানেল নির্বাচন করুন</h2>
+                <p class="text-xs text-slate-500 mt-0.5">অ্যাডমিন প্যানেল থেকে প্যাকেজ, কমিশন পার্সেন্টেজ, রিসেলার ও ব্যালেন্স পরিচালনা করবেন। রিসেলার প্যানেল থেকে নিজের ইউজারদের ফুল মান্থ রিচার্জ করতে পারবেন।</p>
+            </div>
+            <div class="flex gap-2 shrink-0">
+                <button type="button" onclick="switchPanel('admin')" id="btnPanelAdmin"
+                    class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition shadow">
+                    👑 অ্যাডমিন প্যানেল
+                </button>
+                <button type="button" onclick="switchPanel('reseller')" id="btnPanelReseller"
+                    class="px-5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm transition">
+                    👤 রিসেলার প্যানেল
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 space-y-6">
+
+        <!-- Toast -->
+        <div id="toastBanner" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 text-sm text-emerald-900">
+                <span class="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shrink-0">✓</span>
+                <span id="toastText">সফল হয়েছে।</span>
+            </div>
+            <button type="button" onclick="closeToast()" class="text-emerald-700 text-xs font-bold px-2 py-1">বন্ধ করুন ✕</button>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- ADMIN PANEL                                               -->
+        <!-- ========================================================= -->
+        <section id="adminPanelContainer" class="space-y-6">
+
+            <!-- Config -->
+            <section class="bg-white border border-indigo-200 rounded-xl p-5 sm:p-6 space-y-4">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">ডিফল্ট কমিশন ভাগ (রিসেলার % / অ্যাডমিন %)</label>
+                        <div class="flex gap-2">
+                            <input type="number" id="mcResellerShareInput" value="60" min="0" max="100" oninput="onResellerShareInput()"
+                                class="w-full px-3 py-2 rounded-lg border border-emerald-300 text-sm font-bold text-emerald-700">
+                            <input type="number" id="mcAdminShareInput" value="40" min="0" max="100" oninput="onAdminShareInput()"
+                                class="w-full px-3 py-2 rounded-lg border border-indigo-300 text-sm font-bold text-indigo-700">
+                        </div>
+                        <div class="flex gap-1.5 mt-2">
+                            <button type="button" onclick="setCommissionSplit(60)" class="px-2 py-1 rounded border bg-slate-50 text-[11px] font-semibold">60 / 40</button>
+                            <button type="button" onclick="setCommissionSplit(70)" class="px-2 py-1 rounded border bg-slate-50 text-[11px] font-semibold">70 / 30</button>
+                            <button type="button" onclick="setCommissionSplit(80)" class="px-2 py-1 rounded border bg-slate-50 text-[11px] font-semibold">80 / 20</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">সকল ইউজারের ডিফল্ট মাসিক বিল (ট)</label>
+                        <div class="flex gap-2">
+                            <input type="number" id="mcBulkBillInput" value="525" min="1" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-bold">
+                            <button type="button" onclick="applyBulkMonthlyBill()" class="px-3 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold">প্রয়োগ</button>
+                        </div>
+                    </div>
+                    <div class="flex items-end gap-2">
+                        <button type="button" onclick="openAdminAddBalanceModal()" class="flex-1 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">+ রিসেলার ব্যালেন্স যোগ</button>
+                        <button type="button" onclick="openAddUserModal()" class="flex-1 px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">+ নতুন ইউজার</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- KPIs -->
+            <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+                <div class="bg-white border border-slate-200 rounded-xl p-4">
+                    <div class="text-xs font-medium text-slate-500">মোট রিসেলার ব্যালেন্স</div>
+                    <div id="mcKpiTotalBalance" class="text-xl font-bold text-slate-900 mt-1">0 ট</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-4">
+                    <div class="text-xs font-medium text-slate-500">মোট বিল (রিচার্জকৃত)</div>
+                    <div id="mcKpiTotalBilled" class="text-xl font-bold text-slate-900 mt-1">0 ট</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-4">
+                    <div class="text-xs font-medium text-slate-500">অ্যাডমিন কাটা (আয়)</div>
+                    <div id="mcKpiAdminCut" class="text-xl font-bold text-indigo-600 mt-1">0 ট</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-4">
+                    <div class="text-xs font-medium text-slate-500">রিসেলার লাভ</div>
+                    <div id="mcKpiResellerProfit" class="text-xl font-bold text-emerald-600 mt-1">0 ট</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-4">
+                    <div class="text-xs font-medium text-slate-500">রিচার্জ সংখ্যা</div>
+                    <div id="mcKpiRechargedCount" class="text-xl font-bold text-slate-900 mt-1">0 টি</div>
+                </div>
+            </section>
+
+            <!-- Packages -->
+            <section class="space-y-2">
+                <button type="button" onclick="toggleSection('pkgCommContent', 'pkgIcon')" class="w-full flex items-center justify-between bg-indigo-50 border border-indigo-200 rounded-xl p-4 text-left">
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm font-bold text-indigo-900">📦 প্যাকেজ ও কমিশন তৈরি (অ্যাডমিন)</span>
+                        <span id="pkgIcon" class="text-indigo-600 font-bold text-xs">▼</span>
+                    </div>
+                    <span class="text-xs text-indigo-700 font-semibold" id="pkgCount">0 টি প্যাকেজ</span>
+                </button>
+                <div id="pkgCommContent" class="hidden bg-white border border-indigo-100 rounded-xl p-4 sm:p-5 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                        <input type="text" id="newPkgName" placeholder="প্যাকেজের নাম" class="px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <input type="number" id="newPkgSpeed" value="20" min="1" placeholder="স্পিড (Mbps)" class="px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <input type="number" id="newPkgPrice" value="1200" min="1" oninput="calcPkgPreview()" placeholder="প্যাকেজ দাম (ট)" class="px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <input type="number" id="newPkgAdminPct" value="35" min="0" max="100" oninput="calcPkgPreview()" placeholder="অ্যাডমিন শেয়ার (%)" class="px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border rounded-lg p-3 text-xs">
+                        <div>অ্যাডমিন কাটা (ট্যারিফ): <strong id="pkgPreviewAdminCut" class="text-indigo-700">420 ট</strong> · রিসেলার লাভ: <strong id="pkgPreviewProfit" class="text-emerald-700">780 ট</strong></div>
+                        <button type="button" onclick="savePackage()" class="px-4 py-2 rounded-lg bg-slate-900 text-white font-semibold">প্যাকেজ সংরক্ষণ করুন</button>
+                    </div>
+                    <div class="overflow-x-auto border rounded-lg">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-50 border-b text-slate-600">
+                                <tr>
+                                    <th class="py-2 px-3">#</th>
+                                    <th class="py-2 px-3">প্যাকেজ</th>
+                                    <th class="py-2 px-3">স্পিড</th>
+                                    <th class="py-2 px-3 text-right">দাম</th>
+                                    <th class="py-2 px-3 text-right">অ্যাডমিন কাটা</th>
+                                    <th class="py-2 px-3 text-right">রিসেলার লাভ</th>
+                                    <th class="py-2 px-3 text-center">অ্যাকশন</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pkgListBody" class="divide-y"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Resellers -->
+            <section class="space-y-2">
+                <button type="button" onclick="toggleSection('resellerContent', 'resellerIcon')" class="w-full flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-left">
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm font-bold text-emerald-900">👤 রিসেলার তৈরি ও ব্যালেন্স (অ্যাডমিন)</span>
+                        <span id="resellerIcon" class="text-emerald-600 font-bold text-xs">▼</span>
+                    </div>
+                    <span class="text-xs text-emerald-700 font-semibold" id="resellerCount">0 টি রিসেলার</span>
+                </button>
+                <div id="resellerContent" class="hidden bg-white border border-emerald-100 rounded-xl p-4 sm:p-5 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <input type="text" id="newResellerName" placeholder="রিসেলারের নাম" class="px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <select id="newResellerPkgAssign" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"></select>
+                        <button type="button" onclick="saveReseller()" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold">রিসেলার যোগ করুন</button>
+                    </div>
+                    <div class="overflow-x-auto border rounded-lg">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-50 border-b text-slate-600">
+                                <tr>
+                                    <th class="py-2 px-3">#</th>
+                                    <th class="py-2 px-3">রিসেলারের নাম</th>
+                                    <th class="py-2 px-3">প্যাকেজ</th>
+                                    <th class="py-2 px-3 text-right">ব্যালেন্স</th>
+                                    <th class="py-2 px-3 text-center">অ্যাকশন</th>
+                                </tr>
+                            </thead>
+                            <tbody id="resellerListBody" class="divide-y"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Pending Requests -->
+            <section class="bg-white border border-amber-200 rounded-xl p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-sm sm:text-base font-bold text-amber-900">⏳ পেন্ডিং রিচার্জ রিকুয়েস্ট</h3>
+                    <span class="text-xs font-semibold bg-amber-100 text-amber-800 px-2 py-1 rounded" id="pendingRequestCount">0 টি পেন্ডিং</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-amber-50 border-b text-amber-800">
+                            <tr>
+                                <th class="py-2 px-3">#</th>
+                                <th class="py-2 px-3">রিসেলার</th>
+                                <th class="py-2 px-3 text-right">টাকার পরিমাণ</th>
+                                <th class="py-2 px-3">সময়</th>
+                                <th class="py-2 px-3 text-center">অ্যাকশন</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pendingRequestListBody" class="divide-y"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Monthly Commission User Table -->
+            <section class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div class="p-4 border-b border-slate-200 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="setMcFilter('all')" data-mcfilter="all" class="mc-filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">All (<span id="mcCountAll">0</span>)</button>
+                        <button type="button" onclick="setMcFilter('active')" data-mcfilter="active" class="mc-filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Active (<span id="mcCountActive">0</span>)</button>
+                        <button type="button" onclick="setMcFilter('inactive')" data-mcfilter="inactive" class="mc-filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Inactive (<span id="mcCountInactive">0</span>)</button>
+                        <button type="button" onclick="setMcFilter('expired')" data-mcfilter="expired" class="mc-filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800">Expired (<span id="mcCountExpired">0</span>)</button>
+                        <button type="button" onclick="setMcFilter('recharged')" data-mcfilter="recharged" class="mc-filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700">Recharged (<span id="mcCountRecharged">0</span>)</button>
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="text" id="mcSearchInput" oninput="renderMonthlyTable()" placeholder="User খুঁজুন..." class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm">
+                        <select id="mcResellerFilter" onchange="renderMonthlyTable()" class="px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold">
+                            <option value="">সব রিসেলার</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="overflow-x-auto max-h-[480px]">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-slate-50 sticky top-0 z-10 border-b text-xs uppercase text-slate-600 font-bold">
+                            <tr>
+                                <th class="py-3 px-4">#</th>
+                                <th class="py-3 px-4">User Name</th>
+                                <th class="py-3 px-4">Status</th>
+                                <th class="py-3 px-4">প্যাকেজ / রিসেলার</th>
+                                <th class="py-3 px-4">মাসিক বিল (ট)</th>
+                                <th class="py-3 px-4">অ্যাডমিন কাটা</th>
+                                <th class="py-3 px-4">রিসেলার লাভ</th>
+                                <th class="py-3 px-4">Validity</th>
+                                <th class="py-3 px-4 text-right">অ্যাকশন</th>
+                            </tr>
+                        </thead>
+                        <tbody id="mcUserTableBody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Transaction Log -->
+            <section class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div class="p-4 border-b flex items-center justify-between">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900">Full Month রিচার্জ ও ব্যালেন্স স্টেটমেন্ট</h3>
+                        <p class="text-xs text-slate-500">প্রতিটি রিচার্জে অ্যাডমিন কাটা, রিসেলার লাভ ও ব্যালেন্সের আগে/পরে হিসাব।</p>
+                    </div>
+                    <button type="button" onclick="resetLogs()" class="px-3 py-1.5 rounded-lg border text-xs font-semibold text-slate-700 hover:bg-slate-50">লগ রিসেট</button>
+                </div>
+                <div class="overflow-x-auto max-h-[380px]">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead class="bg-slate-50 border-b text-slate-600 font-bold">
+                            <tr>
+                                <th class="py-2.5 px-3">সময়</th>
+                                <th class="py-2.5 px-3">রিসেলার</th>
+                                <th class="py-2.5 px-3">ইউজার</th>
+                                <th class="py-2.5 px-3 text-right">মাসিক বিল</th>
+                                <th class="py-2.5 px-3 text-right">অ্যাডমিন কাটা</th>
+                                <th class="py-2.5 px-3 text-right">রিসেলার লাভ</th>
+                                <th class="py-2.5 px-3 text-right">আগে</th>
+                                <th class="py-2.5 px-3 text-right">পরে</th>
+                            </tr>
+                        </thead>
+                        <tbody id="mcTransactionLogBody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </section>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- RESELLER PANEL                                            -->
+        <!-- ========================================================= -->
+        <section id="resellerPanelContainer" class="panel-hidden space-y-6">
+            <section class="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">রিসেলার প্যানেল (System 2 — মাসিক কমিশন)</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">আপনার ইউজারদের ৩০ দিনের মাসিক রিচার্জ করুন ও ব্যালেন্স রিকুয়েস্ট পাঠান।</p>
+                </div>
+                <div class="flex items-end gap-4">
+                    <div>
+                        <label class="text-xs text-slate-500 block">রিসেলার নির্বাচন</label>
+                        <select id="resellerSelectSwitch" onchange="switchResellerAccount()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"></select>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xs text-slate-500">আপনার ব্যালেন্স</div>
+                        <div id="resellerOwnBalance" class="text-2xl font-bold text-slate-900">0 ট</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-4">
+                    <div class="text-xs font-bold text-indigo-700 mb-1">অ্যাসাইন করা প্যাকেজ ও ট্যারিফ</div>
+                    <div id="resellerAssignedPackage" class="font-bold text-slate-900">—</div>
+                    <div class="text-xs text-indigo-700 mt-1">অ্যাডমিন কাটা (মাসিক): <strong id="resellerPkgTariff">0 ট</strong></div>
+                </div>
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-4">
+                    <div class="text-xs font-bold text-amber-800 mb-2">ব্যালেন্স রিচার্জ রিকুয়েস্ট</div>
+                    <div class="flex gap-2">
+                        <input type="number" id="resellerRequestAmount" placeholder="টাকার পরিমাণ" min="1" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                        <button type="button" onclick="resellerRequestBalance()" class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold whitespace-nowrap">রিকুয়েস্ট পাঠান</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+                    <h3 class="text-sm font-bold text-slate-900">আমার ইউজার ও মাসিক রিচার্জ</h3>
+                    <input type="text" id="resellerSearchInput" oninput="renderResellerUserTable()" placeholder="User খুঁজুন..." class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs">
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead class="bg-slate-50 border-b text-xs uppercase text-slate-600 font-bold">
+                            <tr>
+                                <th class="py-3 px-4">#</th>
+                                <th class="py-3 px-4">User Name</th>
+                                <th class="py-3 px-4">Status / Validity</th>
+                                <th class="py-3 px-4">প্যাকেজ</th>
+                                <th class="py-3 px-4 text-right">মাসিক বিল</th>
+                                <th class="py-3 px-4 text-right">অ্যাডমিন কাটা</th>
+                                <th class="py-3 px-4 text-right">আপনার লাভ</th>
+                                <th class="py-3 px-4 text-right">অ্যাকশন</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resellerUserTableBody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </section>
+        </section>
+    </main>
+
+    <!-- Recharge Modal -->
+    <div id="rechargeModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-lg space-y-4">
+            <div class="flex items-center justify-between border-b pb-3">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">ইউজার মাসিক রিচার্জ করুন</h3>
+                    <div id="ruInfo" class="text-xs text-slate-500 mt-0.5"></div>
+                </div>
+                <button type="button" onclick="closeRechargeModal()" class="text-slate-400 font-bold">✕</button>
+            </div>
+            <div class="space-y-2 text-sm">
+                <div class="flex justify-between"><span>মাসিক বিল:</span><strong id="ruPrice">0 ট</strong></div>
+                <div class="flex justify-between"><span>অ্যাডমিন কাটা (ট্যারিফ):</span><strong id="ruAdminCut" class="text-indigo-700">0 ট</strong></div>
+                <div class="flex justify-between"><span>রিসেলার লাভ:</span><strong id="ruProfit" class="text-emerald-700">0 ট</strong></div>
+                <div class="border-t pt-2 flex justify-between"><span>বর্তমান ব্যালেন্স:</span><strong id="ruBalance">0 ট</strong></div>
+                <div class="flex justify-between"><span>রিচার্জের পর ব্যালেন্স:</span><strong id="ruAfter">0 ট</strong></div>
+            </div>
+            <div id="ruWarn" class="hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-3"></div>
+            <div class="flex justify-end gap-2 pt-2 border-t">
+                <button type="button" onclick="closeRechargeModal()" class="px-4 py-2 rounded-lg border text-xs font-semibold">বাতিল</button>
+                <button type="button" id="ruConfirmBtn" onclick="confirmRecharge()" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold">রিচার্জ করুন ও ৩০ দিন Active করুন</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Add Balance Modal -->
+    <div id="adminAddBalanceModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-lg space-y-4">
+            <div class="flex items-center justify-between border-b pb-3">
+                <h3 class="text-base font-bold">রিসেলার ব্যালেন্স যোগ করুন</h3>
+                <button type="button" onclick="closeAdminAddBalanceModal()" class="text-slate-400 font-bold">✕</button>
+            </div>
+            <div class="space-y-3">
+                <select id="adminAddBalanceReseller" class="w-full px-3 py-2 rounded-lg border text-sm bg-white"></select>
+                <input type="number" id="adminAddBalanceAmount" placeholder="টাকার পরিমাণ" min="1" class="w-full px-3 py-2 rounded-lg border text-sm">
+            </div>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeAdminAddBalanceModal()" class="px-4 py-2 rounded-lg border text-xs font-semibold">বাতিল</button>
+                <button type="button" onclick="adminAddBalanceConfirm()" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold">যোগ করুন</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add User Modal -->
+    <div id="addUserModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-lg space-y-4">
+            <div class="flex items-center justify-between border-b pb-3">
+                <h3 class="text-base font-bold">নতুন ইউজার যোগ করুন</h3>
+                <button type="button" onclick="closeAddUserModal()" class="text-slate-400 font-bold">✕</button>
+            </div>
+            <div class="space-y-3">
+                <input type="text" id="newUserName" placeholder="User Name" class="w-full px-3 py-2 rounded-lg border text-sm">
+                <div class="grid grid-cols-2 gap-3">
+                    <select id="newUserStatus" class="px-3 py-2 rounded-lg border text-sm bg-white">
+                        <option value="Active">Active</option>
+                        <option value="Inactive">Inactive</option>
+                        <option value="Expired">Expired</option>
+                    </select>
+                    <input type="number" id="newUserMonthlyBill" value="525" min="1" class="px-3 py-2 rounded-lg border text-sm">
+                </div>
+                <select id="newUserReseller" class="w-full px-3 py-2 rounded-lg border text-sm bg-white"></select>
+                <select id="newUserPackage" class="w-full px-3 py-2 rounded-lg border text-sm bg-white"></select>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeAddUserModal()" class="px-4 py-2 rounded-lg border text-xs font-semibold">বাতিল</button>
+                <button type="button" onclick="addNewUser()" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold">যোগ করুন</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DEFAULT_PACKAGES = [
+            { id: 1, name: "20Mbps প্যাকেজ", speedMbps: 20, packagePrice: 1200, adminSharePct: 35, tariffAmount: 420 },
+            { id: 2, name: "30Mbps প্যাকেজ", speedMbps: 30, packagePrice: 1800, adminSharePct: 25, tariffAmount: 450 }
+        ];
+        const DEFAULT_RESELLERS = [
+            { id: 1, name: "Reseller2", balance: 3000, assignedPackageId: 1 },
+            { id: 2, name: "Reseller4", balance: 2000, assignedPackageId: 2 }
+        ];
+        const INITIAL_USERS = [
+            { name: "R2-User1", status: "Active", monthlyBill: 1200, assignedResellerId: 1, assignedPackageId: 1, rechargedCount: 0, validityText: "চলমান মাস Active" },
+            { name: "R2-User2", status: "Active", monthlyBill: 1200, assignedResellerId: 1, assignedPackageId: 1, rechargedCount: 0, validityText: "চলমান মাস Active" },
+            { name: "R2-User3", status: "Expired", monthlyBill: 1200, assignedResellerId: 1, assignedPackageId: 1, rechargedCount: 0, validityText: "মেয়াদ উত্তীর্ণ" },
+            { name: "R2-User4", status: "Inactive", monthlyBill: 1200, assignedResellerId: 1, assignedPackageId: 1, rechargedCount: 0, validityText: "Inactive ইউজার" },
+            { name: "R4-User1", status: "Active", monthlyBill: 1800, assignedResellerId: 2, assignedPackageId: 2, rechargedCount: 0, validityText: "চলমান মাস Active" },
+            { name: "R4-User2", status: "Expired", monthlyBill: 1800, assignedResellerId: 2, assignedPackageId: 2, rechargedCount: 0, validityText: "মেয়াদ উত্তীর্ণ" },
+            { name: "R4-User3", status: "Inactive", monthlyBill: 1800, assignedResellerId: 2, assignedPackageId: 2, rechargedCount: 0, validityText: "Inactive ইউজার" }
+        ];
+
+        let packages = JSON.parse(JSON.stringify(DEFAULT_PACKAGES));
+        let resellers = JSON.parse(JSON.stringify(DEFAULT_RESELLERS));
+        let users = JSON.parse(JSON.stringify(INITIAL_USERS));
+        let nextPkgId = 3, nextResellerId = 3;
+        let rechargeRequests = [];
+        let mcTransactions = [];
+        let mcCurrentFilter = 'all';
+        let currentResellerId = 1;
+        let activeRechargeUserIdx = -1;
+
+        function escapeHtml(t) { return String(t ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+        function formatTK(n) { return (Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ট'; }
+        function showToast(msg) { document.getElementById('toastText').innerHTML = msg; document.getElementById('toastBanner').classList.remove('hidden'); }
+        function closeToast() { document.getElementById('toastBanner').classList.add('hidden'); }
+        function toggleSection(id, iconId) {
+            const el = document.getElementById(id), icon = document.getElementById(iconId);
+            el.classList.toggle('hidden');
+            if (icon) icon.textContent = el.classList.contains('hidden') ? '▼' : '▲';
+        }
+        function switchPanel(panel) {
+            document.getElementById('adminPanelContainer').classList.toggle('panel-hidden', panel !== 'admin');
+            document.getElementById('resellerPanelContainer').classList.toggle('panel-hidden', panel !== 'reseller');
+            document.getElementById('btnPanelAdmin').className = panel === 'admin'
+                ? 'px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm shadow'
+                : 'px-5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-sm';
+            document.getElementById('btnPanelReseller').className = panel === 'reseller'
+                ? 'px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm shadow'
+                : 'px-5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-sm';
+            if (panel === 'reseller') renderResellerPanel();
+        }
+
+        function getAdminPct() { return Math.min(100, Math.max(0, Number(document.getElementById('mcAdminShareInput').value) || 40)); }
+        function getUserAdminCut(user) {
+            if (user.assignedPackageId) {
+                const pkg = packages.find(p => p.id === user.assignedPackageId);
+                if (pkg && pkg.tariffAmount >= 0) return pkg.tariffAmount;
+            }
+            return Math.round((Number(user.monthlyBill) || 525) * getAdminPct() / 100 * 100) / 100;
+        }
+        function onResellerShareInput() {
+            const r = Math.min(100, Math.max(0, Number(document.getElementById('mcResellerShareInput').value) || 0));
+            document.getElementById('mcAdminShareInput').value = 100 - r;
+            updateUI();
+        }
+        function onAdminShareInput() {
+            const a = Math.min(100, Math.max(0, Number(document.getElementById('mcAdminShareInput').value) || 0));
+            document.getElementById('mcResellerShareInput').value = 100 - a;
+            updateUI();
+        }
+        function setCommissionSplit(rPct) {
+            document.getElementById('mcResellerShareInput').value = rPct;
+            document.getElementById('mcAdminShareInput').value = 100 - rPct;
+            updateUI();
+        }
+        function applyBulkMonthlyBill() {
+            const b = Math.max(1, Number(document.getElementById('mcBulkBillInput').value) || 525);
+            users.forEach(u => u.monthlyBill = b);
+            updateUI(); showToast(`সকল ইউজারের মাসিক বিল ${formatTK(b)} করা হয়েছে।`);
+        }
+
+        function setMcFilter(f) {
+            mcCurrentFilter = f;
+            document.querySelectorAll('.mc-filter-tab').forEach(b => {
+                b.className = b.dataset.mcfilter === f
+                    ? 'mc-filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white'
+                    : 'mc-filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700';
+            });
+            renderMonthlyTable();
+        }
+
+        function updateUI() {
+            document.getElementById('mcKpiTotalBalance').textContent = formatTK(resellers.reduce((s, r) => s + r.balance, 0));
+            document.getElementById('mcKpiTotalBilled').textContent = formatTK(mcTransactions.reduce((s, t) => s + t.grossBill, 0));
+            document.getElementById('mcKpiAdminCut').textContent = formatTK(mcTransactions.reduce((s, t) => s + t.adminCut, 0));
+            document.getElementById('mcKpiResellerProfit').textContent = formatTK(mcTransactions.reduce((s, t) => s + t.profit, 0));
+            document.getElementById('mcKpiRechargedCount').textContent = `${mcTransactions.length} টি`;
+            document.getElementById('mcCountAll').textContent = users.length;
+            document.getElementById('mcCountActive').textContent = users.filter(u => u.status === 'Active').length;
+            document.getElementById('mcCountInactive').textContent = users.filter(u => u.status === 'Inactive').length;
+            document.getElementById('mcCountExpired').textContent = users.filter(u => u.status === 'Expired').length;
+            document.getElementById('mcCountRecharged').textContent = users.filter(u => u.rechargedCount > 0).length;
+            renderMonthlyTable();
+            renderTransactionLog();
+            if (!document.getElementById('resellerPanelContainer').classList.contains('panel-hidden')) renderResellerPanel();
+        }
+
+        function renderMonthlyTable() {
+            const tbody = document.getElementById('mcUserTableBody');
+            const q = document.getElementById('mcSearchInput').value.trim().toLowerCase();
+            const rf = document.getElementById('mcResellerFilter').value;
+            let html = '';
+            users.forEach((u, i) => {
+                if (mcCurrentFilter === 'active' && u.status !== 'Active') return;
+                if (mcCurrentFilter === 'inactive' && u.status !== 'Inactive') return;
+                if (mcCurrentFilter === 'expired' && u.status !== 'Expired') return;
+                if (mcCurrentFilter === 'recharged' && !u.rechargedCount) return;
+                if (rf && String(u.assignedResellerId) !== rf) return;
+                if (q && !u.name.toLowerCase().includes(q)) return;
+
+                const pkg = packages.find(p => p.id === u.assignedPackageId);
+                const res = resellers.find(r => r.id === u.assignedResellerId);
+                const adminCut = getUserAdminCut(u);
+                const profit = Math.round((u.monthlyBill - adminCut) * 100) / 100;
+                const sCls = u.status === 'Active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : u.status === 'Expired' ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-slate-100 text-slate-600 border-slate-200';
+                html += `<tr class="hover:bg-slate-50">
+                    <td class="py-2.5 px-4 text-slate-400">${i + 1}</td>
+                    <td class="py-2.5 px-4 font-bold">${escapeHtml(u.name)}</td>
+                    <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full text-xs font-semibold border ${sCls}">${u.status}</span></td>
+                    <td class="py-2.5 px-4 text-xs">${pkg ? escapeHtml(pkg.name) : 'ডিফল্ট'} / ${res ? escapeHtml(res.name) : '—'}</td>
+                    <td class="py-2.5 px-4 font-semibold">${formatTK(u.monthlyBill)}</td>
+                    <td class="py-2.5 px-4 font-bold text-indigo-700">-${formatTK(adminCut)}</td>
+                    <td class="py-2.5 px-4 font-bold text-emerald-700">+${formatTK(profit)}</td>
+                    <td class="py-2.5 px-4 text-xs text-slate-600">${escapeHtml(u.validityText)}</td>
+                    <td class="py-2.5 px-4 text-right"><button onclick="openRechargeModal(${i})" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">রিচার্জ</button></td>
+                </tr>`;
+            });
+            tbody.innerHTML = html || `<tr><td colspan="9" class="py-6 text-center text-slate-400">কোনো ইউজার নেই।</td></tr>`;
+        }
+
+        function openRechargeModal(idx) {
+            const u = users[idx];
+            const r = resellers.find(x => x.id === u.assignedResellerId) || resellers[0];
+            if (!u || !r) return;
+            activeRechargeUserIdx = idx;
+            const adminCut = getUserAdminCut(u);
+            const profit = Math.round((u.monthlyBill - adminCut) * 100) / 100;
+            const enough = r.balance >= adminCut;
+            document.getElementById('ruInfo').textContent = `রিসেলার: ${r.name} · ইউজার: ${u.name}`;
+            document.getElementById('ruPrice').textContent = formatTK(u.monthlyBill);
+            document.getElementById('ruAdminCut').textContent = formatTK(adminCut);
+            document.getElementById('ruProfit').textContent = formatTK(profit);
+            document.getElementById('ruBalance').textContent = formatTK(r.balance);
+            document.getElementById('ruAfter').textContent = formatTK(Math.max(0, r.balance - adminCut));
+            const warn = document.getElementById('ruWarn');
+            warn.classList.toggle('hidden', enough);
+            warn.textContent = `ব্যালেন্স অপর্যাপ্ত! প্রয়োজন ${formatTK(adminCut)}, আছে ${formatTK(r.balance)}।`;
+            const btn = document.getElementById('ruConfirmBtn');
+            btn.disabled = !enough;
+            btn.className = enough ? 'px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold' : 'px-4 py-2 rounded-lg bg-slate-300 text-slate-500 text-xs font-semibold cursor-not-allowed';
+            document.getElementById('rechargeModal').classList.replace('hidden', 'flex');
+        }
+        function closeRechargeModal() { document.getElementById('rechargeModal').classList.replace('flex', 'hidden'); activeRechargeUserIdx = -1; }
+        function confirmRecharge() {
+            const u = users[activeRechargeUserIdx];
+            const r = u && (resellers.find(x => x.id === u.assignedResellerId) || resellers[0]);
+            if (!u || !r) return;
+            const adminCut = getUserAdminCut(u);
+            if (r.balance < adminCut) return;
+            const before = r.balance;
+            r.balance = Math.round((r.balance - adminCut) * 100) / 100;
+            const profit = Math.round((u.monthlyBill - adminCut) * 100) / 100;
+            const expiry = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+            u.status = 'Active';
+            u.rechargedCount = (u.rechargedCount || 0) + 1;
+            u.validityText = `৩০ দিন Active (${expiry})`;
+            mcTransactions.unshift({
+                time: new Date().toLocaleTimeString('en-US', { hour12: false }),
+                resellerName: r.name, userName: u.name,
+                grossBill: u.monthlyBill, adminCut, profit, before, after: r.balance
+            });
+            closeRechargeModal(); renderResellers(); updateUI();
+            showToast(`<strong>${escapeHtml(u.name)}</strong> রিচার্জ সফল! ট্যারিফ কাটা: ${formatTK(adminCut)}, অবশিষ্ট ব্যালেন্স: ${formatTK(r.balance)}`);
+        }
+
+        function renderTransactionLog() {
+            document.getElementById('mcTransactionLogBody').innerHTML = mcTransactions.length ? mcTransactions.map(t => `
+                <tr>
+                    <td class="py-2 px-3 text-slate-500">${t.time}</td>
+                    <td class="py-2 px-3 font-semibold">${escapeHtml(t.resellerName)}</td>
+                    <td class="py-2 px-3 font-bold">${escapeHtml(t.userName)}</td>
+                    <td class="py-2 px-3 text-right">${formatTK(t.grossBill)}</td>
+                    <td class="py-2 px-3 text-right font-bold text-indigo-700">-${formatTK(t.adminCut)}</td>
+                    <td class="py-2 px-3 text-right font-bold text-emerald-700">+${formatTK(t.profit)}</td>
+                    <td class="py-2 px-3 text-right">${formatTK(t.before)}</td>
+                    <td class="py-2 px-3 text-right font-bold">${formatTK(t.after)}</td>
+                </tr>`).join('') : `<tr><td colspan="8" class="py-6 text-center text-slate-400">কোনো রিচার্জ লগ নেই।</td></tr>`;
+        }
+        function resetLogs() { mcTransactions = []; updateUI(); }
+
+        function calcPkgPreview() {
+            const p = Number(document.getElementById('newPkgPrice').value) || 0;
+            const pct = Math.min(100, Math.max(0, Number(document.getElementById('newPkgAdminPct').value) || 0));
+            const cut = Math.round(p * pct / 100 * 100) / 100;
+            document.getElementById('pkgPreviewAdminCut').textContent = formatTK(cut);
+            document.getElementById('pkgPreviewProfit').textContent = formatTK(p - cut);
+        }
+        function savePackage() {
+            const name = document.getElementById('newPkgName').value.trim() || `প্যাকেজ ${packages.length + 1}`;
+            const speedMbps = Math.max(1, Number(document.getElementById('newPkgSpeed').value) || 20);
+            const packagePrice = Math.max(1, Number(document.getElementById('newPkgPrice').value) || 1200);
+            const adminSharePct = Math.min(100, Math.max(0, Number(document.getElementById('newPkgAdminPct').value) || 35));
+            const tariffAmount = Math.round(packagePrice * adminSharePct / 100 * 100) / 100;
+            packages.push({ id: nextPkgId++, name, speedMbps, packagePrice, adminSharePct, tariffAmount });
+            document.getElementById('newPkgName').value = '';
+            renderPackages(); updateDropdowns(); showToast(`প্যাকেজ ${escapeHtml(name)} যোগ করা হয়েছে।`);
+        }
+        function deletePackage(id) { packages = packages.filter(p => p.id !== id); renderPackages(); updateDropdowns(); updateUI(); }
+        function renderPackages() {
+            document.getElementById('pkgCount').textContent = `${packages.length} টি প্যাকেজ`;
+            document.getElementById('pkgListBody').innerHTML = packages.map((p, i) => `
+                <tr>
+                    <td class="py-2 px-3">${i + 1}</td>
+                    <td class="py-2 px-3 font-bold">${escapeHtml(p.name)}</td>
+                    <td class="py-2 px-3">${p.speedMbps} Mbps</td>
+                    <td class="py-2 px-3 text-right">${formatTK(p.packagePrice)}</td>
+                    <td class="py-2 px-3 text-right font-bold text-indigo-700">${formatTK(p.tariffAmount)} (${p.adminSharePct}%)</td>
+                    <td class="py-2 px-3 text-right font-bold text-emerald-700">${formatTK(p.packagePrice - p.tariffAmount)}</td>
+                    <td class="py-2 px-3 text-center"><button onclick="deletePackage(${p.id})" class="text-rose-600">মুছুন</button></td>
+                </tr>`).join('');
+        }
+
+        function saveReseller() {
+            const name = document.getElementById('newResellerName').value.trim() || `Reseller${resellers.length + 1}`;
+            const assignedPackageId = Number(document.getElementById('newResellerPkgAssign').value) || null;
+            resellers.push({ id: nextResellerId++, name, balance: 0, assignedPackageId });
+            document.getElementById('newResellerName').value = '';
+            renderResellers(); updateDropdowns(); updateUI(); showToast(`রিসেলার ${escapeHtml(name)} যোগ করা হয়েছে।`);
+        }
+        function deleteReseller(id) { resellers = resellers.filter(r => r.id !== id); renderResellers(); updateDropdowns(); updateUI(); }
+        function renderResellers() {
+            document.getElementById('resellerCount').textContent = `${resellers.length} টি রিসেলার`;
+            document.getElementById('resellerListBody').innerHTML = resellers.map((r, i) => {
+                const p = packages.find(x => x.id === r.assignedPackageId);
+                return `<tr>
+                    <td class="py-2 px-3">${i + 1}</td>
+                    <td class="py-2 px-3 font-bold">${escapeHtml(r.name)}</td>
+                    <td class="py-2 px-3">${p ? escapeHtml(p.name) : '—'}</td>
+                    <td class="py-2 px-3 text-right font-semibold">${formatTK(r.balance)}</td>
+                    <td class="py-2 px-3 text-center"><button onclick="deleteReseller(${r.id})" class="text-rose-600">মুছুন</button></td>
+                </tr>`;
+            }).join('');
+        }
+
+        function updateDropdowns() {
+            const rOpts = resellers.map(r => `<option value="${r.id}">${escapeHtml(r.name)}</option>`).join('');
+            const pOpts = packages.map(p => `<option value="${p.id}">${escapeHtml(p.name)} (${formatTK(p.tariffAmount)})</option>`).join('');
+            document.getElementById('mcResellerFilter').innerHTML = '<option value="">সব রিসেলার</option>' + rOpts;
+            document.getElementById('newResellerPkgAssign').innerHTML = '<option value="">প্যাকেজ নির্বাচন</option>' + pOpts;
+            document.getElementById('newUserReseller').innerHTML = '<option value="">রিসেলার নির্বাচন</option>' + rOpts;
+            document.getElementById('newUserPackage').innerHTML = '<option value="">প্যাকেজ নির্বাচন</option>' + pOpts;
+            document.getElementById('adminAddBalanceReseller').innerHTML = rOpts;
+        }
+
+        function resellerRequestBalance() {
+            const amt = Number(document.getElementById('resellerRequestAmount').value) || 0;
+            const r = resellers.find(x => x.id === currentResellerId);
+            if (!amt || !r) return;
+            rechargeRequests.push({ id: Date.now(), resellerId: r.id, resellerName: r.name, amount: amt, status: 'pending', time: new Date().toLocaleTimeString('en-US', { hour12: false }) });
+            document.getElementById('resellerRequestAmount').value = '';
+            renderPendingRequests(); showToast(`রিকুয়েস্ট পাঠানো হয়েছে: ${formatTK(amt)}`);
+        }
+        function renderPendingRequests() {
+            const pending = rechargeRequests.filter(x => x.status === 'pending');
+            document.getElementById('pendingRequestCount').textContent = `${pending.length} টি পেন্ডিং`;
+            document.getElementById('pendingRequestListBody').innerHTML = pending.length ? pending.map((q, i) => `
+                <tr>
+                    <td class="py-2 px-3">${i + 1}</td>
+                    <td class="py-2 px-3 font-bold">${escapeHtml(q.resellerName)}</td>
+                    <td class="py-2 px-3 text-right font-bold text-amber-800">${formatTK(q.amount)}</td>
+                    <td class="py-2 px-3">${q.time}</td>
+                    <td class="py-2 px-3 text-center">
+                        <button onclick="approveReq(${q.id})" class="text-emerald-700 font-semibold mr-2">অনুমোদন</button>
+                        <button onclick="declineReq(${q.id})" class="text-rose-600 font-semibold">প্রত্যাখ্যান</button>
+                    </td>
+                </tr>`).join('') : `<tr><td colspan="5" class="py-4 text-center text-slate-400">কোনো পেন্ডিং রিকুয়েস্ট নেই।</td></tr>`;
+        }
+        function approveReq(id) {
+            const q = rechargeRequests.find(x => x.id === id);
+            const r = q && resellers.find(x => x.id === q.resellerId);
+            if (!r) return;
+            r.balance += q.amount; q.status = 'approved';
+            renderPendingRequests(); renderResellers(); updateUI(); showToast(`${escapeHtml(r.name)}-এর ব্যালেন্সে ${formatTK(q.amount)} যোগ হয়েছে।`);
+        }
+        function declineReq(id) { const q = rechargeRequests.find(x => x.id === id); if (q) q.status = 'declined'; renderPendingRequests(); }
+
+        function openAdminAddBalanceModal() { document.getElementById('adminAddBalanceModal').classList.replace('hidden', 'flex'); }
+        function closeAdminAddBalanceModal() { document.getElementById('adminAddBalanceModal').classList.replace('flex', 'hidden'); }
+        function adminAddBalanceConfirm() {
+            const id = Number(document.getElementById('adminAddBalanceReseller').value);
+            const amt = Number(document.getElementById('adminAddBalanceAmount').value) || 0;
+            const r = resellers.find(x => x.id === id);
+            if (!r || !amt) return;
+            r.balance += amt;
+            closeAdminAddBalanceModal(); renderResellers(); updateUI(); showToast(`${escapeHtml(r.name)}-এর ব্যালেন্সে ${formatTK(amt)} যোগ হয়েছে।`);
+        }
+
+        function openAddUserModal() { document.getElementById('newUserName').value = `User${users.length + 1}`; document.getElementById('addUserModal').classList.replace('hidden', 'flex'); }
+        function closeAddUserModal() { document.getElementById('addUserModal').classList.replace('flex', 'hidden'); }
+        function addNewUser() {
+            const name = document.getElementById('newUserName').value.trim() || `User${users.length + 1}`;
+            const status = document.getElementById('newUserStatus').value;
+            const monthlyBill = Math.max(1, Number(document.getElementById('newUserMonthlyBill').value) || 525);
+            const assignedResellerId = Number(document.getElementById('newUserReseller').value) || null;
+            const assignedPackageId = Number(document.getElementById('newUserPackage').value) || null;
+            users.push({ name, status, monthlyBill, assignedResellerId, assignedPackageId, rechargedCount: 0, validityText: status === 'Active' ? 'চলমান মাস Active' : status });
+            closeAddUserModal(); updateUI();
+        }
+
+        function renderResellerPanel() {
+            const sel = document.getElementById('resellerSelectSwitch');
+            sel.innerHTML = resellers.map(r => `<option value="${r.id}" ${r.id === currentResellerId ? 'selected' : ''}>${escapeHtml(r.name)}</option>`).join('');
+            const r = resellers.find(x => x.id === currentResellerId) || resellers[0];
+            if (!r) return;
+            document.getElementById('resellerOwnBalance').textContent = formatTK(r.balance);
+            const p = packages.find(x => x.id === r.assignedPackageId);
+            document.getElementById('resellerAssignedPackage').textContent = p ? p.name : 'কোনো প্যাকেজ অ্যাসাইন নেই';
+            document.getElementById('resellerPkgTariff').textContent = p ? formatTK(p.tariffAmount) : '0 ট';
+            renderResellerUserTable();
+        }
+        function switchResellerAccount() { currentResellerId = Number(document.getElementById('resellerSelectSwitch').value); renderResellerPanel(); }
+        function renderResellerUserTable() {
+            const q = document.getElementById('resellerSearchInput').value.trim().toLowerCase();
+            const r = resellers.find(x => x.id === currentResellerId) || resellers[0];
+            if (!r) return;
+            const rows = users.map((u, idx) => ({ u, idx })).filter(({ u }) => u.assignedResellerId === r.id && (!q || u.name.toLowerCase().includes(q)));
+            document.getElementById('resellerUserTableBody').innerHTML = rows.length ? rows.map(({ u, idx }, i) => {
+                const p = packages.find(x => x.id === u.assignedPackageId);
+                const cut = getUserAdminCut(u);
+                const profit = Math.round((u.monthlyBill - cut) * 100) / 100;
+                return `<tr>
+                    <td class="py-2.5 px-4">${i + 1}</td>
+                    <td class="py-2.5 px-4 font-bold">${escapeHtml(u.name)}</td>
+                    <td class="py-2.5 px-4 text-xs">${u.status}<div class="text-slate-500">${escapeHtml(u.validityText)}</div></td>
+                    <td class="py-2.5 px-4">${p ? escapeHtml(p.name) : '—'}</td>
+                    <td class="py-2.5 px-4 text-right">${formatTK(u.monthlyBill)}</td>
+                    <td class="py-2.5 px-4 text-right font-bold text-indigo-700">-${formatTK(cut)}</td>
+                    <td class="py-2.5 px-4 text-right font-bold text-emerald-700">+${formatTK(profit)}</td>
+                    <td class="py-2.5 px-4 text-right"><button onclick="openRechargeModal(${idx})" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Recharge Full Month</button></td>
+                </tr>`;
+            }).join('') : `<tr><td colspan="8" class="py-6 text-center text-slate-400">কোনো ইউজার নেই।</td></tr>`;
+        }
+
+        function resetAllData() {
+            if (!confirm('সব ডাটা রিসেট করতে চান?')) return;
+            packages = JSON.parse(JSON.stringify(DEFAULT_PACKAGES));
+            resellers = JSON.parse(JSON.stringify(DEFAULT_RESELLERS));
+            users = JSON.parse(JSON.stringify(INITIAL_USERS));
+            rechargeRequests = []; mcTransactions = [];
+            renderPackages(); renderResellers(); updateDropdowns(); renderPendingRequests(); updateUI();
+        }
+
+        window.onload = () => {
+            renderPackages(); renderResellers(); updateDropdowns(); renderPendingRequests(); updateUI();
+        };
+    </script>
+</body>
+</html>
