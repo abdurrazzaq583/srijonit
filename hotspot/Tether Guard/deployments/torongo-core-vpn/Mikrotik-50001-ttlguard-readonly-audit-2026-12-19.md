@@ -1,11 +1,44 @@
-# MikroTik 50001 — Tether Guard (HS-TTL) Read-Only Audit
+# MikroTik 50001 — Tether Guard (HS-TTL) Audit & Option A Optimization
 
 - **Target:** `vpn.torongo.app:50001` (API user `black`)
 - **Device identity:** `Blac_Radius1_Branch-2a0201d0-4241-4bc6-ad79-997c49351e6b`
 - **Board / ROS:** RB450G (mipsbe), RouterOS **7.24 (stable)**, uptime 8h14m
 - **Router clock:** `2026-11-20 01:03` (real date 2026-12-19 → **~29 days behind**, NTP client disabled/stopped)
-- **Audit type:** read-only. **No configuration change was made.**
+- **Audit type:** read-only audit, then **Option A (minimal)** applied after operator approval.
 - **Audit date:** 2026-12-19
+
+---
+
+## 0. Applied — Option A (minimal optimization), operator-approved
+
+**Backup first:** `/system/backup/save name=before-ttlguard` → `before-ttlguard.backup`, 54,194 bytes (router clock `2026-11-20 01:07:04`).
+
+**Commands executed (4 jobs, 0 failures):**
+
+| Action | Command |
+|---|---|
+| Add TTL 1 allow (before drop `*5`) | `/ip/firewall/mangle/add chain=prerouting action=accept in-interface=ether3 ttl=equal:1 comment="HS-TTL: ttl1 allow" place-before=*5` |
+| Add TTL 255 allow (before drop `*5`) | `/ip/firewall/mangle/add chain=prerouting action=accept in-interface=ether3 ttl=equal:255 comment="HS-TTL: ttl255 allow" place-before=*5` |
+| Normalize DHCP comment | `/ip/firewall/mangle/set .id=*1 comment="HS-TTL: dhcp allow"` |
+| Enable drop log | `/ip/firewall/mangle/set .id=*5 log=yes log-prefix="HS-TTL: drop tethered"` |
+
+**Post-change state (verified):**
+
+| Order | .id | Action | Match | Comment | invalid |
+|---|---|---|---|---|---|
+| 1 | `*1` | accept | udp `67,68` | `HS-TTL: dhcp allow` | false |
+| 2 | `*3` | accept | ttl `64` | `HS-TTL: ttl64 allow` | false |
+| 3 | `*4` | accept | ttl `128` | `HS-TTL: ttl128 allow` | false |
+| 4 | `*7` | accept | ttl `1` | `HS-TTL: ttl1 allow` | false |
+| 5 | `*8` | accept | ttl `255` | `HS-TTL: ttl255 allow` | false |
+| 6 | `*5` | **drop** + log | remaining on `ether3` | `HS-TTL: block tethered` (log-prefix `HS-TTL: drop tethered`) | false |
+
+- All 6 rules carry the `HS-TTL:` prefix → single rollback: `/ip/firewall/mangle/remove [find where comment~"HS-TTL"]`.
+- HotSpot active session (user `68151129`, `10.20.20.253`) remained connected (uptime continued, no re-login).
+- PPPoE active session (`123`, `10.50.50.254`) unchanged; PPPoE servers/profiles/secrets untouched.
+- `/ip/firewall/filter`, `/ip/firewall/address-list`, IPv6 settings: untouched (no changes).
+- NTP/clock: **not changed** per operator decision (out of TTL scope).
+- Note: rule `*8` reported `invalid=true` for a moment immediately after creation, then `invalid=false` on re-check (transient re-evaluation, now valid).
 
 ---
 
