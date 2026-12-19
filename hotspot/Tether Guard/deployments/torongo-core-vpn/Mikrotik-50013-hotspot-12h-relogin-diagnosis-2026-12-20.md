@@ -142,3 +142,28 @@
 ---
 
 *Read-only snapshot: 30+ API jobs, 0 failures. Credentials এই ফাইলে নেই।*
+
+---
+
+## 8. Update — 2026-12-20 01:18 BD (router 2026-12-19 22:18, UTC+3)
+
+### Operator কর্তৃক manual পরিবর্তন (22:06:53–22:07:19 router time / 01:06–01:07 BD)
+- `/ip/hotspot/user/profile default`: **`add-mac-cookie=yes`**, `mac-cookie-timeout=3d`
+- `/ip/hotspot/profile default`: **`login-by=mac,http-pap,mac-cookie`**, `mac-auth-mode=mac-as-username-and-password` (আগে ছিল `mac-as-username`)
+  - ⚠️ `mac-auth-mode` পরিবর্তনটি খেয়াল রাখুন — MAC-username অ্যাকাউন্টগুলোতে RADIUS এখন password হিসেবেও MAC পাঠাবে।
+- ফল: `22:07:26`-এ `7E:57:1A:27:28:46` MAC-login সফল; `/ip/hotspot/cookie` এ প্রথম cookie তৈরি (`expires-in≈2d23h48m`, `mac-cookie=true`)।
+
+### "RADIUS server is not responding" টাইমলাইন (log buffer ~25h40m, 965 entry)
+- মোট **231** বার (18 Dec 20:39:31 → 19 Dec 22:06:25 router time = 18 Dec 23:39 → 20 Dec 01:06 BD)।
+- শেষবার: snapshot-এর **~12 মিনিট আগে** (22:06:25 router / 01:06 BD)।
+- ঘণ্টাভিত্তিক:`17:00–22:00` router (20:00–01:00 BD) ও `09:00–11:00` router (12:00–14:00 BD)-এ burst সবচেয়ে বেশি।
+- 22:07-এ প্রোফাইল পরিবর্তনের পর 12 মিনিটে নতুন `not responding` নেই; RADIUS auth সফল হচ্ছে (22:07:26 login)।
+
+### RADIUS reachability (এখন, ping 4 packet)
+| Server | Comment | Result |
+|---|---|---|
+| 192.46.212.67 | Torongo RADIUS Cloud | ✅ alive — 0% loss, ~189 ms |
+| 188.42.81.135 | Torongo RADIUS Backup 1 | ✅ alive — 0% loss, ~163 ms |
+| 35.154.245.13 | Torongo RADIUS Backup 2 | ❌ **down — 4/4 timeout, 100% loss** |
+
+নোট: ping শুধু ICMP যাচাই করে (RADIUS auth UDP 2812, accounting UDP 2813); লগে কোন সার্ভার timeout করেছে তা লেখা থাকে না। Routeros Cloud → Backup1 → Backup2 ক্রমে চেষ্টা করে; dead Backup2 প্রতি ব্যর্থতায় অতিরিক্ত ~5s যোগ করে।
