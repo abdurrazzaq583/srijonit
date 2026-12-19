@@ -65,3 +65,14 @@ The `hs-vlan602_HS` HotSpot keepalive timeout had been reduced from **1h to 5m**
 ## Follow-up note
 
 The provisioning/sync template used from Torongo / Winbox (`10.10.0.1`) still pushes `idle-timeout=30m` and `keepalive-timeout=5m` (seen in history 17:11:57, trace user `Torongo`, and a `mithu` Winbox session from `10.10.0.1` at 17:12:00). If that sync is run again, the short timeouts will be re-applied and idle phones will again drop with "No internet" until re-authenticated. Update the template/sync source to keep `idle-timeout=2h` and `keepalive-timeout=1h` (or longer).
+
+## Re-check 17:54–17:56 (same day) — problem NOT recurring for target
+
+- Target `60:D4:AF:1D:02:29` / `10.21.5.163`:
+  - Re-logged in by MAC at `17:34:26` (after DHCP reassign), no logout since.
+  - `17:55:42`: active `uptime=21m16s`, `idle-time=8m` (longer than the old 5m keepalive), session `idle-timeout=2h keepalive-timeout=1h`, `authorized=true`, `bytes-in=6,178,054` / `bytes-out=67,305,854` (vs 6,178,054 / 67,305,660 at 17:54:57). Traffic passed, session stayed up while idle > 5m.
+  - Conclusion: the specific "5m keepalive logout / No Internet" issue has **not** recurred for this client after the 17:23–17:24 fix.
+- **Config drift detected:** at `17:53:52` the server-level `hs-vlan602_HS` timeout was back to `idle-timeout=30m keepalive-timeout=5m`, while `default` user profile stayed `2h/1h`. All 48 active sessions (including newly logged-in `CE:EF:38:13:B1:A8` at 17:53:21) still showed `2h/1h`, so the user-profile value was governing effective sessions and clients were still protected.
+  - Also changed via Winbox `Torongo@10.10.0.1` at `17:51:24`/`17:51:39`: `dhcp1`/`dhcp2` `lease-time=30m` (was `3d`); an API login as `Torongo` from `10.10.0.1` occurred at `17:45:34–36`. Schedulers (`clean-dead-lease`, `guard-pool-subnet`) are disabled. Likely another Torongo sync/automation run.
+- **Re-applied** at `17:55:42`: `/ip hotspot set *2 idle-timeout=2h keepalive-timeout=1h`. Verified server `2h/1h`, user profile default `2h/1h`, target still online/authorized.
+- Watch-out: Torongo sync can overwrite the hotspot server timeout again; the critical setting now protecting sessions is the `default` HotSpot user profile (`2h/1h`). Template/sync must keep both at `2h/1h` (and align DHCP lease-time if 30m is unintended).
