@@ -62,6 +62,25 @@ Sniff-এর সময় কোনো ক্লায়েন্ট dial ক�
 - **সতর্কতা:** subnet/ONU পোর্টে "tag" দিলে client-এর untagged PPPoE ফ্রেম OLT গ্রহণ করবে না; আর router-facing পোর্টে "untag" দিলে রাউটারের `VLAN-102-PPPoE` (tag expect করে) সেটা দেখবে না।
 - `ether4`-এ যেই OLT/switch port যুক্ত, সেখানে **STP BPDU আসছে** — মানে মাঝে একটি L2 switch/OLT আছে; ওই switch-এর trunk-এও VLAN 102 pass হচ্ছে কি না দেখতে হবে।
 
+## ৩.১) OLT screenshot (Port VLAN) বিশ্লেষণ — 2026-12-19
+
+User-provided screenshot from OLT web UI (`172.10.16.38` → Configuration → Port VLAN):
+
+| Port | Mode | Native VLAN | Tag VLAN | Untag VLAN | Remarks |
+|---|---|---|---|---|---|
+| `ge 0/0/2` | Trunk | 1 | 55 | 1 | probably router `ether3` (HotSpot VLAN-55 tagged) |
+| `ge 0/0/3` | Access | 55 | — | 55 | — |
+| `ge 0/0/4` | Hybrid | 1 | **102** | 1 | probably router `ether4` — VLAN 102 tagged ✓ |
+| `xge 0/0/1` | Trunk | 1 | 190-194 | 1 | — |
+| `epon 0/1/1` | Hybrid | 191 | 50,55,190 | 1,191 | **no 102** |
+| `epon 0/1/2` | Hybrid | 192 | 50,55,190 | 1,192 | **no 102** |
+| `epon 0/1/3` | Hybrid | 193 | 50,55,190 | 1,193 | **no 102** |
+
+- রাউটার-facing `ge 0/0/4`-এ **Hybrid + Tag VLAN 102** দেওয়া আছে — এটাই ঠিক আছে (router `ether4`-এর `VLAN-102-PPPoE` tagged 102 আশা করে)।
+- **কিন্তু OLT-এর অন্য কোনো port/PON-এ VLAN 102 নেই** (EPON ports-এ আছে 50,55,190 + native 191/192/193)। অর্থাৎ subscriber/ONU দিক থেকে VLAN 102-এ কোনো ফ্রেম OLT switch-এ ঢুকছে না, তাই `ge 0/0/4` দিয়ে tagged 102 কিছু বেরও হচ্ছে না → router-এ `rx=0`।
+- প্রয়োজন: PPPoE subscriber যে EPON/ONU/port-এ আছে (যেমন `epon 0/1/x` বা নির্দিষ্ট ONU-র LAN/VLAN config), সেখানে VLAN 102 add/map করতে হবে — subscriber/ONU দিকে untagged/native 102, আর EPON/OLT uplink-এর দিকে tagged 102, যাতে ফ্রেম VLAN 102 হয়ে `ge 0/0/4` → router `ether4`-এ পৌঁছায়। যদি OLT-এ ONU-level VLAN mapping আলাদা থাকে, সেই ONU/port-এ 102 mapping যাচাই করতে হবে।
+- যদি subscriber-রা আসলে অন্য VLAN (55/191/192/193)-এ থাকে, তবে router-এর PPPoE server (VLAN 102) তাদের ফ্রেম পাবে না — হয় subscriber port-এ VLAN 102 দিতে হবে, নয়তো আলাদা করে সিদ্ধান্ত নিতে হবে কোন VLAN-এ PPPoE চলবে (router-side change লাগবে)।
+
 ## ৪) পরবর্তী ধাপ
 
 1. subscriber/router থেকে PPPoE dialer **রিট্রাই চালু রাখুন** এবং exact error message জানান (যেমন `691`, `678`, timeout)।
