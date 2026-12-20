@@ -78,3 +78,20 @@
 - `Uptime` হলো RouterOS hotspot user-table-এর cumulative uptime; live active-session uptime আলাদা (উদাহরণ: `shakil`-এর user uptime `5d18h58m44s`, active session uptime `9m54s`)। Meyad হিসাব করা হয়েছে user-table uptime থেকে, আপনার নির্দেশনা অনুযায়ী।
 - Snapshot সময়ের ডেটা; পরে login/logout হলে uptime, online status ও MAC পরিবর্তন হতে পারে। Meyad numeric দিনে rounding 2 decimal; `Meyad Baki` দিন/ঘণ্টা/মিনিট দেখায় (seconds বাদ)।
 - কোনো password বা API credential CSV/README-তে নেই। Temp API output workspace-এর বাইরে (`C:\Users\HJ\AppData\Local\Temp\opencode\ros\`) রাখা হয়েছে।
+
+---
+
+## 5. আলাদা Paid/Free CSV list (একই snapshot থেকে)
+
+মূল `50027-hotspot-users-2026-12-20.csv` (236 user) থেকে ফিল্টার করা:
+
+| File | Filter | Rows |
+|---|---|---:|
+| `50027-paid-currently-using-2026-12-20.csv` | Paid + `Online = Yes` (current active session) | 71 |
+| `50027-paid-used-not-online-2026-12-20.csv` | Paid + `Online = No` + `Uptime ≠ 0s` (আগে ব্যবহার করেছে, এখন offline) | 70 |
+| `50027-paid-unused-meyad30-2026-12-20.csv` | Paid + `Uptime = 0s` (ব্যবহার শুরু করেনি, মেয়াদ 30 দিন বাকি) | 74 |
+| `50027-free-users-2026-12-20.csv` | Free (সব, Enabled + Disabled) | 21 |
+
+- Paid মোট 215 = currently using 71 + used offline 70 + unused 74। Paid-দের মধ্যে কোনো Disabled নেই; Free-দের 5 জন Disabled (`admin`, `dokan1`, `dokan2`, `dokan3`, `dokan4`)।
+- সব Paid user `30_days.org` বা `30-Days` profile-এ; Free user `default` বা `name-group` profile-এ।
+- শুধু Paid user-দের দুটি list (using ও used) mutually exclusive: currently using-এর সবাই `Uptime > 0s`, এবং current online user-দের কারোর uptime `0s` নয়।
