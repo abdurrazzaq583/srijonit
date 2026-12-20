@@ -51,3 +51,35 @@ Applied successfully (8 commands):
 Live pre-change evidence showed `pppoe-out4` was carrying only ~0.3–0.4% of PCC traffic bytes/packets even though its PCC bucket received ~25% of new connections — strongly suggesting WAN4 connections stall/fail or the line is very slow/lossy. Making WAN4 the #1 default/priority without fixing the line risks management loss (as happened) and poor internet for users.
 
 *No credentials are stored in this file.*
+
+---
+
+## Resolution — 2026-12-20 ~20:44–20:55 Asia/Dhaka
+
+1. **User disabled `pppoe-out4`** (set `disabled=yes`) → `main` default fell back to `pppoe-out1` (distance 1 active) → `Torongo-VPN` SSTP reconnected.
+   - Hub `Torongo-Core-VPN` log: `14:44:20` `alaminppoe logged in, 10.10.0.27 from 103.130.174.114`; API `vpn.torongo.app:50026` reachable again (~5 s uptime at first check).
+2. **All route distances restored to original safe state:**
+   - `main`: out1=1 (active), out2=2, out3=3, out4=4
+   - `to-wan1`: `*1A` out1=1, `*1B` out2=2, `*20` out1=1, `*21` out2=2 (others already original)
+   - `to-wan2/3/4`: untouched original
+3. **WAN4 health test (main default kept on out1, so management stayed safe):**
+   - Re-enabled `pppoe-out4` briefly; it connected (`PPPOE`/EDC, 10.195.16.217, uptime 1m10s).
+   - Live traffic sample:
+     | WAN | RX Mbps | TX Mbps |
+     |---|---:|---:|
+     | pppoe-out1 | 23.16 | 2.77 |
+     | pppoe-out2 | 23.00 | 3.40 |
+     | pppoe-out3 | 15.59 | 3.35 |
+     | pppoe-out4 | **0.0078 (7.8 kbps)** | **0.518** |
+   - Mark-routing counter deltas over ~35 s: out1 11.5 MB, out2 15.9 MB, out3 15.2 MB, **out4 3.5 MB**.
+   - **Diagnosis:** `pppoe-out4` transmits (tx ~518 kbps) but almost no return traffic (rx 7.8 kbps) — EDC WAN4 is effectively **one-way/broken** right now. Any connection sent to WAN4 fails/stalls; this is why management SSTP never reconnected while main default was on out4 and why its historical traffic share was ~0.3%.
+4. **`pppoe-out4` disabled again** (same safe state the user set) so the ~25% PCC bucket that maps to `to-wan4` falls back to `pppoe-out1` via the `to-wan4` table backup route (out1 distance 2) instead of failing on a dead WAN.
+5. **Current config = original 4-way PCC + safe main route order + `pppoe-out4` disabled.** No queue/profile/firewall filter changes were made.
+
+## Next step once EDC WAN4 is fixed
+
+- Verify `pppoe-out4` return traffic is normal (rx/tx comparable to 10–30 Mbps range) for several minutes.
+- Then implement user-requested priority as **weighted PCC** (keep management/default route on stable out1):
+  - 10 buckets: out4 = buckets 0–3 (40%), out1 = 4–6 (30%), out2 = 7–8 (20%), out3 = 9 (10%).
+  - Add new `mark-connection` rules before `*D`/`*E`/`*F`/`*13` and disable old 4-bucket `*A/*B/*C/*11`.
+- Keep `pppoe-out4` disabled until the EDC return-path problem is resolved.
