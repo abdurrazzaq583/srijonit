@@ -83,7 +83,7 @@
 
 ## 5. আলাদা Paid/Free CSV list (একই snapshot থেকে)
 
-মূল `50027-hotspot-users-2026-12-20.csv` (236 user) থেকে ফিল্টার করা:
+মূল `50027-hotspot-users-2026-12-20.csv` (236 user) থেকে ফিল্টার করা। **সর্বশেষ generate করা ৪টি CSV এখন `Last Generate\` subfolder-এ রাখা হয়েছে** (`Last Generate\50027-paid-using-...csv`, `...paid-used-disabled-expired...csv`, `...paid-unused...csv`, `...free-users-with-password...csv`)।
 
 ### Paid (কার্ড) — ৩টি list, মোট 215 user
 
