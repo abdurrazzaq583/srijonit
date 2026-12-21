@@ -100,3 +100,9 @@
 /ip/address/print where interface="Torongo-VPN"
 ```
 - `running=true` + `10.10.0.27` ফিরলেই API `:50026` ফিরে আসবে।
+
+## Update 2026-12-21 15:28 — EDC path-এ SSTP handshake timeout
+- Hub `vpn.torongo.app:443` ঠিক আছে (TLS handshake OK, cert CN=vpn.torongo.app), রাউটার থেকে `ping 38.60.235.19` 0% loss ~6 ms।
+- কিন্তু রাউটারে `Torongo-VPN` log: `handshake timed out (6)` — অর্থাৎ TCP/TLS handshake শেষ হচ্ছে না (সম্ভবত EDC-তে TCP 443 ব্লক বা PPPoE MTU/MSS সমস্যা)।
+- `vpn2.autoisp.com:10017` শুধু Winbox-এর জন্য (TCP খোলে কিন্তু API/HTTP/TLS কিছুই reply করে না) — তাই ওই port দিয়ে API-তে ঢোকা যায় না।
+- পরীক্ষা: (1) `/tool/netwatch` দিয়ে রাউটার→38.60.235.19:443 TCP reachability; (2) `pppoe-out5` এর `max-mtu/max-mru=1400` করে reconnect দিলে SSTP handshake হয় কিনা।
