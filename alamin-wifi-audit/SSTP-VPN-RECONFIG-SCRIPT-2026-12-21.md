@@ -84,3 +84,19 @@
 4. Log দেখুন: `/log/print where topics~"sstp|ppp"`।
 
 *No credentials/secrets are stored in this file.*
+
+---
+
+## Update 2026-12-21 15:19 (after terminal output from user)
+- **`pppoe-out5` এখন RUNNING** (`3 R ;;; EDC WAN5 via ether1`, `ac-name` connected) এবং `ping 1.1.1.1` 0% loss ~5 ms ✅ — EDC internet ঠিক আছে। `pppoe-out1/2/3` আর running নেই (Boalia কেবল ether1-এ নেই)।
+- `Torongo-VPN` SSTP client **remove হয়ে গেছে** (monitor: disconnected, tunnel address নেই) — তাই API down।
+- পুরোনো client-এর আসল সেটিংস (রাউটারের আগের কনফিগ থেকে): `connect-to=vpn.torongo.app port=443 user=alaminppoe profile=default-encryption keepalive-timeout=60 add-default-route=no dial-on-demand=no authentication=pap,chap,mschap1,mschap2 tls-version=any ciphers=aes256-sha add-sni=no`.
+- এক লাইনে আবার তৈরি করার কমান্ড (password = আগের SSTP password):
+
+```rsc
+/interface/sstp-client/add name="Torongo-VPN" connect-to=38.60.235.19 port=443 user="alaminppoe" password="<SSTP_PASSWORD>" profile=default-encryption certificate=none verify-server-certificate=no verify-server-address-from-certificate=no keepalive-timeout=60 add-default-route=no dial-on-demand=no authentication=pap,chap,mschap1,mschap2 pfs=no tls-version=any ciphers=aes256-sha add-sni=no hw-crypto=no disabled=no comment="Torongo Live Line"
+:delay 10s
+/interface/sstp-client/monitor [find name="Torongo-VPN"] once
+/ip/address/print where interface="Torongo-VPN"
+```
+- `running=true` + `10.10.0.27` ফিরলেই API `:50026` ফিরে আসবে।
