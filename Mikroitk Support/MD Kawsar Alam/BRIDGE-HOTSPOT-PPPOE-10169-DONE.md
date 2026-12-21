@@ -103,6 +103,48 @@
 
 ---
 
+## ৪.১ PPPoE Users + Bandwidth Profiles (যোগ করা হলো)
+
+**RADIUS লাগবে না** — `/ppp aaa use-radius=false` (hotspot-এর মতো RADIUS নয়)। PPPoE সম্পূর্ণভাবে MikroTik-এর lok<｜place▁holder▁no▁596｜> `/ppp secret` থেকে চলবে।
+
+### ৫টি Bandwidth Profile (`/ppp profile`)
+
+| Profile | Rate-limit (rx/tx) | অর্থ |
+|---|---|---|
+| `PPPoE-50M` | `50M/50M` | 50M up / 50M down |
+| `PPPoE-100M` | `100M/100M` | 100M up / 100M down |
+| `PPPoE-200M` | `200M/200M` | 200M up / 200M down |
+| `PPPoE-300M` | `300M/300M` | 300M up / 300M down |
+| `PPPoE-500M` | `500M/500M` | 500M up / 500M down |
+
+প্রতিটা profile-এ common settings: `local-address=10.20.0.1`, `remote-address=PPPOE POOL` (10.20.0.2-254), `dns-server=8.8.8.8,1.1.1.1`।
+
+> **MikroTik rate-limit format:** `rx-rate/tx-rate` — ক্লায়েন্টের দৃষ্টিকোণ থেকে `rx` = download (ক্লায়েন্ট যা পায়), `tx` = upload (ক্লায়েন্ট যা পাঠায়)। আপনি symmetric (up=down) চেয়েছেন, তাই উভয় দিক সমান।
+
+### ৫টি PPPoE User (`/ppp secret`) — সবগুলোর পাসওয়ার্ড `123456`
+
+| Username | Password | Profile | Speed |
+|---|---|---|---|
+| `user1` | `123456` | PPPoE-50M | 50M up/down |
+| `user2` | `123456` | PPPoE-100M | 100M up/down |
+| `user3` | `123456` | PPPoE-200M | 200M up/down |
+| `user4` | `123456` | PPPoE-500M | 500M up/down |
+| `user5` | `123456` | PPPoE-300M | 300M up/down |
+
+**রাউটারে apply করা হয়েছে (live verify করা)** ✅ — সব profile-এ rate-limit ও সব secret-এ সঠিক profile বসেছে। পুরোনো `test` user মুছে দেওয়া হয়েছে।
+
+**নতুন user যোগ / বদলাতে (Winbox Terminal):**
+```rsc
+# নতুন user:
+/ppp secret add name=user6 password=123456 service=pppoe profile=PPPoE-100M
+# কারো speed বদলাতে:
+/ppp secret set [find name=user3] profile=PPPoE-500M
+# profile-এর limit বদলাতে:
+/ppp profile set [find name=PPPoE-50M] rate-limit=60M/60M
+```
+
+---
+
 ## ৫. Rollback (ফিরিয়ে নিতে চাইলে)
 
 Winbox → Files → `before-bridge-2026-12-21.backup` restore, অথবা:
