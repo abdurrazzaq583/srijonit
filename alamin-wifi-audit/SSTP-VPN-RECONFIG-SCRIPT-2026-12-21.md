@@ -94,7 +94,7 @@
 - এক লাইনে আবার তৈরি করার কমান্ড (password = আগের SSTP password):
 
 ```rsc
-/interface/sstp-client/add name="Torongo-VPN" connect-to=38.60.235.19 port=443 user="alaminppoe" password="<SSTP_PASSWORD>" profile=default-encryption certificate=none verify-server-certificate=no verify-server-address-from-certificate=no keepalive-timeout=60 add-default-route=no dial-on-demand=no authentication=pap,chap,mschap1,mschap2 pfs=no tls-version=any ciphers=aes256-sha add-sni=no hw-crypto=no disabled=no comment="Torongo Live Line"
+/interface/sstp-client/add name="Torongo-VPN" connect-to=38.60.235.19 port=443 user="alaminppoe" password="<SSTP_PASSWORD>" profile=default-encryption certificate=none verify-server-certificate=no verify-server-address-from-certificate=no keepalive-timeout=60 add-default-route=no dial-on-demand=no authentication=pap,chap,mschap1,mschap2 tls-version=any ciphers=aes256-sha add-sni=no disabled=no comment="Torongo Live Line"
 :delay 10s
 /interface/sstp-client/monitor [find name="Torongo-VPN"] once
 /ip/address/print where interface="Torongo-VPN"
