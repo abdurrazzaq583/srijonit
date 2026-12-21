@@ -34,3 +34,5 @@ local.properties
 # Allow BTRC report templates
 !BTRC-Hotspot-Log-Templates/*.csv
 
+System.IO.MemoryStream
+System.Net.Sockets.NetworkStream
