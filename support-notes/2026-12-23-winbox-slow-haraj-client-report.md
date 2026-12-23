@@ -43,6 +43,13 @@ client log-এ **প্রতি সেকেন্ডে ২-৫ বার** �
 একই MAC একাধিক IP পায় → unbounded login/logout চক্র → প্রতি চক্রে Telegram script trigger →
 আরও load। কার্যত একটি feedback loop।
 
+### 🚨 ২বি. Conntrack টেবিল সম্পূর্ণ ভরতি (20000/20000) — দ্বিতীয় বড় কারণ
+Client-এ live probe: **`/ip firewall connection print` = 20000 entries** — অর্থাৎ ceilling-এ।
+- conntrack টেবিল saturate হলে নতুন TCP connection-কে tracker slot পায় না → SYN-handshake ব্যর্থ/পুনঃচেষ্টা।
+- **WinBox/API login একটা brand-new TCP session**, তাই এটাই সবচেয়ে বেশি ভোগে → login ধীর/hang।
+- ভরাট করে কে? ⇒ Telegram 429-retry flood + hotspot SRC-NAT/flapping (per-MAC limiting) + per-session hotspot-queue।
+- করণীয়: Telegram script বন্ধ হলে conntrack চাপ অনেক কমবে; যোগ করে `ip firewall connection tracking set max-entries` বৃদ্ধি বিবেচনা করুন (CCR2116-এ RAM 16GB, সহজেই 100k+ ধরতে পারে)।
+
 ### 🚨 ৩. Tunnel queue drop (net load, কিন্তু সরাসরি CPU-নয়)
 - `Torongo-VPN` (sstp-out): **tx-queue-drop=2440**
 - `wg-torongo` (wireguard): **tx-drop=378357**
@@ -100,6 +107,7 @@ client clock: `2026-12-23 14:01`, Asia/Riyadh +03:00 — ঠিক আছে।
 | Client sstp `Torongo-VPN` | running ✅, `10.10.0.29` |
 | Client Telegram fetch failed (429) | প্রতি সেকেন্ডে ২-৫ বার |
 | Client tunnel tx-drop | sstp 2440 / wg 378357 |
+| Client conntrack | **20000 (ceiling — সম্পূর্ণ ভরতি)** |
 
 **উপসংহার:** WinBox login ধীর হওয়ার মূল কারণ client-এ **Telegram notification script এর
 429-flood** + hotspot `limiting addresses per mac` flapping। ৩০০M rate-limit নির্দোষ।
