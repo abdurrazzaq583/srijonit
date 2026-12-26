@@ -16,9 +16,10 @@
 - `LAN bridge 3-10`-এ আগে **ether8 বাদ ছিল** (মাত্র ৭টি পোর্ট ছিল)।
 - এখন **ether3, ether4, ether5, ether6, ether7, ether8, ether9, ether10 — সব ৮টি পোর্ট `LAN bridge 3-10`-এর মেম্বার** হিসেবে পুরোপুরি কনফিগার করা হয়েছে।
 
-### গ. Hotspot Server
+### গ. Hotspot Server ও MAC-Cookie Auto-Login Fix
 - `HOTSPOT` সার্ভার `LAN bridge 3-10`-এ সচল রয়েছে (IP: `20.20.20.1/24`, Pool: `hs-pool-13` `20.20.20.2-254`, Profile: `default`, Torongo RADIUS সহ)।
-- লাইভ ইউজাররা সক্রিয়ভাবে সংযুক্ত আছেন।
+- **MAC-Cookie চালু:** `/ip hotspot user profile default` এ `add-mac-cookie=yes` এবং `mac-cookie-timeout=3d` (৩ দিন) সেট করা হয়েছে।
+- **ফলাফল:** ইউজার একবার লগইন করার পর ৩ দিন পর্যন্ত ওয়াইফাই থেকে বিচ্ছিন্ন হয়ে বাইরে গিয়ে ফিরে এলেও আর বারবার লগইন পেজ আসবে না — সরাসরি অটো কানেক্ট হয়ে নেট পাবে।
 
 ### ঘ. PPPoE Server + Pool
 - **PPPoE Server Name:** `PPPOE SERVER`
@@ -56,5 +57,6 @@
 2. `/interface pppoe-server server print` → `PPPOE SERVER` on `LAN bridge 3-10` (`invalid=false`).
 3. `/ppp profile print` → 50MB, 100MB, 200MB, 300MB, 500MB রেট-লিমিট সহ সক্রিয়।
 4. `/ppp secret print` → ১৫টি নতুন ইউজার সঠিক প্রোফাইলে যুক্ত।
-5. `/ip firewall nat print` → Hotspot, PPPoE ও WAN interface-list এর জন্য masquerade সচল।
-6. রাউটারে ব্যাকআপ ও এক্সপোর্ট ফাইল সংরক্ষিত: `before-pppoe-setup-2026-12-26` এবং `post-pppoe-setup-2026-12-26`।
+5. `/ip hotspot user profile print` → `add-mac-cookie=true`, `mac-cookie-timeout=3d` ভেরিফাইড।
+6. `/ip firewall nat print` → Hotspot, PPPoE ও WAN interface-list এর জন্য masquerade সচল।
+7. রাউটারে ব্যাকআপ ও এক্সপোর্ট ফাইল সংরক্ষিত: `before-pppoe-setup-2026-12-26` এবং `post-pppoe-setup-2026-12-26`।
