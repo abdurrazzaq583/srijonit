@@ -169,6 +169,10 @@
           <button onclick="setAdminTab('mikrotik')" id="admin-tab-mikrotik" class="admin-tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 transition flex items-center gap-1.5">
             <i class="fa-solid fa-server text-emerald-500"></i> Live MikroTik Monitor
           </button>
+          <button onclick="setAdminTab('shop')" id="admin-tab-shop" class="admin-tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-cart-shopping text-amber-500"></i> ISP Shop & Inventory
+            <span id="admin-orders-badge" class="ml-1 px-1.5 py-0.5 text-[10px] font-bold bg-amber-500 text-white rounded-full">2</span>
+          </button>
           <button onclick="setAdminTab('movies')" id="admin-tab-movies" class="admin-tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 transition flex items-center gap-1.5">
             <i class="fa-solid fa-film"></i> BDIX Movies
           </button>
@@ -547,6 +551,126 @@
                 <button onclick="clearMtkLogs()" class="text-[10px] text-slate-400 hover:text-white px-2 py-0.5 rounded bg-slate-800">Clear</button>
               </div>
               <div id="admin-mtk-logs-console" class="font-mono text-[11px] space-y-1 max-h-48 overflow-y-auto custom-scroll bg-black/40 p-3 rounded-xl border border-slate-800">
+                <!-- Injected by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB SHOP: ISP E-COMMERCE & HARDWARE INVENTORY -->
+          <div id="admin-content-shop" class="admin-tab-content hidden space-y-5">
+            <!-- Shop KPI Statistics -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block">Total Products</span>
+                <p class="text-lg font-black text-slate-800 mt-0.5" id="admin-shop-kpi-products">8</p>
+                <span class="text-[10px] text-emerald-600 font-bold">In Catalog</span>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block">Customer Orders</span>
+                <p class="text-lg font-black text-indigo-700 mt-0.5" id="admin-shop-kpi-orders">14</p>
+                <span class="text-[10px] text-indigo-600 font-bold">Total Placed</span>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block">Pending Dispatch</span>
+                <p class="text-lg font-black text-amber-600 mt-0.5" id="admin-shop-kpi-pending">2</p>
+                <span class="text-[10px] text-amber-700 font-bold">Awaiting Lineman</span>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block">Hardware Revenue</span>
+                <p class="text-lg font-black text-emerald-600 mt-0.5" id="admin-shop-kpi-revenue">৳ 68,400</p>
+                <span class="text-[10px] text-slate-400 font-bold">Delivered Total</span>
+              </div>
+            </div>
+
+            <!-- Add Product Form -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+              <h4 class="text-xs font-bold text-slate-800 mb-2 flex items-center gap-1.5">
+                <i class="fa-solid fa-plus text-indigo-600"></i> Add Hardware Product (রাউটার / ওএনইউ / ক্যামেরা / ক্যাবল)
+              </h4>
+              <form id="add-product-form" onsubmit="handleAddProduct(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+                <div class="sm:col-span-2">
+                  <label class="block font-semibold text-slate-700 mb-1">Product Title</label>
+                  <input type="text" id="prod-name" required placeholder="e.g. TP-Link Archer AX1500 Wi-Fi 6" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Category</label>
+                  <select id="prod-category" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="Routers">Routers (রাউটার)</option>
+                    <option value="ONU">ONU / Optical (ওএনইউ)</option>
+                    <option value="CCTV">CCTV / IP Camera</option>
+                    <option value="Cables">Cables & Fiber</option>
+                    <option value="Gadgets">Gadgets & UPS</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Price (BDT)</label>
+                  <input type="number" id="prod-price" required min="1" placeholder="4200" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Stock Quantity</label>
+                  <input type="number" id="prod-stock" required min="1" placeholder="15" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Warranty Info</label>
+                  <input type="text" id="prod-warranty" placeholder="e.g. 2 Years Replacement" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block font-semibold text-slate-700 mb-1">Key Specs / Short Description</label>
+                  <input type="text" id="prod-specs" required placeholder="e.g. Dual Band Gigabit, 1.5 Gbps, 4 Antennas" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div class="sm:col-span-3">
+                  <label class="block font-semibold text-slate-700 mb-1">Image URL</label>
+                  <input type="url" id="prod-image" placeholder="https://images.unsplash.com/..." class="w-full px-3 py-1.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div class="sm:col-span-1 flex items-end">
+                  <button type="submit" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold transition shadow-sm flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-plus"></i> Add to Store
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Customer Orders Inbox (E-Commerce Orders) -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-truck-ramp-box text-emerald-600"></i> Customer Hardware Orders & Lineman Dispatch
+                  </h4>
+                  <p class="text-xs text-slate-500">Orders placed by subscribers via Self-Care App for home installation & delivery.</p>
+                </div>
+                <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">Real-time Sync</span>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                    <tr>
+                      <th class="p-2.5 font-bold">Order ID</th>
+                      <th class="p-2.5 font-bold">Customer & Address</th>
+                      <th class="p-2.5 font-bold">Ordered Item(s)</th>
+                      <th class="p-2.5 font-bold">Total (BDT)</th>
+                      <th class="p-2.5 font-bold">Payment</th>
+                      <th class="p-2.5 font-bold">Status</th>
+                      <th class="p-2.5 font-bold text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-shop-orders-tbody" class="divide-y divide-slate-100">
+                    <!-- Injected by JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Hardware Inventory Catalog -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                  <i class="fa-solid fa-boxes-stacked text-indigo-600"></i> Hardware Product Catalog & Stock Levels
+                </h4>
+                <span class="text-xs text-slate-400">Click stock to quick-adjust</span>
+              </div>
+              <div id="admin-shop-products-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <!-- Injected by JS -->
               </div>
             </div>
@@ -949,6 +1073,74 @@
                   <div id="app-history-list" class="space-y-1.5"></div>
                 </div>
 
+              </div>
+
+              <!-- ============================================== -->
+              <!-- APP SCREEN SHOP: HARDWARE STORE & E-COMMERCE   -->
+              <!-- ============================================== -->
+              <div id="app-tab-screen-shop" class="app-screen hidden space-y-3">
+                <!-- Shop Store Banner -->
+                <div class="bg-gradient-to-r from-amber-500 via-orange-600 to-amber-600 text-white rounded-2xl p-3.5 shadow-sm">
+                  <div class="flex items-center justify-between gap-2">
+                    <div>
+                      <span class="text-[9px] uppercase font-extrabold tracking-wider bg-black/20 px-2 py-0.5 rounded-full">ISP Official Hardware</span>
+                      <h3 class="text-xs font-bold mt-1">Torongo Hardware Store</h3>
+                      <p class="text-[10px] text-amber-100">রাউটার, ওএনইউ, ক্যাবল, ক্যামেরা ও গ্যাজেটস</p>
+                    </div>
+                    <div class="flex flex-col gap-1 shrink-0">
+                      <button onclick="openCartModal()" class="px-2.5 py-1.5 rounded-xl bg-white text-orange-700 font-extrabold text-[10px] shadow hover:bg-orange-50 transition flex items-center gap-1">
+                        <i class="fa-solid fa-cart-shopping"></i> Cart (<span id="shop-cart-badge-count">0</span>)
+                      </button>
+                      <button onclick="toggleShopView()" id="btn-shop-view-toggle" class="px-2 py-1 rounded-xl bg-black/25 hover:bg-black/35 text-white font-bold text-[9px] transition text-center">
+                        <i class="fa-solid fa-box mr-0.5"></i> My Orders
+                      </button>
+                    </div>
+                  </div>
+                  <div class="mt-2.5 pt-2 border-t border-white/20 flex items-center justify-between text-[9px] text-amber-100">
+                    <span><i class="fa-solid fa-truck-fast"></i> ফ্রি হোম ডেলিভারি ও লাইনম্যান সেটআপ</span>
+                    <span><i class="fa-solid fa-shield-halved"></i> অফিসিয়াল ওয়ারেন্টি</span>
+                  </div>
+                </div>
+
+                <!-- Product Catalog View -->
+                <div id="shop-catalog-section" class="space-y-2.5">
+                  <!-- Search & Category Filters -->
+                  <div class="bg-white rounded-xl p-2 border border-slate-200 shadow-sm space-y-2">
+                    <div class="relative">
+                      <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-slate-400 text-xs"></i>
+                      <input type="text" id="shop-search-input" oninput="filterShopProducts(this.value)" placeholder="Search router, ONU, CCTV, cable..." class="w-full pl-7 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                    </div>
+                    <!-- Category Filter Chips -->
+                    <div class="flex gap-1.5 overflow-x-auto custom-scroll pb-0.5 text-[10px] font-bold">
+                      <button onclick="setShopCategory('all')" id="chip-cat-all" class="shop-cat-chip px-2.5 py-1 rounded-lg bg-amber-600 text-white shrink-0 transition">All Items</button>
+                      <button onclick="setShopCategory('Routers')" id="chip-cat-Routers" class="shop-cat-chip px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition">Routers (রাউটার)</button>
+                      <button onclick="setShopCategory('ONU')" id="chip-cat-ONU" class="shop-cat-chip px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition">ONU (ওএনইউ)</button>
+                      <button onclick="setShopCategory('CCTV')" id="chip-cat-CCTV" class="shop-cat-chip px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition">CCTV / Camera</button>
+                      <button onclick="setShopCategory('Cables')" id="chip-cat-Cables" class="shop-cat-chip px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition">Cables & Fiber</button>
+                      <button onclick="setShopCategory('Gadgets')" id="chip-cat-Gadgets" class="shop-cat-chip px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition">Gadgets & UPS</button>
+                    </div>
+                  </div>
+
+                  <!-- Product Cards Grid (2 Columns) -->
+                  <div id="app-shop-products-grid" class="grid grid-cols-2 gap-2">
+                    <!-- Injected by JS -->
+                  </div>
+                </div>
+
+                <!-- My Orders View (Toggled) -->
+                <div id="shop-orders-section" class="hidden space-y-2">
+                  <div class="flex items-center justify-between">
+                    <h4 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                      <i class="fa-solid fa-boxes-packing text-amber-600"></i> My Hardware Orders
+                    </h4>
+                    <button onclick="toggleShopView()" class="text-[10px] font-bold text-indigo-600 hover:underline">
+                      <i class="fa-solid fa-arrow-left"></i> Back to Shop
+                    </button>
+                  </div>
+                  <div id="app-shop-orders-list" class="space-y-2">
+                    <!-- Injected by JS -->
+                  </div>
+                </div>
               </div>
 
               <!-- ============================================== -->
@@ -1435,11 +1627,16 @@
 
             </div>
 
-            <!-- CUSTOMER APP BOTTOM NAVIGATION (5 TABS) -->
-            <div id="app-bottom-nav" class="absolute bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 flex justify-around items-center z-20">
+            <!-- CUSTOMER APP BOTTOM NAVIGATION (6 TABS) -->
+            <div id="app-bottom-nav" class="absolute bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 px-1 py-1.5 flex justify-around items-center z-20">
               <button onclick="setAppTab('home')" id="app-nav-btn-home" class="app-nav-item flex flex-col items-center justify-center text-indigo-600 transition">
                 <i class="fa-solid fa-house text-sm"></i>
                 <span class="text-[9px] font-bold mt-0.5">Home</span>
+              </button>
+              <button onclick="setAppTab('shop')" id="app-nav-btn-shop" class="app-nav-item flex flex-col items-center justify-center text-slate-400 hover:text-slate-600 transition relative">
+                <i class="fa-solid fa-bag-shopping text-sm"></i>
+                <span class="text-[9px] font-bold mt-0.5">Shop</span>
+                <span id="app-shop-cart-badge" class="hidden px-1 py-0.2 rounded-full text-[8px] font-black bg-amber-500 text-white absolute -top-1 right-0.5">0</span>
               </button>
               <button onclick="setAppTab('wifi')" id="app-nav-btn-wifi" class="app-nav-item flex flex-col items-center justify-center text-slate-400 hover:text-slate-600 transition">
                 <i class="fa-solid fa-wifi text-sm"></i>
@@ -1774,6 +1971,80 @@
     </div>
   </div>
 
+  <!-- 7. CART & CHECKOUT MODAL -->
+  <div id="cart-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-3">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-4 shadow-2xl border border-slate-200 flex flex-col max-h-[620px]">
+      <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-sm font-bold">
+            <i class="fa-solid fa-cart-shopping"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-sm text-slate-800">Shopping Cart & Lineman Delivery</h3>
+            <p class="text-[10px] text-slate-400">ISP Official Hardware Order</p>
+          </div>
+        </div>
+        <button onclick="closeCartModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <!-- Cart Items List -->
+      <div id="cart-items-container" class="flex-1 overflow-y-auto custom-scroll py-2.5 space-y-2 max-h-48 text-xs">
+        <!-- Injected by JS -->
+      </div>
+
+      <!-- Checkout Details & Summary -->
+      <div class="pt-2 border-t border-slate-100 space-y-2 text-xs">
+        <div class="bg-slate-50 p-2 rounded-xl border border-slate-200/80 space-y-1 text-[11px]">
+          <div class="flex justify-between text-slate-600">
+            <span>Items Subtotal:</span>
+            <span class="font-bold text-slate-800" id="cart-subtotal">৳ 0</span>
+          </div>
+          <div class="flex justify-between text-slate-600">
+            <span>ISP Lineman Delivery:</span>
+            <span class="font-bold text-emerald-600">FREE (৳ 0)</span>
+          </div>
+          <div class="flex justify-between text-xs font-black text-slate-800 pt-1 border-t border-slate-200">
+            <span>Grand Total:</span>
+            <span class="text-amber-600 font-extrabold" id="cart-total">৳ 0</span>
+          </div>
+        </div>
+
+        <!-- Delivery Address -->
+        <div>
+          <label class="block font-semibold text-slate-700 text-[10px] mb-0.5">Delivery Address (হোম ডেলিভারি ঠিকানা)</label>
+          <input type="text" id="checkout-address" value="বাসা-২৪, রোড-৪, ব্লক-সি, মিরপুর-১০, ঢাকা" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 text-[10px] mb-0.5">Contact Phone Number</label>
+          <input type="tel" id="checkout-phone" value="01712345678" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+
+        <!-- Payment Method -->
+        <div>
+          <label class="block font-semibold text-slate-700 text-[10px] mb-1">Payment Method (পেমেন্ট পদ্ধতি)</label>
+          <div class="grid grid-cols-3 gap-1.5 text-[10px] font-bold">
+            <label class="flex flex-col items-center p-1.5 rounded-lg border border-slate-200 cursor-pointer hover:border-amber-500">
+              <input type="radio" name="checkout-pay" value="Cash on Delivery" checked class="sr-only peer" />
+              <span class="text-slate-700 peer-checked:text-amber-700"><i class="fa-solid fa-money-bill-wave text-amber-600 block mb-0.5 text-center"></i>COD</span>
+            </label>
+            <label class="flex flex-col items-center p-1.5 rounded-lg border border-slate-200 cursor-pointer hover:border-emerald-500">
+              <input type="radio" name="checkout-pay" value="ISP Wallet" class="sr-only peer" />
+              <span class="text-slate-700 peer-checked:text-emerald-700"><i class="fa-solid fa-wallet text-emerald-600 block mb-0.5 text-center"></i>Wallet (৳450)</span>
+            </label>
+            <label class="flex flex-col items-center p-1.5 rounded-lg border border-slate-200 cursor-pointer hover:border-pink-500">
+              <input type="radio" name="checkout-pay" value="bKash" class="sr-only peer" />
+              <span class="text-slate-700 peer-checked:text-pink-700"><i class="fa-solid fa-mobile-screen-button text-pink-600 block mb-0.5 text-center"></i>bKash</span>
+            </label>
+          </div>
+        </div>
+
+        <button onclick="handlePlaceOrder()" class="w-full py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl transition shadow-sm text-xs flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-circle-check"></i> Confirm Order (অর্ডার নিশ্চিত করুন)
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST NOTIFICATION CONTAINER -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -1829,9 +2100,33 @@
         showGisDispatch: { label: 'FTTH Distance & Dispatch', desc: 'GPS location & OLT splitter map', enabled: true },
         showMikroTikMonitor: { label: 'Live MikroTik Monitor', desc: 'CCR2004 CPU, interfaces, and queues', enabled: true },
         showBandwidthSpeedMonitor: { label: 'Bandwidth Speed Monitor', desc: 'Live throughput & traffic split', enabled: true },
+        showShop: { label: 'ISP Hardware E-Commerce', desc: 'Store for routers, ONUs, cameras, cables', enabled: true },
         showMovies: { label: 'BDIX Movies', desc: 'Show BDIX Movie & FTP servers', enabled: true },
         showPackages: { label: 'Upgrade Packages', desc: 'Show package switcher', enabled: true },
         showHistory: { label: 'Payment History', desc: 'Show bill invoices', enabled: true }
+      },
+
+      // ISP Hardware Shop & Mini E-Commerce Data
+      shop: {
+        view: 'catalog', // 'catalog' or 'orders'
+        category: 'all',
+        cart: [
+          { productId: 1, qty: 1 }
+        ],
+        products: [
+          { id: 1, name: 'TP-Link Archer AX1500 Wi-Fi 6', category: 'Routers', price: 4200, stock: 12, warranty: '2 Years Replacement', specs: 'Dual-Band Gigabit • 1.5 Gbps • 4 Antennas • OFDMA', image: 'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?w=300&auto=format&fit=crop&q=60' },
+          { id: 2, name: 'Mercusys MR30G AC1200 Gigabit', category: 'Routers', price: 2450, stock: 18, warranty: '2 Years Warranty', specs: 'AC1200 Dual-Band • Full Gigabit Ports • MU-MIMO', image: 'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?w=300&auto=format&fit=crop&q=60' },
+          { id: 3, name: 'V-SOL XPON ONU (1GE+1FE)', category: 'ONU', price: 1250, stock: 24, warranty: '1 Year Warranty', specs: 'EPON / GPON Dual Mode • High Sensitivity • BTRC Approved', image: 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=300&auto=format&fit=crop&q=60' },
+          { id: 4, name: 'Dahua Imou Ranger 2 4MP CCTV', category: 'CCTV', price: 3200, stock: 8, warranty: '1 Year Warranty', specs: '4MP QHD • 360° Pan/Tilt • Smart Night Vision • Human Detect', image: 'https://images.unsplash.com/photo-1557597774-9d273605dfa9?w=300&auto=format&fit=crop&q=60' },
+          { id: 5, name: 'WGP Mini DC UPS for Router & ONU', category: 'Gadgets', price: 1850, stock: 15, warranty: '6 Months Warranty', specs: '8-10 Hours Backup • 5V/9V/12V Selector • Surge Protected', image: 'https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?w=300&auto=format&fit=crop&q=60' },
+          { id: 6, name: 'FTTH Drop Fiber Cable (100m Drum)', category: 'Cables', price: 850, stock: 30, warranty: 'Loss <0.2dB', specs: '2-Core Armored Drop Cable with Factory SC-UPC Fast Connectors', image: 'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?w=300&auto=format&fit=crop&q=60' },
+          { id: 7, name: 'Hikvision Cat6 UTP Patch Cord 10m', category: 'Cables', price: 250, stock: 50, warranty: 'Pure Copper', specs: 'Gigabit Certified • Gold-Plated RJ45 • High Flexibility', image: 'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?w=300&auto=format&fit=crop&q=60' },
+          { id: 8, name: 'MikroTik hEX RB750Gr3 Router', category: 'Routers', price: 5800, stock: 6, warranty: '1 Year Warranty', specs: '5x Gigabit Ports • Dual Core 880MHz • Hardware Encryption', image: 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=300&auto=format&fit=crop&q=60' }
+        ],
+        orders: [
+          { id: 'ORD-8812', client: 'রাকিব হাসান', phone: '01712345678', address: 'Mirpur-10, Block C', items: 'TP-Link Archer AX1500 (Qty: 1)', total: 4200, pay: 'Cash on Delivery', status: 'Dispatched with Lineman', tech: 'MD Kawsar (Team #04)' },
+          { id: 'ORD-8420', client: 'রাকিব হাসান', phone: '01712345678', address: 'Mirpur-10, Block C', items: 'WGP Mini DC UPS (Qty: 1)', total: 1850, pay: 'bKash', status: 'Delivered', tech: 'Lineman #02' }
+        ]
       },
 
       // Live MikroTik RouterOS Monitor Data
@@ -2655,6 +2950,7 @@
       renderAdminRemoteSessions();
       renderAdminSipCdr();
       renderAdminMikrotik();
+      renderAdminShop();
       renderAdminMovies();
       renderAdminPackages();
       renderAdminPolicies();
@@ -2664,6 +2960,7 @@
       renderHealthRings();
       renderDecisionRules();
       renderCustomerApp();
+      renderAppShop();
       renderConnectedDevices();
       renderMatchIps();
       renderTracerouteHops(false);
@@ -3364,6 +3661,405 @@
           cpuEl.innerText = `${(15 + Math.random() * 4).toFixed(1)}%`;
         }
       }, 1400);
+    }
+
+    // =========================================================
+    // ISP SHOP & E-COMMERCE LOGIC (ADMIN & APP)
+    // =========================================================
+    let currentShopCategory = 'all';
+    let currentShopSearch = '';
+
+    function renderAdminShop() {
+      if (!state.shop) return;
+
+      // Update KPI
+      const kpiProd = document.getElementById('admin-shop-kpi-products');
+      const kpiOrd = document.getElementById('admin-shop-kpi-orders');
+      const kpiPend = document.getElementById('admin-shop-kpi-pending');
+      const kpiRev = document.getElementById('admin-shop-kpi-revenue');
+      const badgeOrd = document.getElementById('admin-orders-badge');
+
+      const totalProd = state.shop.products.length;
+      const totalOrd = state.shop.orders.length;
+      const pendingOrd = state.shop.orders.filter(o => o.status === 'Pending' || o.status.includes('Dispatched')).length;
+      const totalRev = state.shop.orders.filter(o => o.status === 'Delivered').reduce((sum, o) => sum + o.total, 0);
+
+      if (kpiProd) kpiProd.innerText = totalProd;
+      if (kpiOrd) kpiOrd.innerText = totalOrd;
+      if (kpiPend) kpiPend.innerText = pendingOrd;
+      if (kpiRev) kpiRev.innerText = `৳ ${totalRev.toLocaleString()}`;
+      if (badgeOrd) badgeOrd.innerText = pendingOrd;
+
+      // Render Admin Orders Table
+      const ordersTbody = document.getElementById('admin-shop-orders-tbody');
+      if (ordersTbody) {
+        if (state.shop.orders.length === 0) {
+          ordersTbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-slate-400">No hardware orders yet.</td></tr>`;
+        } else {
+          ordersTbody.innerHTML = state.shop.orders.map(o => `
+            <tr class="hover:bg-slate-50 transition">
+              <td class="p-2.5 font-mono font-bold text-slate-800">${o.id}</td>
+              <td class="p-2.5">
+                <p class="font-bold text-slate-800">${o.client}</p>
+                <p class="text-[10px] text-slate-400 font-mono">${o.phone} • ${o.address}</p>
+              </td>
+              <td class="p-2.5 font-semibold text-slate-700">${o.items}</td>
+              <td class="p-2.5 font-bold text-emerald-600">৳ ${o.total.toLocaleString()}</td>
+              <td class="p-2.5">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${o.pay === 'bKash' ? 'bg-pink-100 text-pink-700' : o.pay === 'ISP Wallet' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-700'}">${o.pay}</span>
+              </td>
+              <td class="p-2.5">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${o.status === 'Delivered' ? 'bg-emerald-100 text-emerald-700' : o.status.includes('Dispatched') ? 'bg-indigo-100 text-indigo-700' : 'bg-amber-100 text-amber-700'}">${o.status}</span>
+              </td>
+              <td class="p-2.5 text-right space-x-1">
+                ${o.status !== 'Delivered' ? `
+                  <button onclick="updateOrderStatus('${o.id}', 'Dispatched with Lineman')" class="px-2 py-1 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-bold rounded-lg text-[10px] transition" title="Assign Lineman">
+                    <i class="fa-solid fa-truck-fast"></i> Dispatch
+                  </button>
+                  <button onclick="updateOrderStatus('${o.id}', 'Delivered')" class="px-2 py-1 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-bold rounded-lg text-[10px] transition" title="Mark Delivered">
+                    <i class="fa-solid fa-check"></i> Done
+                  </button>
+                ` : `
+                  <span class="text-[10px] font-bold text-emerald-600"><i class="fa-solid fa-circle-check"></i> Completed</span>
+                `}
+              </td>
+            </tr>
+          `).join('');
+        }
+      }
+
+      // Render Admin Products Grid
+      const prodGrid = document.getElementById('admin-shop-products-list');
+      if (prodGrid) {
+        prodGrid.innerHTML = state.shop.products.map(p => `
+          <div class="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-sm flex flex-col justify-between">
+            <div class="h-28 bg-slate-100 relative">
+              <img src="${p.image}" alt="${p.name}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/300x180/1e293b/ffffff?text=Hardware'" />
+              <span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md text-[9px] font-bold bg-slate-900/80 text-white backdrop-blur-sm">${p.category}</span>
+              <button onclick="deleteProduct(${p.id})" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-md bg-rose-600 text-white text-[10px] flex items-center justify-center hover:bg-rose-700 transition shadow">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+            <div class="p-2.5 space-y-1">
+              <p class="font-bold text-xs text-slate-800 line-clamp-1">${p.name}</p>
+              <p class="text-[10px] text-slate-400 line-clamp-1">${p.specs}</p>
+              <div class="flex items-center justify-between pt-1">
+                <p class="text-xs font-black text-emerald-600">৳ ${p.price.toLocaleString()}</p>
+                <div class="flex items-center gap-1 text-[10px]">
+                  <span class="font-bold ${p.stock <= 5 ? 'text-rose-600' : 'text-slate-600'}">Stock: ${p.stock}</span>
+                  <button onclick="quickAdjustStock(${p.id}, 5)" class="px-1 py-0.5 rounded bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 text-[9px]">+5</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderAppShop() {
+      if (!state.shop) return;
+
+      // Filter products
+      let prods = state.shop.products;
+      if (currentShopCategory !== 'all') {
+        prods = prods.filter(p => p.category === currentShopCategory);
+      }
+      if (currentShopSearch.trim()) {
+        const q = currentShopSearch.toLowerCase();
+        prods = prods.filter(p => p.name.toLowerCase().includes(q) || p.specs.toLowerCase().includes(q) || p.category.toLowerCase().includes(q));
+      }
+
+      // Update Cart Badges
+      const totalCartQty = state.shop.cart.reduce((sum, item) => sum + item.qty, 0);
+      const navCartBadge = document.getElementById('app-shop-cart-badge');
+      const storeCartBadge = document.getElementById('shop-cart-badge-count');
+
+      if (navCartBadge) {
+        navCartBadge.innerText = totalCartQty;
+        navCartBadge.classList.toggle('hidden', totalCartQty === 0);
+      }
+      if (storeCartBadge) {
+        storeCartBadge.innerText = totalCartQty;
+      }
+
+      // Render Products Grid
+      const grid = document.getElementById('app-shop-products-grid');
+      if (grid) {
+        if (prods.length === 0) {
+          grid.innerHTML = `<div class="col-span-2 text-center py-8 text-xs text-slate-400">কোনো প্রোডাক্ট খুঁজে পাওয়া যায়নি।</div>`;
+        } else {
+          grid.innerHTML = prods.map(p => {
+            const inCartItem = state.shop.cart.find(c => c.productId === p.id);
+            const inCartQty = inCartItem ? inCartItem.qty : 0;
+            return `
+              <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col justify-between hover:shadow-md transition">
+                <div class="h-24 bg-slate-100 relative">
+                  <img src="${p.image}" alt="${p.name}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/300x180/1e293b/ffffff?text=ISP+Store'" />
+                  <span class="absolute top-1.5 left-1.5 px-1.5 py-0.2 rounded text-[8px] font-black bg-black/70 text-white backdrop-blur-sm">${p.category}</span>
+                  ${p.warranty ? `<span class="absolute bottom-1 right-1 px-1.5 py-0.2 rounded text-[8px] font-bold bg-amber-500 text-white shadow"><i class="fa-solid fa-shield-halved text-[7px]"></i> ${p.warranty}</span>` : ''}
+                </div>
+                <div class="p-2 space-y-1 flex-1 flex flex-col justify-between">
+                  <div>
+                    <h4 class="font-bold text-[11px] text-slate-800 line-clamp-1 leading-tight">${p.name}</h4>
+                    <p class="text-[9px] text-slate-400 line-clamp-2 mt-0.5">${p.specs}</p>
+                  </div>
+                  <div class="pt-1 mt-1 border-t border-slate-100 flex items-center justify-between">
+                    <div>
+                      <p class="text-xs font-black text-amber-600">৳ ${p.price.toLocaleString()}</p>
+                      <p class="text-[8px] text-emerald-600 font-bold">In Stock</p>
+                    </div>
+                    ${inCartQty > 0 ? `
+                      <div class="flex items-center gap-1 bg-amber-50 border border-amber-300 rounded-lg px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                        <button onclick="updateCartQty(${p.id}, -1)" class="w-4 h-4 rounded bg-amber-200 hover:bg-amber-300 text-center leading-none">-</button>
+                        <span>${inCartQty}</span>
+                        <button onclick="updateCartQty(${p.id}, 1)" class="w-4 h-4 rounded bg-amber-200 hover:bg-amber-300 text-center leading-none">+</button>
+                      </div>
+                    ` : `
+                      <button onclick="addToCart(${p.id})" class="px-2 py-1 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-lg text-[10px] transition shadow-sm flex items-center gap-1">
+                        <i class="fa-solid fa-cart-plus"></i> Buy
+                      </button>
+                    `}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      // Render My Orders in App
+      const ordersList = document.getElementById('app-shop-orders-list');
+      if (ordersList) {
+        ordersList.innerHTML = state.shop.orders.map(o => `
+          <div class="p-2.5 rounded-xl border border-slate-200 bg-white shadow-sm space-y-1 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-800">${o.id}</span>
+              <span class="text-[9px] font-bold px-2 py-0.5 rounded-full ${o.status === 'Delivered' ? 'bg-emerald-100 text-emerald-700' : 'bg-indigo-100 text-indigo-700'}">${o.status}</span>
+            </div>
+            <p class="text-[11px] font-semibold text-slate-700">${o.items}</p>
+            <div class="flex items-center justify-between pt-1 border-t border-slate-100 text-[10px]">
+              <span class="text-slate-400">Total: <b class="text-amber-600 font-bold">৳ ${o.total.toLocaleString()}</b> (${o.pay})</span>
+              <span class="text-emerald-600 font-bold"><i class="fa-solid fa-user-check"></i> ${o.tech || 'Lineman Assigned'}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function setShopCategory(cat) {
+      currentShopCategory = cat;
+      document.querySelectorAll('.shop-cat-chip').forEach(btn => {
+        btn.className = 'shop-cat-chip px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition';
+      });
+      const activeBtn = document.getElementById(`chip-cat-${cat}`);
+      if (activeBtn) {
+        activeBtn.className = 'shop-cat-chip px-2.5 py-1 rounded-lg bg-amber-600 text-white shrink-0 transition shadow-sm';
+      }
+      renderAppShop();
+    }
+
+    function filterShopProducts(val) {
+      currentShopSearch = val;
+      renderAppShop();
+    }
+
+    function toggleShopView() {
+      const catSec = document.getElementById('shop-catalog-section');
+      const ordSec = document.getElementById('shop-orders-section');
+      const btn = document.getElementById('btn-shop-view-toggle');
+
+      const isOrders = catSec.classList.contains('hidden');
+      if (isOrders) {
+        catSec.classList.remove('hidden');
+        ordSec.classList.add('hidden');
+        if (btn) btn.innerHTML = `<i class="fa-solid fa-box mr-0.5"></i> My Orders`;
+      } else {
+        catSec.classList.add('hidden');
+        ordSec.classList.remove('hidden');
+        if (btn) btn.innerHTML = `<i class="fa-solid fa-bag-shopping mr-0.5"></i> Products`;
+      }
+    }
+
+    // Cart Operations
+    function addToCart(prodId) {
+      const existing = state.shop.cart.find(c => c.productId === prodId);
+      if (existing) {
+        existing.qty++;
+      } else {
+        state.shop.cart.push({ productId: prodId, qty: 1 });
+      }
+      saveState();
+      const p = state.shop.products.find(item => item.id === prodId);
+      showToast(`${p ? p.name : 'Item'} added to cart!`);
+    }
+
+    function updateCartQty(prodId, delta) {
+      const idx = state.shop.cart.findIndex(c => c.productId === prodId);
+      if (idx !== -1) {
+        state.shop.cart[idx].qty += delta;
+        if (state.shop.cart[idx].qty <= 0) {
+          state.shop.cart.splice(idx, 1);
+        }
+        saveState();
+        renderCartModal();
+      }
+    }
+
+    function removeFromCart(prodId) {
+      state.shop.cart = state.shop.cart.filter(c => c.productId !== prodId);
+      saveState();
+      renderCartModal();
+      showToast('Item removed from cart', 'info');
+    }
+
+    function openCartModal() {
+      renderCartModal();
+      const modal = document.getElementById('cart-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCartModal() {
+      const modal = document.getElementById('cart-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderCartModal() {
+      const container = document.getElementById('cart-items-container');
+      const subEl = document.getElementById('cart-subtotal');
+      const totEl = document.getElementById('cart-total');
+
+      if (!container) return;
+
+      if (state.shop.cart.length === 0) {
+        container.innerHTML = `<p class="text-center py-8 text-slate-400">Your cart is currently empty.</p>`;
+        if (subEl) subEl.innerText = '৳ 0';
+        if (totEl) totEl.innerText = '৳ 0';
+        return;
+      }
+
+      let subtotal = 0;
+      container.innerHTML = state.shop.cart.map(item => {
+        const p = state.shop.products.find(prod => prod.id === item.productId);
+        if (!p) return '';
+        const lineTotal = p.price * item.qty;
+        subtotal += lineTotal;
+        return `
+          <div class="flex items-center justify-between p-2 rounded-xl bg-slate-50 border border-slate-200/80 gap-2">
+            <img src="${p.image}" class="w-10 h-10 object-cover rounded-lg border border-slate-200 shrink-0" alt="${p.name}" />
+            <div class="flex-1 min-w-0">
+              <p class="font-bold text-slate-800 text-[11px] truncate">${p.name}</p>
+              <p class="text-[10px] text-amber-600 font-bold">৳ ${p.price.toLocaleString()} &times; ${item.qty} = ৳ ${lineTotal.toLocaleString()}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="updateCartQty(${p.id}, -1)" class="w-5 h-5 rounded bg-slate-200 hover:bg-slate-300 font-bold text-center leading-none text-xs">-</button>
+              <span class="font-bold text-xs">${item.qty}</span>
+              <button onclick="updateCartQty(${p.id}, 1)" class="w-5 h-5 rounded bg-slate-200 hover:bg-slate-300 font-bold text-center leading-none text-xs">+</button>
+              <button onclick="removeFromCart(${p.id})" class="text-rose-500 hover:text-rose-700 ml-1"><i class="fa-solid fa-trash text-xs"></i></button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (subEl) subEl.innerText = `৳ ${subtotal.toLocaleString()}`;
+      if (totEl) totEl.innerText = `৳ ${subtotal.toLocaleString()}`;
+    }
+
+    function handlePlaceOrder() {
+      if (state.shop.cart.length === 0) {
+        showToast('Your cart is empty!', 'error');
+        return;
+      }
+
+      const address = document.getElementById('checkout-address').value.trim();
+      const phone = document.getElementById('checkout-phone').value.trim();
+      const payRadio = document.querySelector('input[name="checkout-pay"]:checked');
+      const payMethod = payRadio ? payRadio.value : 'Cash on Delivery';
+
+      let total = 0;
+      const itemNames = state.shop.cart.map(c => {
+        const p = state.shop.products.find(prod => prod.id === c.productId);
+        if (p) {
+          total += p.price * c.qty;
+          return `${p.name} (Qty: ${c.qty})`;
+        }
+        return '';
+      }).filter(Boolean).join(', ');
+
+      const newOrder = {
+        id: 'ORD-' + Math.floor(1000 + Math.random() * 9000),
+        client: 'রাকিব হাসান',
+        phone: phone || '01712345678',
+        address: address || 'Mirpur-10, Block C',
+        items: itemNames,
+        total,
+        pay: payMethod,
+        status: 'Pending',
+        tech: 'Lineman Auto-Assigning'
+      };
+
+      state.shop.orders.unshift(newOrder);
+      state.shop.cart = [];
+      closeCartModal();
+      saveState();
+      showToast(`Order ${newOrder.id} placed successfully! Lineman will deliver soon.`);
+    }
+
+    // Admin CRUD: Shop Products
+    function handleAddProduct(e) {
+      e.preventDefault();
+      const name = document.getElementById('prod-name').value.trim();
+      const category = document.getElementById('prod-category').value;
+      const price = Number(document.getElementById('prod-price').value);
+      const stock = Number(document.getElementById('prod-stock').value);
+      const warranty = document.getElementById('prod-warranty').value.trim() || '1 Year Warranty';
+      const specs = document.getElementById('prod-specs').value.trim();
+      const image = document.getElementById('prod-image').value.trim() || 'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?w=300&auto=format&fit=crop&q=60';
+
+      state.shop.products.unshift({
+        id: Date.now(),
+        name,
+        category,
+        price,
+        stock,
+        warranty,
+        specs,
+        image
+      });
+
+      e.target.reset();
+      saveState();
+      showToast(`Product "${name}" added to ISP store!`);
+    }
+
+    function deleteProduct(id) {
+      if (confirm('Delete this hardware product from store?')) {
+        state.shop.products = state.shop.products.filter(p => p.id !== id);
+        saveState();
+        showToast('Product deleted from store', 'info');
+      }
+    }
+
+    function quickAdjustStock(id, delta) {
+      const p = state.shop.products.find(prod => prod.id === id);
+      if (p) {
+        p.stock = Math.max(0, p.stock + delta);
+        saveState();
+        showToast(`Stock for ${p.name} updated to ${p.stock}`);
+      }
+    }
+
+    function updateOrderStatus(orderId, status) {
+      const ord = state.shop.orders.find(o => o.id === orderId);
+      if (ord) {
+        ord.status = status;
+        if (status.includes('Dispatched')) {
+          ord.tech = 'MD Kawsar (Lineman #04)';
+        }
+        saveState();
+        showToast(`Order ${orderId} marked as "${status}"!`);
+      }
     }
 
     // Window Init
