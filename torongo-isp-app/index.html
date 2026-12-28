@@ -808,29 +808,29 @@
                   </div>
                 </div>
 
-                <!-- 3. REMAINING BALANCE & VALIDITY (Existing) -->
+                <!-- 3. REMAINING BALANCE & VALIDITY (PPPoE vs Hotspot) -->
                 <div id="sec-remaining" class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80">
                   <div class="flex items-center justify-between">
                     <div>
-                      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Current Plan</span>
+                      <span id="app-plan-label" class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Current Plan</span>
                       <p id="app-userid" class="text-xs font-bold text-slate-800 mt-0.5">torongo_rakib (20 Mbps)</p>
                       <p id="app-expiry-date" class="text-[10px] text-slate-500 mt-0.5 flex items-center gap-1">
                         <i class="fa-regular fa-calendar text-indigo-500"></i> মেয়াদ শেষ: 12 Jan 2027
                       </p>
                     </div>
                     <div class="text-right">
-                      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Days Left</span>
+                      <span id="app-days-label" class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Days Left</span>
                       <p id="app-days-left" class="text-lg font-extrabold text-indigo-700 leading-tight">15</p>
-                      <span class="text-[9px] font-bold text-emerald-600">Active</span>
+                      <span id="app-badge-status-mode" class="text-[9px] font-bold text-emerald-600">Active</span>
                     </div>
                   </div>
-                  <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <div id="app-billing-row" class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
                     <div class="flex items-center gap-1">
-                      <span class="text-slate-500 text-[10px]">Wallet:</span>
+                      <span id="app-wallet-label" class="text-slate-500 text-[10px]">Wallet:</span>
                       <span class="font-bold text-emerald-600">৳ <span id="app-wallet-balance">450</span></span>
                     </div>
-                    <div class="flex items-center gap-1">
-                      <span class="text-slate-500 text-[10px]">Due:</span>
+                    <div class="flex items-center gap-1" id="app-due-container">
+                      <span id="app-due-label" class="text-slate-500 text-[10px]">Due:</span>
                       <span class="font-bold text-rose-600">৳ <span id="app-due-amount">800</span></span>
                     </div>
                   </div>
@@ -888,24 +888,34 @@
                   </div>
                 </div>
 
-                <!-- 5. QUICK ACTIONS -->
-                <div class="grid grid-cols-2 gap-2">
+                <!-- 5. QUICK ACTIONS (PPPoE vs Hotspot Dynamic) -->
+                <div class="grid grid-cols-2 gap-2" id="sec-quick-actions">
                   <button id="btn-due-pay" onclick="openPayModal('due')" class="bg-white hover:bg-rose-50/60 border border-slate-200 rounded-xl p-2.5 flex items-center gap-2 shadow-sm transition text-left">
                     <div class="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 text-xs">
                       <i class="fa-solid fa-receipt"></i>
                     </div>
                     <div>
-                      <p class="text-[11px] font-bold text-slate-800 leading-tight">Pay Due Bill</p>
-                      <p class="text-[9px] text-slate-400">বকেয়া বিল</p>
+                      <p class="text-[11px] font-bold text-slate-800 leading-tight" id="btn-due-title">Pay Due Bill</p>
+                      <p class="text-[9px] text-slate-400" id="btn-due-sub">বকেয়া বিল</p>
                     </div>
                   </button>
                   <button id="btn-recharge" onclick="openPayModal('recharge')" class="bg-white hover:bg-emerald-50/60 border border-slate-200 rounded-xl p-2.5 flex items-center gap-2 shadow-sm transition text-left">
-                    <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 text-xs">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 text-xs" id="btn-recharge-icon">
                       <i class="fa-solid fa-wallet"></i>
                     </div>
                     <div>
-                      <p class="text-[11px] font-bold text-slate-800 leading-tight">Recharge Wallet</p>
-                      <p class="text-[9px] text-slate-400">ব্যালেন্স রিচার্জ</p>
+                      <p class="text-[11px] font-bold text-slate-800 leading-tight" id="btn-recharge-title">Recharge Wallet</p>
+                      <p class="text-[9px] text-slate-400" id="btn-recharge-sub">ব্যালেন্স রিচার্জ</p>
+                    </div>
+                  </button>
+                  <!-- Hotspot only action button -->
+                  <button id="btn-hotspot-logout" onclick="toggleHotspotAuth()" class="hidden bg-white hover:bg-amber-50/60 border border-slate-200 rounded-xl p-2.5 flex items-center gap-2 shadow-sm transition text-left">
+                    <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 text-xs">
+                      <i class="fa-solid fa-right-from-bracket"></i>
+                    </div>
+                    <div>
+                      <p class="text-[11px] font-bold text-slate-800 leading-tight">Hotspot Logout</p>
+                      <p class="text-[9px] text-slate-400">লগআউট / রিবাইন্ড</p>
                     </div>
                   </button>
                 </div>
@@ -921,18 +931,20 @@
                   <div id="app-movies-grid" class="flex gap-2 overflow-x-auto custom-scroll pb-1"></div>
                 </div>
 
-                <!-- 7. PACKAGES (Existing) -->
+                <!-- 7. PACKAGES (PPPoE vs Hotspot Dedicated Filter) -->
                 <div id="sec-packages" class="space-y-1.5">
-                  <h4 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                    <i class="fa-solid fa-box-open text-indigo-600 text-xs"></i> Upgrade Packages
+                  <h4 class="text-xs font-bold text-slate-800 flex items-center gap-1.5" id="sec-packages-heading">
+                    <i class="fa-solid fa-box-open text-indigo-600 text-xs"></i> <span id="sec-packages-title">PPPoE Packages (প্যাকেজ পরিবর্তন)</span>
                   </h4>
                   <div id="app-packages-list" class="space-y-1.5"></div>
                 </div>
 
-                <!-- 8. RECENT BILLING HISTORY -->
+                <!-- 8. RECENT BILLING HISTORY (PPPoE Invoices vs Hotspot Vouchers) -->
                 <div id="sec-history" class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 space-y-2">
                   <h4 class="text-xs font-bold text-slate-800 flex items-center justify-between">
-                    <span class="flex items-center gap-1.5"><i class="fa-solid fa-clock-rotate-left text-indigo-600"></i> Payment History</span>
+                    <span class="flex items-center gap-1.5" id="sec-history-heading">
+                      <i class="fa-solid fa-clock-rotate-left text-indigo-600"></i> <span id="sec-history-title">PPPoE Payment History</span>
+                    </span>
                   </h4>
                   <div id="app-history-list" class="space-y-1.5"></div>
                 </div>
@@ -1780,7 +1792,9 @@
       outageFilter: 'bd', // bd, isp
       walletBalance: 450,
       dueAmount: 800,
-      currentPackageId: 1,
+      currentPppoePackageId: 1,
+      currentHotspotPackageId: 5,
+      hotspotLoggedOut: false,
       notice: 'জরুরি নোটিশ: ২৪ ডিসেম্বর রাত ২টা থেকে ভোর ৫টা পর্যন্ত BDIX আপস্ট্রিম মেইনটেন্যান্স চলবে।',
       terms: '১. বিল প্রতি মাসের ১০ তারিখের মধ্যে পরিশোধযোগ্য। ২. ফেয়ার ইউসেজ পলিসি BTRC নিয়মাবলী অনুযায়ী প্রযোজ্য। ৩. রাউটার কনফিগারেশন সাপোর্ট ফ্রি।',
       policy: 'গ্রাহকের ইন্টারনেট অ্যাক্টিভিটি ডেটা এনক্রিপ্টেড এবং BTRC নিয়মাবলি অনুসারে লগ সংরক্ষিত থাকে। অবৈধ কোনো কনটেন্ট নিষিদ্ধ।',
@@ -1919,13 +1933,16 @@
         { id: 2, name: 'Turbo 35M BDIX', type: 'PPPoE', speed: '35 Mbps', price: 1000, validity: '30 Days' },
         { id: 3, name: 'Ultra 50M ZeroLag', type: 'PPPoE', speed: '50 Mbps', price: 1500, validity: '30 Days' },
         { id: 4, name: 'Hotspot 1 Day Pack', type: 'Hotspot', speed: '10 Mbps', price: 30, validity: '24 Hours' },
-        { id: 5, name: 'Hotspot 7 Day Pack', type: 'Hotspot', speed: '15 Mbps', price: 150, validity: '7 Days' }
+        { id: 5, name: 'Hotspot 7 Day Pack', type: 'Hotspot', speed: '15 Mbps', price: 150, validity: '7 Days' },
+        { id: 6, name: 'Hotspot 30 Day Unlimited', type: 'Hotspot', speed: '15 Mbps', price: 400, validity: '30 Days' }
       ],
 
       // Billing History
       history: [
-        { id: 'INV-4421', date: '12 Dec 2026', amount: 800, gateway: 'bKash', status: 'Paid' },
-        { id: 'INV-3980', date: '12 Nov 2026', amount: 800, gateway: 'Nagad', status: 'Paid' }
+        { id: 'INV-4421', type: 'PPPoE', title: 'PPPoE Monthly Bill (20 Mbps)', date: '12 Dec 2026', amount: 800, gateway: 'bKash', status: 'Paid' },
+        { id: 'INV-3980', type: 'PPPoE', title: 'PPPoE Monthly Bill (20 Mbps)', date: '12 Nov 2026', amount: 800, gateway: 'Nagad', status: 'Paid' },
+        { id: 'VCH-8821', type: 'Hotspot', title: 'Hotspot 7-Day Voucher Card', date: '22 Dec 2026', amount: 150, gateway: 'bKash', status: 'Active' },
+        { id: 'VCH-7102', type: 'Hotspot', title: 'Hotspot 1-Day Voucher Card', date: '15 Dec 2026', amount: 30, gateway: 'Nagad', status: 'Expired' }
       ],
 
       // Guest requests
@@ -2421,12 +2438,20 @@
       showToast('Problem reported to community outage board!');
     }
 
-    // Payment Modal
+    // Payment Modal (PPPoE vs Hotspot aware)
     function openPayModal(type) {
       currentPayType = type;
       const modal = document.getElementById('pay-modal');
-      document.getElementById('pay-modal-title').innerText = type === 'due' ? 'Due Bill Pay (বকেয়া বিল)' : 'Wallet Recharge (রিচার্জ)';
-      document.getElementById('pay-amount').value = type === 'due' ? (state.dueAmount > 0 ? state.dueAmount : 800) : 500;
+      const isHotspot = state.userMode === 'hotspot';
+
+      if (isHotspot) {
+        document.getElementById('pay-modal-title').innerText = 'Buy Hotspot Voucher Card (হটস্পট ভাউচার)';
+        document.getElementById('pay-amount').value = 150;
+      } else {
+        document.getElementById('pay-modal-title').innerText = type === 'due' ? 'PPPoE Due Bill Pay (বকেয়া বিল)' : 'PPPoE Wallet Recharge (রিচার্জ)';
+        document.getElementById('pay-amount').value = type === 'due' ? (state.dueAmount > 0 ? state.dueAmount : 800) : 500;
+      }
+
       modal.classList.remove('hidden');
       modal.classList.add('flex');
     }
@@ -2441,18 +2466,50 @@
       e.preventDefault();
       const amount = Number(document.getElementById('pay-amount').value);
       const gateway = document.querySelector('input[name="gateway"]:checked').value;
-      const invId = 'INV-' + Math.floor(1000 + Math.random() * 9000);
       const dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+      const isHotspot = state.userMode === 'hotspot';
 
-      if (currentPayType === 'due') {
-        state.dueAmount = Math.max(0, state.dueAmount - amount);
-        showToast(`Due bill ৳${amount} paid via ${gateway}!`);
+      if (isHotspot) {
+        const vchId = 'VCH-' + Math.floor(1000 + Math.random() * 9000);
+        state.history.unshift({
+          id: vchId,
+          type: 'Hotspot',
+          title: `Hotspot Voucher Card (৳${amount})`,
+          date: dateStr,
+          amount,
+          gateway,
+          status: 'Active'
+        });
+        showToast(`Hotspot Voucher Card (৳${amount}) purchased via ${gateway}!`);
       } else {
-        state.walletBalance += amount;
-        showToast(`Wallet recharged ৳${amount} via ${gateway}!`);
+        const invId = 'INV-' + Math.floor(1000 + Math.random() * 9000);
+        if (currentPayType === 'due') {
+          state.dueAmount = Math.max(0, state.dueAmount - amount);
+          showToast(`PPPoE Due bill ৳${amount} paid via ${gateway}!`);
+          state.history.unshift({
+            id: invId,
+            type: 'PPPoE',
+            title: `PPPoE Monthly Bill Due Pay`,
+            date: dateStr,
+            amount,
+            gateway,
+            status: 'Paid'
+          });
+        } else {
+          state.walletBalance += amount;
+          showToast(`PPPoE Wallet recharged ৳${amount} via ${gateway}!`);
+          state.history.unshift({
+            id: invId,
+            type: 'PPPoE',
+            title: `PPPoE Wallet Recharge`,
+            date: dateStr,
+            amount,
+            gateway,
+            status: 'Paid'
+          });
+        }
       }
 
-      state.history.unshift({ id: invId, date: dateStr, amount, gateway, status: 'Paid' });
       closePayModal();
       saveState();
     }
@@ -2500,9 +2557,29 @@
     function switchCustomerPackage(id) {
       const pkg = state.packages.find(p => p.id === id);
       if (!pkg) return;
-      state.currentPackageId = id;
+      if (pkg.type === 'PPPoE') {
+        state.currentPppoePackageId = id;
+        showToast(`PPPoE Package switched to ${pkg.name}!`);
+      } else {
+        state.currentHotspotPackageId = id;
+        state.history.unshift({
+          id: 'VCH-' + Math.floor(1000 + Math.random() * 9000),
+          type: 'Hotspot',
+          title: pkg.name,
+          date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+          amount: pkg.price,
+          gateway: 'bKash',
+          status: 'Active'
+        });
+        showToast(`Hotspot Voucher Card purchased: ${pkg.name} (৳${pkg.price})!`);
+      }
       saveState();
-      showToast(`Package switched to ${pkg.name}!`);
+    }
+
+    function toggleHotspotAuth() {
+      state.hotspotLoggedOut = !state.hotspotLoggedOut;
+      saveState();
+      showToast(state.hotspotLoggedOut ? 'Hotspot Voucher session logged out from MikroTik!' : 'Hotspot Voucher re-authenticated with MikroTik CCR2004!');
     }
 
     function savePolicies() {
@@ -2859,7 +2936,10 @@
       document.getElementById('mode-btn-hotspot').classList.toggle('hidden', !t.showHotspot.enabled);
       document.getElementById('mode-btn-guest').classList.toggle('hidden', !t.showGuest.enabled);
 
+      const isPppoe = state.userMode === 'pppoe';
+      const isHotspot = state.userMode === 'hotspot';
       const isGuest = state.userMode === 'guest';
+
       document.getElementById('app-guest-view').classList.toggle('hidden', !isGuest);
       document.getElementById('guest-request-form').classList.toggle('hidden', isGuest && !t.showGuest.enabled);
       document.getElementById('guest-disabled-notice').classList.toggle('hidden', !(isGuest && !t.showGuest.enabled));
@@ -2868,8 +2948,12 @@
       if (isGuest) {
         document.querySelectorAll('.app-screen').forEach(s => s.classList.add('hidden'));
         document.getElementById('app-bottom-nav').classList.add('hidden');
+        document.getElementById('app-user-greeting').innerText = 'অতিথি / নতুন আবেদন';
+        document.getElementById('app-user-sub').innerText = 'New Connection Portal';
+        document.getElementById('app-status-badge').innerHTML = `<i class="fa-solid fa-user-plus text-[9px]"></i> New`;
       } else {
         document.getElementById('app-bottom-nav').classList.remove('hidden');
+        document.getElementById('app-status-badge').innerHTML = `<i class="fa-solid fa-circle-check text-[9px]"></i> Active`;
         setAppTab(state.appTab);
       }
 
@@ -2878,26 +2962,67 @@
       document.getElementById('sec-decision-rules').classList.toggle('hidden', !t.showDecisionRules.enabled);
       document.getElementById('sec-remaining').classList.toggle('hidden', !t.showRemaining.enabled);
       document.getElementById('sec-bandwidth').classList.toggle('hidden', !t.showBandwidth.enabled);
-      document.getElementById('btn-due-pay').classList.toggle('hidden', !t.showDuePay.enabled);
-      document.getElementById('btn-recharge').classList.toggle('hidden', !t.showRecharge.enabled);
       document.getElementById('sec-movies').classList.toggle('hidden', !t.showMovies.enabled);
       document.getElementById('sec-packages').classList.toggle('hidden', !t.showPackages.enabled);
       document.getElementById('sec-history').classList.toggle('hidden', !t.showHistory.enabled);
 
-      // Current Plan Details
-      const currentPkg = state.packages.find(p => p.id === state.currentPackageId) || state.packages[0];
-      if (state.userMode === 'hotspot') {
-        document.getElementById('app-userid').innerText = `HS-Voucher: 84:C5:A6 (${currentPkg.speed})`;
-        document.getElementById('app-days-left').innerText = '24';
-        document.getElementById('app-expiry-date').innerHTML = `<i class="fa-regular fa-clock text-amber-500"></i> মেয়াদ শেষ: 29 Dec 2026`;
-      } else {
-        document.getElementById('app-userid').innerText = `torongo_rakib (${currentPkg.speed})`;
+      // PPPoE vs Hotspot Plan Details & Billing Separation
+      const pppoePkg = state.packages.find(p => p.id === state.currentPppoePackageId && p.type === 'PPPoE') || state.packages.find(p => p.type === 'PPPoE');
+      const hotspotPkg = state.packages.find(p => p.id === state.currentHotspotPackageId && p.type === 'Hotspot') || state.packages.find(p => p.type === 'Hotspot');
+
+      if (isHotspot) {
+        // Hotspot ONLY
+        document.getElementById('app-user-greeting').innerText = 'হটস্পট ইউজার';
+        document.getElementById('app-user-sub').innerText = 'Hotspot Voucher • MAC: 84:C5:A6:22:11:4F';
+        document.getElementById('app-plan-label').innerText = 'Active Hotspot Voucher';
+        document.getElementById('app-userid').innerText = `HS-VCH-84C5 (${hotspotPkg ? hotspotPkg.name : 'Hotspot 7-Day'})`;
+        document.getElementById('app-days-label').innerText = 'Time Left';
+        document.getElementById('app-days-left').innerText = '48h';
+        document.getElementById('app-expiry-date').innerHTML = `<i class="fa-regular fa-clock text-amber-500"></i> মেয়াদ: 29 Dec 2026 (48 Hours Left)`;
+        document.getElementById('app-badge-status-mode').innerText = state.hotspotLoggedOut ? 'Logged Out' : 'Online';
+        document.getElementById('app-badge-status-mode').className = state.hotspotLoggedOut ? 'text-[9px] font-bold text-rose-600' : 'text-[9px] font-bold text-emerald-600';
+
+        // Hotspot has NO monthly due bill
+        document.getElementById('app-due-container').classList.add('hidden');
+        document.getElementById('app-wallet-label').innerText = 'Voucher Balance:';
+        document.getElementById('app-wallet-balance').innerText = '0';
+
+        // Quick Actions for Hotspot
+        document.getElementById('btn-due-pay').classList.add('hidden');
+        document.getElementById('btn-recharge').classList.remove('hidden');
+        document.getElementById('btn-recharge-title').innerText = 'Buy Voucher Card';
+        document.getElementById('btn-recharge-sub').innerText = 'কার্ড রিচার্জ (৳৩০/৳১৫০)';
+        document.getElementById('btn-hotspot-logout').classList.remove('hidden');
+        document.getElementById('btn-hotspot-logout').querySelector('p').innerText = state.hotspotLoggedOut ? 'Voucher Re-Login' : 'Hotspot Logout';
+      } else if (isPppoe) {
+        // PPPoE ONLY
+        document.getElementById('app-user-greeting').innerText = 'রাকিব হাসান';
+        document.getElementById('app-user-sub').innerText = 'PPPoE User • ID: torongo_rakib';
+        document.getElementById('app-plan-label').innerText = 'PPPoE Monthly Plan';
+        document.getElementById('app-userid').innerText = `torongo_rakib (${pppoePkg ? pppoePkg.name : 'Gamer Pro 20M'})`;
+        document.getElementById('app-days-label').innerText = 'Days Left';
         document.getElementById('app-days-left').innerText = '15';
-        document.getElementById('app-expiry-date').innerHTML = `<i class="fa-regular fa-calendar text-indigo-500"></i> মেয়াদ শেষ: 12 Jan 2027`;
+        document.getElementById('app-expiry-date').innerHTML = `<i class="fa-regular fa-calendar text-indigo-500"></i> বিল সাইকেল মেয়াদ: 12 Jan 2027`;
+        document.getElementById('app-badge-status-mode').innerText = 'Active';
+        document.getElementById('app-badge-status-mode').className = 'text-[9px] font-bold text-emerald-600';
+
+        // Show Due Bill and Wallet for PPPoE
+        document.getElementById('app-due-container').classList.remove('hidden');
+        document.getElementById('app-due-label').innerText = 'Due Bill:';
+        document.getElementById('app-due-amount').innerText = state.dueAmount;
+        document.getElementById('app-wallet-label').innerText = 'Wallet:';
+        document.getElementById('app-wallet-balance').innerText = state.walletBalance;
+
+        // Quick Actions for PPPoE
+        document.getElementById('btn-due-pay').classList.remove('hidden');
+        document.getElementById('btn-due-title').innerText = 'Pay Due Bill';
+        document.getElementById('btn-due-sub').innerText = `বকেয়া বিল (৳ ${state.dueAmount})`;
+        document.getElementById('btn-recharge').classList.remove('hidden');
+        document.getElementById('btn-recharge-title').innerText = 'Recharge Wallet';
+        document.getElementById('btn-recharge-sub').innerText = 'ব্যালেন্স রিচার্জ';
+        document.getElementById('btn-hotspot-logout').classList.add('hidden');
       }
 
-      document.getElementById('app-wallet-balance').innerText = state.walletBalance;
-      document.getElementById('app-due-amount').innerText = state.dueAmount;
       document.getElementById('app-notice-text').innerText = state.notice;
       document.getElementById('app-notice-banner').classList.toggle('hidden', !state.notice);
 
@@ -2914,9 +3039,17 @@
         </a>
       `).join('');
 
-      // Render Packages
-      document.getElementById('app-packages-list').innerHTML = state.packages.map(p => {
-        const isCurrent = p.id === state.currentPackageId;
+      // Render Packages: ONLY PPPoE in PPPoE mode, ONLY Hotspot in Hotspot mode!
+      const filteredPackages = state.packages.filter(p => isHotspot ? p.type === 'Hotspot' : p.type === 'PPPoE');
+      const activePackageId = isHotspot ? state.currentHotspotPackageId : state.currentPppoePackageId;
+
+      const titleEl = document.getElementById('sec-packages-title');
+      if (titleEl) {
+        titleEl.innerText = isHotspot ? 'Hotspot Voucher Packages (ভাউচার প্যাকেজ)' : 'PPPoE Monthly Packages (প্যাকেজ পরিবর্তন)';
+      }
+
+      document.getElementById('app-packages-list').innerHTML = filteredPackages.map(p => {
+        const isCurrent = p.id === activePackageId;
         return `
           <div class="bg-white rounded-xl p-2.5 border ${isCurrent ? 'border-indigo-500 ring-1 ring-indigo-500/20' : 'border-slate-200'} shadow-sm flex items-center justify-between gap-2">
             <div>
@@ -2929,30 +3062,36 @@
             </div>
             <div class="text-right shrink-0">
               <p class="text-xs font-extrabold text-indigo-700">৳ ${p.price}</p>
-              ${!isCurrent ? `<button onclick="switchCustomerPackage(${p.id})" class="mt-0.5 text-[9px] font-bold px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">Switch</button>` : ''}
+              ${!isCurrent ? `<button onclick="switchCustomerPackage(${p.id})" class="mt-0.5 text-[9px] font-bold px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">${isHotspot ? 'Buy Card' : 'Switch'}</button>` : ''}
             </div>
           </div>
         `;
       }).join('');
 
-      // Guest Package Dropdown
-      document.getElementById('guest-package').innerHTML = state.packages.map(p => `
-        <option value="${p.name} (৳${p.price})">${p.name} — ${p.speed} (৳${p.price})</option>
+      // Guest Package Dropdown (PPPoE packages with fiber line setup)
+      document.getElementById('guest-package').innerHTML = state.packages.filter(p => p.type === 'PPPoE').map(p => `
+        <option value="${p.name} (৳${p.price}/Month)">${p.name} — ${p.speed} (৳${p.price}/Month) + Optical Fiber Line Setup</option>
       `).join('');
 
-      // History
-      document.getElementById('app-history-list').innerHTML = state.history.slice(0, 4).map(h => `
+      // Render History: ONLY PPPoE invoices in PPPoE mode, ONLY Hotspot vouchers in Hotspot mode!
+      const filteredHistory = state.history.filter(h => isHotspot ? h.type === 'Hotspot' : (h.type === 'PPPoE' || !h.type));
+      const histTitleEl = document.getElementById('sec-history-title');
+      if (histTitleEl) {
+        histTitleEl.innerText = isHotspot ? 'Hotspot Voucher Purchase History' : 'PPPoE Monthly Bill Invoices';
+      }
+
+      document.getElementById('app-history-list').innerHTML = filteredHistory.length ? filteredHistory.slice(0, 4).map(h => `
         <div class="flex items-center justify-between text-xs py-1 border-b border-slate-100 last:border-0">
           <div>
-            <p class="font-bold text-slate-700 text-[11px]">${h.id} <span class="font-normal text-slate-400">• ${h.gateway}</span></p>
-            <p class="text-[9px] text-slate-400">${h.date}</p>
+            <p class="font-bold text-slate-700 text-[11px]">${h.title || h.id} <span class="font-normal text-slate-400">• ${h.gateway}</span></p>
+            <p class="text-[9px] text-slate-400 font-mono">${h.id} &bull; ${h.date}</p>
           </div>
           <div class="text-right">
             <p class="font-bold text-emerald-600 text-[11px]">৳ ${h.amount}</p>
-            <span class="text-[8px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-700">${h.status}</span>
+            <span class="text-[8px] font-bold px-1.5 py-0.2 rounded-full ${h.status === 'Paid' || h.status === 'Active' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}">${h.status}</span>
           </div>
         </div>
-      `).join('');
+      `).join('') : `<p class="text-[10px] text-slate-400 text-center py-2">No transaction history found.</p>`;
     }
 
     function renderConnectedDevices() {
