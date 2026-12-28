@@ -1,0 +1,3377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Torongo ISP Billing & NetFinder Pro — Diagnostic & Self-Care Suite</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Google Fonts: Inter & Hind Siliguri (for crisp Bengali text) -->
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Hind Siliguri', sans-serif;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.6);
+    }
+    @keyframes marquee {
+      0% { transform: translateX(100%); }
+      100% { transform: translateX(-100%); }
+    }
+    .animate-marquee {
+      display: inline-block;
+      white-space: nowrap;
+      animation: marquee 18s linear infinite;
+    }
+    .animate-marquee:hover {
+      animation-play-state: paused;
+    }
+    .phone-frame {
+      box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.35), 0 0 0 10px #0f172a, 0 0 0 12px #334155;
+    }
+    @keyframes ping-slow {
+      75%, 100% { transform: scale(1.8); opacity: 0; }
+    }
+    .animate-ping-slow {
+      animation: ping-slow 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+    .bw-bar {
+      transition: height 0.45s ease-out;
+    }
+    /* Ring Gauge animation */
+    .ring-circle {
+      transition: stroke-dashoffset 0.6s ease, stroke 0.3s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+    /* Speedometer needle */
+    .needle-transition {
+      transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+      transform-origin: bottom center;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- TOP GLOBAL NAVIGATION & VIEW SWITCHER -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40 shadow-lg">
+    <div class="max-w-[1680px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-400 flex items-center justify-center shadow-md">
+          <i class="fa-solid fa-network-wired text-white text-lg"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-base sm:text-lg leading-tight tracking-tight flex items-center gap-2">
+            Torongo <span class="text-emerald-400">NetFinder Pro</span>
+            <span class="hidden sm:inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">v2.4 Prototype</span>
+          </h1>
+          <p class="text-[11px] text-slate-400">ISP Billing • Network Diagnostics • Community Outages • SIP & Remote Router</p>
+        </div>
+      </div>
+
+      <!-- View Mode Switcher -->
+      <div class="flex items-center bg-slate-800/90 p-1 rounded-xl border border-slate-700/80 shadow-inner">
+        <button onclick="setViewMode('app')" id="btn-view-app" class="view-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+          <i class="fa-solid fa-mobile-screen-button"></i>
+          <span>Customer App</span>
+        </button>
+        <button onclick="setViewMode('split')" id="btn-view-split" class="view-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+          <i class="fa-solid fa-table-columns"></i>
+          <span>Split View</span>
+        </button>
+        <button onclick="setViewMode('admin')" id="btn-view-admin" class="view-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+          <i class="fa-solid fa-sliders"></i>
+          <span>Admin & NOC</span>
+        </button>
+      </div>
+
+      <!-- Quick Actions / Reset -->
+      <div class="flex items-center gap-2">
+        <button onclick="toggleHighLoadSimulation()" id="btn-high-load" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 transition flex items-center gap-1.5" title="Toggle CPU/RAM load to test decision rules">
+          <i class="fa-solid fa-bolt"></i> <span class="hidden sm:inline">Simulate Device Load</span>
+        </button>
+        <button onclick="resetDemoData()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1.5" title="Reset all settings to default">
+          <i class="fa-solid fa-rotate-left"></i> <span class="hidden sm:inline">Reset</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- DISASTER BROADCAST EMERGENCY BANNER (If Active) -->
+  <div id="global-disaster-banner" class="hidden bg-rose-600 text-white px-4 py-2.5 text-xs font-semibold shadow-md border-b border-rose-700">
+    <div class="max-w-[1680px] mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-white animate-ping"></span>
+        <i class="fa-solid fa-triangle-exclamation text-sm"></i>
+        <span id="disaster-banner-text">জরুরি ডিজাস্টার নোটিশ: সাবমেরিন ক্যাবল মেইনটেন্যান্সের কারণে আন্তর্জাতিক গেমিং পিং সাময়িক বৃদ্ধি পেতে পারে।</span>
+      </div>
+      <button onclick="dismissDisasterBanner()" class="text-rose-100 hover:text-white px-2 py-0.5 rounded text-[11px] bg-rose-700">Dismiss</button>
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 max-w-[1680px] w-full mx-auto p-3 sm:p-5">
+    <div id="workspace-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- ========================================================= -->
+      <!-- 1. ADMIN CONTROL & NOC DASHBOARD                          -->
+      <!-- ========================================================= -->
+      <section id="admin-panel-wrapper" class="lg:col-span-7 xl:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+        <!-- Admin Header -->
+        <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-bold text-base text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-server text-indigo-600"></i>
+              <span>ISP Admin & NOC Command Center</span>
+            </h2>
+            <p class="text-xs text-slate-500">Autonomous ISP Control • Community Outages • FTTH GIS • Remote Router Relay • PBX</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              ASN 139128 (Torongo Net)
+            </span>
+          </div>
+        </div>
+
+        <!-- Admin Tabs Navigation -->
+        <div class="flex border-b border-slate-200 px-4 pt-2 bg-slate-50/40 overflow-x-auto custom-scroll gap-1">
+          <button onclick="setAdminTab('toggles')" id="admin-tab-toggles" class="admin-tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-toggle-on"></i> Feature Toggles
+          </button>
+          <button onclick="setAdminTab('outages')" id="admin-tab-outages" class="admin-tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-satellite-dish"></i> Community Outages & Disaster
+          </button>
+          <button onclick="setAdminTab('gis')" id="admin-tab-gis" class="admin-tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-map-location-dot"></i> FTTH GIS & Dispatch
+          </button>
+          <button onclick="setAdminTab('remote')" id="admin-tab-remote" class="admin-tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-shield-halved"></i> Remote Relays & Provisioning
+          </button>
+          <button onclick="setAdminTab('sip')" id="admin-tab-sip" class="admin-tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-headset"></i> SIP PBX & ASN Speedtest
+          </button>
+          <button onclick="setAdminTab('mikrotik')" id="admin-tab-mikrotik" class="admin-tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-server text-emerald-500"></i> Live MikroTik Monitor
+          </button>
+          <button onclick="setAdminTab('movies')" id="admin-tab-movies" class="admin-tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-film"></i> BDIX Movies
+          </button>
+          <button onclick="setAdminTab('packages')" id="admin-tab-packages" class="admin-tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-box-open"></i> Packages
+          </button>
+          <button onclick="setAdminTab('policies')" id="admin-tab-policies" class="admin-tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-file-contract"></i> Policies & Notice
+          </button>
+          <button onclick="setAdminTab('requests')" id="admin-tab-requests" class="admin-tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 transition flex items-center gap-1.5 relative">
+            <i class="fa-solid fa-user-plus"></i> Guest Requests
+            <span id="admin-req-badge" class="ml-1 px-1.5 py-0.5 text-[10px] font-bold bg-rose-500 text-white rounded-full hidden">0</span>
+          </button>
+        </div>
+
+        <!-- Admin Tab Contents -->
+        <div class="p-5 flex-1 overflow-y-auto custom-scroll max-h-[720px]">
+
+          <!-- TAB 1: FEATURE TOGGLES -->
+          <div id="admin-content-toggles" class="admin-tab-content space-y-4">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+              <div>
+                <h3 class="text-sm font-bold text-slate-800">Dynamic Feature Toggles</h3>
+                <p class="text-xs text-slate-500">Toggle modules ON/OFF in real-time. Changes reflect instantly in Customer Self-Care.</p>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="bulkToggleFeatures(true)" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition">Enable All</button>
+                <button onclick="bulkToggleFeatures(false)" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Disable All</button>
+              </div>
+            </div>
+            <div id="toggles-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <!-- TAB 2: COMMUNITY OUTAGES & DISASTER -->
+          <div id="admin-content-outages" class="admin-tab-content hidden space-y-5">
+            <!-- Disaster Broadcast Trigger -->
+            <div class="bg-gradient-to-r from-rose-50 to-amber-50 border border-rose-200 rounded-xl p-4 shadow-sm">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <h4 class="text-sm font-bold text-rose-900 flex items-center gap-2">
+                  <i class="fa-solid fa-bullhorn text-rose-600"></i> Disaster & Outage Broadcast Console
+                </h4>
+                <span class="text-[10px] uppercase font-extrabold px-2 py-0.5 rounded bg-rose-200 text-rose-800">Emergency Alert</span>
+              </div>
+              <p class="text-xs text-slate-600 mb-3">Broadcast emergency message to all customer apps, email and push notifications immediately.</p>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input type="text" id="admin-disaster-input" value="জরুরি নোটিশ: বিটিসিএল সাবমেরিন ক্যাবল মেইনটেন্যান্স চলছে। আন্তর্জাতিক গেমিং পিং সাময়িক হাই থাকতে পারে।" class="flex-1 px-3 py-2 text-xs rounded-lg border border-rose-300 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+                <button onclick="triggerDisasterBroadcast()" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 shrink-0">
+                  <i class="fa-solid fa-paper-plane"></i> Broadcast Now
+                </button>
+                <button onclick="clearDisasterBroadcast()" class="px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-xs font-bold transition shrink-0">
+                  Clear
+                </button>
+              </div>
+            </div>
+
+            <!-- Service Status Catalog Overrides -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4">
+              <h4 class="text-sm font-bold text-slate-800 mb-2 flex items-center gap-2">
+                <i class="fa-solid fa-server text-indigo-600"></i> Game & Service Outage Overrides (Bangladesh / Torongo)
+              </h4>
+              <p class="text-xs text-slate-500 mb-3">Manually toggle game & CDN status if upstream latency or BDIX routing degrades.</p>
+              <div id="admin-services-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                <!-- Injected by JS -->
+              </div>
+            </div>
+
+            <!-- Ingested Community Reports Stream -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4">
+              <div class="flex items-center justify-between mb-3">
+                <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                  <i class="fa-solid fa-comments text-amber-600"></i> Live Community Reports & Comments Moderation
+                </h4>
+                <span class="text-xs text-slate-500">Real-time crowdsourced reports</span>
+              </div>
+              <div id="admin-comments-list" class="space-y-2.5 max-h-60 overflow-y-auto custom-scroll">
+                <!-- Injected by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: FTTH GIS & DISPATCH -->
+          <div id="admin-content-gis" class="admin-tab-content hidden space-y-5">
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+              <div class="flex items-center justify-between mb-2">
+                <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                  <i class="fa-solid fa-map-pin text-emerald-600"></i> FTTH Splitter Map & Fiber Distance Calculator
+                </h4>
+                <span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">OLT-02 • PON 4 Active</span>
+              </div>
+              <p class="text-xs text-slate-500 mb-3">Calculates approximate drop cable distance (~180m) from closest splitter box to client GPS coordinates.</p>
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-white p-3 rounded-xl border border-slate-200 text-xs">
+                <div>
+                  <span class="text-slate-400 block text-[10px]">Reference OLT</span>
+                  <p class="font-bold text-slate-800">Mirpur-10 Main Core OLT</p>
+                </div>
+                <div>
+                  <span class="text-slate-400 block text-[10px]">Nearest Splitter Box</span>
+                  <p class="font-bold text-slate-800">SP-M10-A4 (Port 6/8 Free)</p>
+                </div>
+                <div>
+                  <span class="text-slate-400 block text-[10px]">Estimated Drop Distance</span>
+                  <p class="font-bold text-emerald-600">~180 Meters (Opt. Power: -19.4 dBm)</p>
+                </div>
+                <div>
+                  <span class="text-slate-400 block text-[10px]">Assigned Lineman</span>
+                  <p class="font-bold text-indigo-700">MD Kawsar (Team #04)</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Field Dispatch Requests Table -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4">
+              <h4 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-truck-fast text-indigo-600"></i> Field Dispatch & Line Shifting Inbox
+              </h4>
+              <div id="admin-dispatch-list" class="space-y-3">
+                <!-- Injected by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 4: REMOTE RELAYS & PROVISIONING -->
+          <div id="admin-content-remote" class="admin-tab-content hidden space-y-5">
+            <!-- Active 30:00 Remote Router Sessions -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4">
+              <div class="flex items-center justify-between mb-2">
+                <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                  <i class="fa-solid fa-key text-amber-600"></i> Active 30-Minute Remote Router Login Sessions
+                </h4>
+                <span class="text-xs text-slate-500">Short-lived signed tokens</span>
+              </div>
+              <p class="text-xs text-slate-500 mb-3">Engineers access client router web portal securely via relay without port-forwarding or side-loading.</p>
+              <div id="admin-remote-sessions-list" class="space-y-2.5">
+                <!-- Injected by JS -->
+              </div>
+            </div>
+
+            <!-- Zero-Internet Provisioning Tokens -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+              <h4 class="text-sm font-bold text-slate-800 mb-1 flex items-center gap-2">
+                <i class="fa-solid fa-wand-magic-sparkles text-indigo-600"></i> Zero-Internet / Reset Router Provisioning Relays
+              </h4>
+              <p class="text-xs text-slate-500 mb-3">When a customer resets their router, mobile data handles signaling while Wi-Fi-bound sockets configure PPPoE.</p>
+              <div class="bg-white p-3 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div>
+                  <p class="font-bold text-slate-800">Relay URL: <span class="font-mono text-indigo-600">https://ispfindr.com/rh/tok_active_882</span></p>
+                  <p class="text-[11px] text-slate-500">Target Router: 192.168.0.1 • Protocol: HTTP/PPPoE WAN Auto-Inject</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Dual-Network Socket Ready</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 5: SIP PBX & ASN SPEEDTEST -->
+          <div id="admin-content-sip" class="admin-tab-content hidden space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <!-- SIP Configuration -->
+              <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+                <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                  <i class="fa-solid fa-phone-volume text-emerald-600"></i> In-App SIP PBX Trunk Settings
+                </h4>
+                <div class="space-y-2 text-xs">
+                  <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Asterisk / FreePBX Gateway Host</label>
+                    <input type="text" id="sip-host" value="sip.torongo.net:5060" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 font-mono" />
+                  </div>
+                  <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Dedicated Customer SIP Domain</label>
+                    <input type="text" id="sip-domain" value="hotline.ispfindr.internal" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 font-mono" />
+                  </div>
+                  <div class="flex items-center justify-between pt-1">
+                    <span class="text-[11px] text-slate-500">Active NOC Extension: <b class="text-slate-800">8001 (Level 2 NOC)</b></span>
+                    <button onclick="showToast('SIP PBX configuration saved!', 'success')" class="px-3 py-1 bg-indigo-600 text-white rounded-lg font-bold text-[11px]">Save Trunk</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ASN Speedtest Endpoint Configuration -->
+              <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+                <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                  <i class="fa-solid fa-gauge-high text-sky-600"></i> Local ASN-Bound Speedtest Hosting
+                </h4>
+                <div class="space-y-2 text-xs">
+                  <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Local Speedtest Host Node</label>
+                    <input type="text" id="speedtest-node" value="speed.torongo.net (ASN 139128)" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 font-mono" />
+                  </div>
+                  <div>
+                    <label class="block font-semibold text-slate-700 mb-1">BDIX Peering Capacity</label>
+                    <input type="text" id="bdix-capacity" value="10 Gbps Direct Core BDIX Peer" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 font-mono" />
+                  </div>
+                  <div class="flex items-center justify-between pt-1">
+                    <span class="text-[11px] text-slate-500">Latency to Client: <b class="text-emerald-600">4 ms</b></span>
+                    <button onclick="showToast('Local Speedtest node active!', 'success')" class="px-3 py-1 bg-sky-600 text-white rounded-lg font-bold text-[11px]">Update Node</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SIP Call Logs (CDR) -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4">
+              <h4 class="text-sm font-bold text-slate-800 mb-2 flex items-center gap-2">
+                <i class="fa-solid fa-list-check text-indigo-600"></i> Recent In-App SIP VoIP Call Logs (CDR)
+              </h4>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                    <tr>
+                      <th class="p-2">Call ID</th>
+                      <th class="p-2">Customer</th>
+                      <th class="p-2">Engineer</th>
+                      <th class="p-2">Duration</th>
+                      <th class="p-2">MOS Quality</th>
+                      <th class="p-2">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-sip-cdr-tbody" class="divide-y divide-slate-100">
+                    <!-- Injected by JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB MIKROTIK: LIVE MIKROTIK MONITOR -->
+          <div id="admin-content-mikrotik" class="admin-tab-content hidden space-y-5">
+            <!-- RouterOS Core Hardware & Health Status -->
+            <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-2xl p-4 shadow-sm border border-slate-800">
+              <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
+                <div class="flex items-center gap-3">
+                  <div class="w-12 h-12 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400 text-xl shadow-inner">
+                    <i class="fa-solid fa-server"></i>
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <h3 class="font-bold text-sm sm:text-base leading-tight">Torongo-Core-CCR2004</h3>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 flex items-center gap-1">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> RouterOS v7.16.2
+                      </span>
+                    </div>
+                    <p class="text-xs text-slate-300 mt-0.5">MikroTik CCR2004-16G-2S+ • ARM64 4 Cores @ 1700 MHz • API-SSL 8729 Connected</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 text-xs">
+                  <button onclick="flushMikrotikDns()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition flex items-center gap-1">
+                    <i class="fa-solid fa-broom"></i> Flush DNS
+                  </button>
+                  <button onclick="showToast('RouterOS .rsc backup script generated!', 'success')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold transition flex items-center gap-1">
+                    <i class="fa-solid fa-download"></i> Backup .rsc
+                  </button>
+                </div>
+              </div>
+
+              <!-- CPU, Memory, Temp, Uptime Grid -->
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-3 text-xs">
+                <div class="bg-white/5 p-2.5 rounded-xl border border-white/10">
+                  <span class="text-slate-400 block text-[10px]">Overall CPU Load</span>
+                  <p class="text-sm font-extrabold text-emerald-400 mt-0.5" id="mtk-cpu-total">17.4%</p>
+                  <div class="flex gap-1 mt-1.5">
+                    <div class="flex-1 bg-slate-800 h-1.5 rounded-full overflow-hidden"><div class="bg-emerald-400 h-full" style="width: 16%"></div></div>
+                    <div class="flex-1 bg-slate-800 h-1.5 rounded-full overflow-hidden"><div class="bg-emerald-400 h-full" style="width: 21%"></div></div>
+                    <div class="flex-1 bg-slate-800 h-1.5 rounded-full overflow-hidden"><div class="bg-emerald-400 h-full" style="width: 14%"></div></div>
+                    <div class="flex-1 bg-slate-800 h-1.5 rounded-full overflow-hidden"><div class="bg-emerald-400 h-full" style="width: 19%"></div></div>
+                  </div>
+                  <span class="text-[9px] text-slate-400 block mt-1">4 Cores Active</span>
+                </div>
+
+                <div class="bg-white/5 p-2.5 rounded-xl border border-white/10">
+                  <span class="text-slate-400 block text-[10px]">Free RAM / Total</span>
+                  <p class="text-sm font-extrabold text-sky-400 mt-0.5">3.4 GB / 4.0 GB</p>
+                  <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden mt-1.5">
+                    <div class="bg-sky-400 h-full" style="width: 15%"></div>
+                  </div>
+                  <span class="text-[9px] text-slate-400 block mt-1">15% Memory Used</span>
+                </div>
+
+                <div class="bg-white/5 p-2.5 rounded-xl border border-white/10">
+                  <span class="text-slate-400 block text-[10px]">Active PPPoE Sessions</span>
+                  <p class="text-sm font-extrabold text-indigo-300 mt-0.5">1,284 Online</p>
+                  <span class="text-[9px] text-emerald-400 block mt-1"><i class="fa-solid fa-circle-check"></i> 0 Dropped Packets</span>
+                </div>
+
+                <div class="bg-white/5 p-2.5 rounded-xl border border-white/10">
+                  <span class="text-slate-400 block text-[10px]">Active Hotspot Hosts</span>
+                  <p class="text-sm font-extrabold text-amber-300 mt-0.5">348 Users</p>
+                  <span class="text-[9px] text-slate-400 block mt-1">Bridge VLAN 602</span>
+                </div>
+
+                <div class="bg-white/5 p-2.5 rounded-xl border border-white/10 col-span-2 sm:col-span-1">
+                  <span class="text-slate-400 block text-[10px]">Hardware Temp & Uptime</span>
+                  <p class="text-xs font-extrabold text-slate-200 mt-0.5">41°C • 24.2V</p>
+                  <span class="text-[9px] font-mono text-emerald-400 block mt-1">Up: 42d 18h 24m</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Real-Time Interface Traffic Monitor (Rx / Tx) -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-network-wired text-indigo-600"></i> Real-time Interface Traffic Monitor (10G SFP+ / OLT / BDIX)
+                  </h4>
+                  <p class="text-xs text-slate-500">Live throughput streaming directly from MikroTik RouterOS interface counters.</p>
+                </div>
+                <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> Live 1s Polling
+                </span>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                    <tr>
+                      <th class="p-2.5 font-bold">Interface</th>
+                      <th class="p-2.5 font-bold">Role / Target</th>
+                      <th class="p-2.5 font-bold">Link Speed</th>
+                      <th class="p-2.5 font-bold">Download (Rx)</th>
+                      <th class="p-2.5 font-bold">Upload (Tx)</th>
+                      <th class="p-2.5 font-bold">Packets (PPS)</th>
+                      <th class="p-2.5 font-bold">Utilization</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-mtk-interfaces-tbody" class="divide-y divide-slate-100">
+                    <!-- Injected by JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Live PPPoE & Simple Queue Subscribers Monitor -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-emerald-600"></i> Live PPPoE Sessions & Simple Queue Real-time Monitor
+                  </h4>
+                  <p class="text-xs text-slate-500">Inspect real-time subscriber queues, token buckets, and one-click session reset.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <input type="text" id="mtk-queue-search" oninput="filterMtkQueues(this.value)" placeholder="Search username or IP..." class="px-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 w-48" />
+                </div>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                    <tr>
+                      <th class="p-2.5 font-bold">Subscriber</th>
+                      <th class="p-2.5 font-bold">Framed IP & MAC</th>
+                      <th class="p-2.5 font-bold">Profile / Queue Target</th>
+                      <th class="p-2.5 font-bold">Current Speed (Rx/Tx)</th>
+                      <th class="p-2.5 font-bold">Packet Drops</th>
+                      <th class="p-2.5 font-bold">Uptime</th>
+                      <th class="p-2.5 font-bold text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-mtk-queues-tbody" class="divide-y divide-slate-100">
+                    <!-- Injected by JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Live MikroTik RouterOS Terminal & System Log Console -->
+            <div class="bg-slate-950 text-slate-200 rounded-2xl p-4 shadow-sm border border-slate-800 space-y-2">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <div class="w-3 h-3 rounded-full bg-rose-500"></div>
+                  <div class="w-3 h-3 rounded-full bg-amber-500"></div>
+                  <div class="w-3 h-3 rounded-full bg-emerald-500"></div>
+                  <span class="text-xs font-mono font-bold text-slate-400 ml-1">Terminal: /log print follow • RouterOS Terminal</span>
+                </div>
+                <button onclick="clearMtkLogs()" class="text-[10px] text-slate-400 hover:text-white px-2 py-0.5 rounded bg-slate-800">Clear</button>
+              </div>
+              <div id="admin-mtk-logs-console" class="font-mono text-[11px] space-y-1 max-h-48 overflow-y-auto custom-scroll bg-black/40 p-3 rounded-xl border border-slate-800">
+                <!-- Injected by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 6: BDIX MOVIES -->
+          <div id="admin-content-movies" class="admin-tab-content hidden space-y-5">
+            <form id="add-movie-form" onsubmit="handleAddMovieServer(event)" class="bg-slate-50 border border-slate-200 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Server / FTP Name</label>
+                <input type="text" id="movie-name" required placeholder="e.g. Sam Online BDIX" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Thumbnail URL</label>
+                <input type="url" id="movie-thumb" placeholder="https://..." class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Server URL</label>
+                <input type="url" id="movie-url" required placeholder="http://172.16.50.5" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div class="sm:col-span-3 flex justify-end">
+                <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                  <i class="fa-solid fa-plus"></i> Add Movie Server
+                </button>
+              </div>
+            </form>
+            <div id="admin-movies-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+          </div>
+
+          <!-- TAB 7: PACKAGES -->
+          <div id="admin-content-packages" class="admin-tab-content hidden space-y-5">
+            <form id="add-package-form" onsubmit="handleAddPackage(event)" class="bg-slate-50 border border-slate-200 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-5 gap-3">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Package Name</label>
+                <input type="text" id="pkg-name" required placeholder="e.g. Gamer Ultra 50M" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Type</label>
+                <select id="pkg-type" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="PPPoE">PPPoE</option>
+                  <option value="Hotspot">Hotspot</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Speed</label>
+                <input type="text" id="pkg-speed" required placeholder="50 Mbps" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Price (BDT)</label>
+                <input type="number" id="pkg-price" required min="1" placeholder="1200" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div class="sm:col-span-5 flex justify-end">
+                <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                  <i class="fa-solid fa-plus"></i> Add Package
+                </button>
+              </div>
+            </form>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left text-xs sm:text-sm">
+                <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-2.5">Name</th>
+                    <th class="px-4 py-2.5">Type</th>
+                    <th class="px-4 py-2.5">Speed</th>
+                    <th class="px-4 py-2.5">Validity</th>
+                    <th class="px-4 py-2.5">Price</th>
+                    <th class="px-4 py-2.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-packages-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- TAB 8: POLICIES & NOTICE -->
+          <div id="admin-content-policies" class="admin-tab-content hidden space-y-5">
+            <div class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Customer App Top Notice Marquee</label>
+                <input type="text" id="editor-notice" class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Terms of Service</label>
+                <textarea id="editor-terms" rows="4" class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Fair Usage & Privacy Policy</label>
+                <textarea id="editor-policy" rows="4" class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+              </div>
+              <div class="flex justify-end">
+                <button onclick="savePolicies()" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-sm">
+                  <i class="fa-solid fa-floppy-disk"></i> Save & Sync to App
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 9: GUEST REQUESTS -->
+          <div id="admin-content-requests" class="admin-tab-content hidden space-y-4">
+            <div id="admin-requests-list" class="space-y-3"></div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- 2. CUSTOMER SELF-CARE PHONE MOCKUP (5 Navigation Tabs)    -->
+      <!-- ========================================================= -->
+      <section id="app-preview-wrapper" class="lg:col-span-5 xl:col-span-4 flex flex-col items-center justify-start">
+
+        <!-- Mobile Frame Container -->
+        <div class="phone-frame w-full max-w-[390px] bg-slate-950 rounded-[44px] p-3 text-slate-800 border-[3px] border-slate-800 relative">
+
+          <!-- Dynamic Island / Speaker Notch -->
+          <div class="flex justify-center mb-1">
+            <div class="w-28 h-4 bg-slate-900 rounded-full flex items-center justify-center gap-1.5 px-2">
+              <span class="w-2 h-2 rounded-full bg-slate-800"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span class="w-10 h-1 bg-slate-800 rounded-full"></span>
+            </div>
+          </div>
+
+          <!-- Phone Inner Screen -->
+          <div class="bg-slate-100 rounded-[34px] overflow-hidden flex flex-col h-[740px] relative">
+
+            <!-- App Top Appbar -->
+            <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-4 pt-3 pb-3 shadow-md shrink-0">
+              <!-- Top Info Row -->
+              <div class="flex items-center justify-between text-[11px] mb-2 text-slate-300">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping-slow"></span>
+                  <span class="font-bold text-white tracking-wide">Torongo-Fiber-5G</span>
+                  <span class="text-[10px] px-1 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">ASN 139128</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="text-[10px] text-slate-400"><i class="fa-solid fa-battery-three-quarters text-emerald-400"></i> Saver ON</span>
+                </div>
+              </div>
+
+              <!-- User Greeting & Mode Badge -->
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <div class="w-8 h-8 rounded-full bg-indigo-600/80 border border-indigo-400/40 flex items-center justify-center font-bold text-xs text-white">
+                    RH
+                  </div>
+                  <div>
+                    <p class="text-xs font-bold leading-none" id="app-user-greeting">রাকিব হাসান</p>
+                    <p class="text-[10px] text-indigo-300 mt-0.5" id="app-user-sub">PPPoE User • Mirpur-10</p>
+                  </div>
+                </div>
+                <span id="app-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 flex items-center gap-1">
+                  <i class="fa-solid fa-circle-check text-[9px]"></i> Active
+                </span>
+              </div>
+
+              <!-- Mode Switcher (PPPoE / Hotspot / Guest) -->
+              <div class="mt-2.5 bg-black/25 p-0.5 rounded-xl flex border border-white/10 text-center">
+                <button onclick="setUserMode('pppoe')" id="mode-btn-pppoe" class="flex-1 py-1 rounded-lg text-[10px] font-semibold transition">PPPoE</button>
+                <button onclick="setUserMode('hotspot')" id="mode-btn-hotspot" class="flex-1 py-1 rounded-lg text-[10px] font-semibold transition">Hotspot</button>
+                <button onclick="setUserMode('guest')" id="mode-btn-guest" class="flex-1 py-1 rounded-lg text-[10px] font-semibold transition">Guest</button>
+              </div>
+            </div>
+
+            <!-- SCROLLABLE APP BODY -->
+            <div id="app-scroll-body" class="flex-1 overflow-y-auto custom-scroll px-3 py-2.5 space-y-3 pb-16">
+
+              <!-- App Notice Marquee -->
+              <div id="app-notice-banner" class="bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 flex items-center gap-1.5 overflow-hidden shadow-sm">
+                <i class="fa-solid fa-bullhorn text-amber-600 text-xs shrink-0"></i>
+                <div class="overflow-hidden w-full">
+                  <p id="app-notice-text" class="text-[10px] font-medium text-amber-800 animate-marquee"></p>
+                </div>
+              </div>
+
+              <!-- ============================================== -->
+              <!-- APP SCREEN 1: HOME TAB CONTENT                 -->
+              <!-- ============================================== -->
+              <div id="app-tab-screen-home" class="app-screen space-y-3">
+
+                <!-- 1. DEVICE HEALTH MONITORING (3 RINGS) -->
+                <div id="sec-device-health" class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/90">
+                  <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-1.5">
+                      <i class="fa-solid fa-mobile-screen text-indigo-600 text-xs"></i>
+                      <h3 class="text-xs font-bold text-slate-800">Device Health (This Phone)</h3>
+                    </div>
+                    <span id="health-overall-badge" class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Normal</span>
+                  </div>
+
+                  <!-- 3 Rings: CPU, RAM, Storage -->
+                  <div class="grid grid-cols-3 gap-2 text-center py-1">
+                    <!-- CPU Ring -->
+                    <div class="flex flex-col items-center">
+                      <div class="relative w-14 h-14">
+                        <svg class="w-14 h-14" viewBox="0 0 36 36">
+                          <path class="text-slate-100" stroke-width="3.5" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                          <path id="ring-cpu" class="ring-circle text-emerald-500" stroke-width="3.5" stroke-dasharray="100, 100" stroke-dashoffset="65" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                          <span id="txt-cpu-val" class="text-[11px] font-extrabold text-slate-800">35%</span>
+                        </div>
+                      </div>
+                      <span class="text-[10px] font-bold text-slate-600 mt-1">CPU Load</span>
+                    </div>
+
+                    <!-- RAM Ring -->
+                    <div class="flex flex-col items-center">
+                      <div class="relative w-14 h-14">
+                        <svg class="w-14 h-14" viewBox="0 0 36 36">
+                          <path class="text-slate-100" stroke-width="3.5" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                          <path id="ring-ram" class="ring-circle text-emerald-500" stroke-width="3.5" stroke-dasharray="100, 100" stroke-dashoffset="52" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                          <span id="txt-ram-val" class="text-[11px] font-extrabold text-slate-800">48%</span>
+                        </div>
+                      </div>
+                      <span class="text-[10px] font-bold text-slate-600 mt-1">RAM Used</span>
+                    </div>
+
+                    <!-- Storage Ring -->
+                    <div class="flex flex-col items-center">
+                      <div class="relative w-14 h-14">
+                        <svg class="w-14 h-14" viewBox="0 0 36 36">
+                          <path class="text-slate-100" stroke-width="3.5" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                          <path id="ring-storage" class="ring-circle text-emerald-500" stroke-width="3.5" stroke-dasharray="100, 100" stroke-dashoffset="38" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                          <span id="txt-storage-val" class="text-[11px] font-extrabold text-slate-800">62%</span>
+                        </div>
+                      </div>
+                      <span class="text-[10px] font-bold text-slate-600 mt-1">Storage</span>
+                    </div>
+                  </div>
+
+                  <!-- Dynamic Lag Diagnosis Note -->
+                  <div id="health-advice-box" class="mt-2 p-2 rounded-xl bg-slate-50 border border-slate-100 text-[10px] text-slate-600 flex items-start gap-1.5">
+                    <i id="health-advice-icon" class="fa-solid fa-circle-info text-emerald-600 mt-0.5 shrink-0"></i>
+                    <p id="health-advice-text">ফোন রিল্যাক্সড আছে। ব্যাকগ্রাউন্ড অটো-আপডেট বা ক্লাউড ব্যাকআপের কোনো ল্যাগ প্রেসার নেই।</p>
+                  </div>
+                </div>
+
+                <!-- 2. DIAGNOSTIC DECISION RULES ENGINE WIDGET -->
+                <div id="sec-decision-rules" class="bg-gradient-to-br from-indigo-900 to-slate-900 text-white rounded-2xl p-3 shadow-sm">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-300 flex items-center gap-1">
+                      <i class="fa-solid fa-microchip text-emerald-400"></i> AI Decision Rules
+                    </span>
+                    <button onclick="runInstantDiagnostic()" class="text-[9px] font-bold px-2 py-0.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-full transition">
+                      <i class="fa-solid fa-play text-[8px]"></i> Auto-Check
+                    </button>
+                  </div>
+                  <div id="decision-rule-verdict" class="bg-white/10 rounded-xl p-2 border border-white/10 text-[11px]">
+                    <p class="font-bold text-emerald-300 flex items-center gap-1.5">
+                      <i class="fa-solid fa-shield-check"></i> নেটওয়ার্ক ও পিং মসৃণ (6 ms)
+                    </p>
+                    <p class="text-[10px] text-slate-300 mt-0.5">
+                      গেটওয়ে লস 0%। গেম চলাকালীন ল্যাগ অনুভব হলে এটি ডিভাইস থ্রটলিং বা ব্যাকগ্রাউন্ড ডাউনলোড হতে পারে।
+                    </p>
+                  </div>
+                </div>
+
+                <!-- 3. REMAINING BALANCE & VALIDITY (PPPoE vs Hotspot) -->
+                <div id="sec-remaining" class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80">
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <span id="app-plan-label" class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Current Plan</span>
+                      <p id="app-userid" class="text-xs font-bold text-slate-800 mt-0.5">torongo_rakib (20 Mbps)</p>
+                      <p id="app-expiry-date" class="text-[10px] text-slate-500 mt-0.5 flex items-center gap-1">
+                        <i class="fa-regular fa-calendar text-indigo-500"></i> মেয়াদ শেষ: 12 Jan 2027
+                      </p>
+                    </div>
+                    <div class="text-right">
+                      <span id="app-days-label" class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Days Left</span>
+                      <p id="app-days-left" class="text-lg font-extrabold text-indigo-700 leading-tight">15</p>
+                      <span id="app-badge-status-mode" class="text-[9px] font-bold text-emerald-600">Active</span>
+                    </div>
+                  </div>
+                  <div id="app-billing-row" class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                    <div class="flex items-center gap-1">
+                      <span id="app-wallet-label" class="text-slate-500 text-[10px]">Wallet:</span>
+                      <span class="font-bold text-emerald-600">৳ <span id="app-wallet-balance">450</span></span>
+                    </div>
+                    <div class="flex items-center gap-1" id="app-due-container">
+                      <span id="app-due-label" class="text-slate-500 text-[10px]">Due:</span>
+                      <span class="font-bold text-rose-600">৳ <span id="app-due-amount">800</span></span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 4. LIVE MIKROTIK & BANDWIDTH SPEED MONITOR -->
+                <div id="sec-bandwidth" class="bg-slate-900 text-white rounded-2xl p-3 shadow-sm border border-slate-800">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-[10px] font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> Live MikroTik & Bandwidth Speed Monitor
+                    </span>
+                    <button onclick="openBandwidthModal()" class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 hover:bg-indigo-500/30 transition flex items-center gap-1">
+                      <i class="fa-solid fa-gauge-high"></i> Full Monitor
+                    </button>
+                  </div>
+
+                  <!-- Real-time Speed Gauges -->
+                  <div class="grid grid-cols-3 gap-1.5 mb-2 text-center bg-slate-800/80 p-2 rounded-xl border border-white/5">
+                    <div>
+                      <span class="text-[9px] text-slate-400 block font-medium">Download (Rx)</span>
+                      <p class="text-xs font-black text-emerald-400"><span id="bw-down">18.4</span> <span class="text-[9px] font-normal">Mbps</span></p>
+                    </div>
+                    <div>
+                      <span class="text-[9px] text-slate-400 block font-medium">Upload (Tx)</span>
+                      <p class="text-xs font-black text-sky-400"><span id="bw-up">6.2</span> <span class="text-[9px] font-normal">Mbps</span></p>
+                    </div>
+                    <div>
+                      <span class="text-[9px] text-slate-400 block font-medium">Router Ping</span>
+                      <p class="text-xs font-black text-amber-400"><span id="bw-ping">5</span> <span class="text-[9px] font-normal">ms</span></p>
+                    </div>
+                  </div>
+
+                  <!-- Streaming Sparkline Graph -->
+                  <div id="bw-graph" class="h-9 flex items-end justify-between gap-1 px-1"></div>
+
+                  <!-- MikroTik Queue & Traffic Split Details -->
+                  <div class="mt-2.5 pt-2 border-t border-slate-800 space-y-1.5 text-[10px]">
+                    <div class="flex items-center justify-between">
+                      <span class="text-slate-400 flex items-center gap-1"><i class="fa-solid fa-server text-emerald-400 text-[9px]"></i> MikroTik Queue:</span>
+                      <span class="font-mono font-bold text-emerald-400">torongo_rakib [20M/20M]</span>
+                    </div>
+
+                    <!-- Traffic Composition Bar -->
+                    <div>
+                      <div class="flex justify-between text-[9px] text-slate-400 mb-0.5">
+                        <span>Traffic Split: <b class="text-emerald-400">BDIX 74%</b> • <b class="text-sky-400">IIG 21%</b> • <b class="text-amber-400">Game 5%</b></span>
+                        <span class="font-mono text-slate-300">1,420 PPS</span>
+                      </div>
+                      <div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden flex">
+                        <div class="bg-emerald-400 h-full" style="width: 74%"></div>
+                        <div class="bg-sky-400 h-full" style="width: 21%"></div>
+                        <div class="bg-amber-400 h-full" style="width: 5%"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 5. QUICK ACTIONS (PPPoE vs Hotspot Dynamic) -->
+                <div class="grid grid-cols-2 gap-2" id="sec-quick-actions">
+                  <button id="btn-due-pay" onclick="openPayModal('due')" class="bg-white hover:bg-rose-50/60 border border-slate-200 rounded-xl p-2.5 flex items-center gap-2 shadow-sm transition text-left">
+                    <div class="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 text-xs">
+                      <i class="fa-solid fa-receipt"></i>
+                    </div>
+                    <div>
+                      <p class="text-[11px] font-bold text-slate-800 leading-tight" id="btn-due-title">Pay Due Bill</p>
+                      <p class="text-[9px] text-slate-400" id="btn-due-sub">বকেয়া বিল</p>
+                    </div>
+                  </button>
+                  <button id="btn-recharge" onclick="openPayModal('recharge')" class="bg-white hover:bg-emerald-50/60 border border-slate-200 rounded-xl p-2.5 flex items-center gap-2 shadow-sm transition text-left">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 text-xs" id="btn-recharge-icon">
+                      <i class="fa-solid fa-wallet"></i>
+                    </div>
+                    <div>
+                      <p class="text-[11px] font-bold text-slate-800 leading-tight" id="btn-recharge-title">Recharge Wallet</p>
+                      <p class="text-[9px] text-slate-400" id="btn-recharge-sub">ব্যালেন্স রিচার্জ</p>
+                    </div>
+                  </button>
+                  <!-- Hotspot only action button -->
+                  <button id="btn-hotspot-logout" onclick="toggleHotspotAuth()" class="hidden bg-white hover:bg-amber-50/60 border border-slate-200 rounded-xl p-2.5 flex items-center gap-2 shadow-sm transition text-left">
+                    <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 text-xs">
+                      <i class="fa-solid fa-right-from-bracket"></i>
+                    </div>
+                    <div>
+                      <p class="text-[11px] font-bold text-slate-800 leading-tight">Hotspot Logout</p>
+                      <p class="text-[9px] text-slate-400">লগআউট / রিবাইন্ড</p>
+                    </div>
+                  </button>
+                </div>
+
+                <!-- 6. BDIX MOVIES (Existing) -->
+                <div id="sec-movies" class="space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <h4 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                      <i class="fa-solid fa-clapperboard text-indigo-600 text-xs"></i> BDIX Movie & FTP Servers
+                    </h4>
+                    <span class="text-[9px] text-slate-400 font-semibold">100 Mbps</span>
+                  </div>
+                  <div id="app-movies-grid" class="flex gap-2 overflow-x-auto custom-scroll pb-1"></div>
+                </div>
+
+                <!-- 7. PACKAGES (PPPoE vs Hotspot Dedicated Filter) -->
+                <div id="sec-packages" class="space-y-1.5">
+                  <h4 class="text-xs font-bold text-slate-800 flex items-center gap-1.5" id="sec-packages-heading">
+                    <i class="fa-solid fa-box-open text-indigo-600 text-xs"></i> <span id="sec-packages-title">PPPoE Packages (প্যাকেজ পরিবর্তন)</span>
+                  </h4>
+                  <div id="app-packages-list" class="space-y-1.5"></div>
+                </div>
+
+                <!-- 8. RECENT BILLING HISTORY (PPPoE Invoices vs Hotspot Vouchers) -->
+                <div id="sec-history" class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 space-y-2">
+                  <h4 class="text-xs font-bold text-slate-800 flex items-center justify-between">
+                    <span class="flex items-center gap-1.5" id="sec-history-heading">
+                      <i class="fa-solid fa-clock-rotate-left text-indigo-600"></i> <span id="sec-history-title">PPPoE Payment History</span>
+                    </span>
+                  </h4>
+                  <div id="app-history-list" class="space-y-1.5"></div>
+                </div>
+
+              </div>
+
+              <!-- ============================================== -->
+              <!-- APP SCREEN 2: WI-FI & INTERFERENCE TAB         -->
+              <!-- ============================================== -->
+              <div id="app-tab-screen-wifi" class="app-screen hidden space-y-3">
+
+                <!-- Real-time Signal Strength Meter -->
+                <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
+                  <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                      <i class="fa-solid fa-wifi text-emerald-600"></i> Real-time Wi-Fi Signal
+                    </h3>
+                    <span id="wifi-rssi-badge" class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">-42 dBm (Excellent)</span>
+                  </div>
+
+                  <!-- Visual RSSI Gauge -->
+                  <div class="space-y-1">
+                    <div class="h-3 w-full bg-slate-100 rounded-full overflow-hidden p-0.5">
+                      <div id="wifi-signal-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-500" style="width: 88%"></div>
+                    </div>
+                    <div class="flex justify-between text-[9px] text-slate-400">
+                      <span>Weak (-85 dBm)</span>
+                      <span>Fair (-65 dBm)</span>
+                      <span>Strong (-40 dBm)</span>
+                    </div>
+                  </div>
+
+                  <!-- Room Walkthrough Guide -->
+                  <div class="mt-2.5 p-2 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between text-[10px]">
+                    <div>
+                      <p class="font-bold text-slate-700">Room Walkthrough Mode</p>
+                      <p class="text-slate-500 text-[9px]">ঘরে ঘুরে দুর্বল স্পটগুলো চেক করুন</p>
+                    </div>
+                    <button onclick="simulateWalkthrough()" class="px-2 py-1 bg-indigo-50 text-indigo-700 font-bold rounded-lg text-[9px] hover:bg-indigo-100 transition">
+                      Walk Test
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Channel Advisor & Crowding Spectrum -->
+                <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <h3 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                      <i class="fa-solid fa-chart-simple text-indigo-600"></i> Channel Crowding Advisor
+                    </h3>
+                    <span class="text-[9px] font-bold text-slate-400">2.4G vs 5G</span>
+                  </div>
+
+                  <!-- 2.4 GHz vs 5 GHz visual bars -->
+                  <div class="space-y-2 mt-2">
+                    <div>
+                      <div class="flex justify-between text-[10px] text-slate-600 mb-0.5">
+                        <span>2.4 GHz Band (Ch 1, 6, 11)</span>
+                        <span class="text-rose-600 font-bold">Very Crowded (11 APs)</span>
+                      </div>
+                      <div class="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full bg-rose-500 rounded-full" style="width: 85%"></div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <div class="flex justify-between text-[10px] text-slate-600 mb-0.5">
+                        <span>5 GHz Band (Ch 36, 44, 149)</span>
+                        <span class="text-emerald-600 font-bold">Clear & Clean (1 AP)</span>
+                      </div>
+                      <div class="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full bg-emerald-500 rounded-full" style="width: 18%"></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Bluetooth Interference Hint -->
+                  <div class="mt-3 p-2 rounded-xl bg-amber-50 border border-amber-200/60 text-[10px] text-amber-900 flex items-start gap-1.5">
+                    <i class="fa-brands fa-bluetooth-b text-amber-600 mt-0.5 text-xs"></i>
+                    <div>
+                      <p class="font-bold leading-tight">Bluetooth & 2.4GHz ইন্টারফারেন্স সতর্কতা</p>
+                      <p class="text-[9px] text-amber-800 mt-0.5">সাজেশন: 5 GHz ব্যান্ডে শিফট করুন। এটি ব্লুটুথ ও প্রতিবেশী রাউটার থেকে সম্পূর্ণ মুক্ত ও ল্যাগ-ফ্রি।</p>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Connected Devices List -->
+                <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
+                  <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                      <i class="fa-solid fa-laptop text-indigo-600"></i> Connected Devices (<span id="devices-count">4</span>)
+                    </h3>
+                    <button onclick="scanConnectedDevices()" class="text-[10px] font-bold text-indigo-600 hover:text-indigo-800">
+                      <i class="fa-solid fa-rotate"></i> Scan
+                    </button>
+                  </div>
+                  <div id="wifi-devices-list" class="space-y-1.5">
+                    <!-- Injected via JS -->
+                  </div>
+                </div>
+
+                <!-- One-Tap Router Access -->
+                <div class="bg-gradient-to-r from-slate-900 to-indigo-950 text-white rounded-2xl p-3.5 shadow-sm">
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <h4 class="text-xs font-bold">One-Tap Router Access</h4>
+                      <p class="text-[10px] text-slate-300">Gateway: 192.168.0.1 (No browser needed)</p>
+                    </div>
+                    <button onclick="openInAppRouterModal()" class="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-bold transition flex items-center gap-1 shadow">
+                      <i class="fa-solid fa-arrow-up-right-from-square"></i> Open Page
+                    </button>
+                  </div>
+                </div>
+
+              </div>
+
+              <!-- ============================================== -->
+              <!-- APP SCREEN 3: TRACKER, PING & SPEEDTEST        -->
+              <!-- ============================================== -->
+              <div id="app-tab-screen-tracker" class="app-screen hidden space-y-3">
+
+                <!-- 1. Background Full Check & Shareable Report -->
+                <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl p-3.5 shadow-sm border border-slate-700/60">
+                  <div class="flex items-center justify-between mb-2">
+                    <div>
+                      <h3 class="text-xs font-bold flex items-center gap-1.5">
+                        <i class="fa-solid fa-clipboard-check text-emerald-400"></i> Background Full Check
+                      </h3>
+                      <p class="text-[9px] text-slate-300">গেম/কাজের আগে চালু করে ল্যাগ রেকর্ড করুন</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                      <input type="checkbox" id="chk-bg-recorder" onchange="toggleBackgroundRecorder(this.checked)" class="sr-only peer">
+                      <div class="w-9 h-5 bg-slate-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+                    </label>
+                  </div>
+
+                  <div id="bg-recorder-stats" class="grid grid-cols-3 gap-2 bg-slate-800/80 p-2 rounded-xl text-center text-[10px]">
+                    <div>
+                      <span class="text-slate-400 block text-[9px]">Elapsed</span>
+                      <span id="bg-rec-time" class="font-bold font-mono text-emerald-400">00:00:00</span>
+                    </div>
+                    <div>
+                      <span class="text-slate-400 block text-[9px]">Pings Logged</span>
+                      <span id="bg-rec-count" class="font-bold text-white">0</span>
+                    </div>
+                    <div>
+                      <span class="text-slate-400 block text-[9px]">Drops / Spikes</span>
+                      <span id="bg-rec-drops" class="font-bold text-rose-400">0</span>
+                    </div>
+                  </div>
+
+                  <button onclick="generateShareableReport()" class="w-full mt-2 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-file-export"></i> Stop & Generate Shareable Report
+                  </button>
+                </div>
+
+                <!-- 2. Active Match Server IP Tracker -->
+                <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
+                  <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                      <i class="fa-solid fa-crosshairs text-rose-600"></i> Active Match Server IP Tracker
+                    </h3>
+                    <span class="text-[9px] font-bold text-slate-400">Auto Traffic Rank</span>
+                  </div>
+                  <div id="match-ips-list" class="space-y-1.5 text-xs">
+                    <!-- Injected via JS -->
+                  </div>
+                </div>
+
+                <!-- 3. Hop-by-Hop Traceroute Engine -->
+                <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <h3 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                      <i class="fa-solid fa-route text-indigo-600"></i> Live Hop-by-Hop Traceroute
+                    </h3>
+                    <button onclick="runTracerouteTest()" class="text-[10px] font-bold text-indigo-600 hover:text-indigo-800">
+                      <i class="fa-solid fa-play text-[8px]"></i> Trace
+                    </button>
+                  </div>
+                  <p class="text-[9px] text-slate-400 mb-2">Target: Free Fire SG Gateway (128.199.202.45)</p>
+
+                  <div id="traceroute-hops-container" class="space-y-1.5">
+                    <!-- Injected via JS -->
+                  </div>
+
+                  <!-- Tooltip note on UDP vs ICMP -->
+                  <div class="mt-2.5 p-2 rounded-xl bg-slate-50 border border-slate-200/60 text-[9px] text-slate-500">
+                    <p><b class="text-slate-700">UDP গেম vs ICMP পিং-ব্লক:</b> কিছু বিদেশি নোড সিকিউরিটির জন্য ICMP ড্রপ করে কিন্তু UDP গেম ট্রাফিক সম্পূর্ণ স্বাভাবিক থাকে।</p>
+                  </div>
+                </div>
+
+                <!-- 4. Local / ASN-Bound Speedtest Hosting -->
+                <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
+                  <div class="flex items-center justify-between mb-2">
+                    <div>
+                      <h3 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                        <i class="fa-solid fa-gauge-high text-sky-600"></i> Local Speed Test Hosting
+                      </h3>
+                      <p class="text-[9px] text-slate-400">Torongo Net BDIX Node (ASN 139128)</p>
+                    </div>
+                    <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-sky-100 text-sky-800">BDIX 10G</span>
+                  </div>
+
+                  <div class="text-center py-2">
+                    <div class="text-2xl font-black text-slate-800">
+                      <span id="st-speed-display">0.0</span> <span class="text-xs font-bold text-slate-400">Mbps</span>
+                    </div>
+                    <p id="st-stage-label" class="text-[10px] font-bold text-indigo-600 mt-0.5">Ready to Test</p>
+                  </div>
+
+                  <div class="grid grid-cols-3 gap-2 text-center text-[10px] bg-slate-50 p-2 rounded-xl mb-2.5">
+                    <div>
+                      <span class="text-slate-400 block text-[9px]">Ping</span>
+                      <span id="st-ping" class="font-bold text-slate-800">4 ms</span>
+                    </div>
+                    <div>
+                      <span class="text-slate-400 block text-[9px]">Download</span>
+                      <span id="st-down" class="font-bold text-emerald-600">--</span>
+                    </div>
+                    <div>
+                      <span class="text-slate-400 block text-[9px]">Upload</span>
+                      <span id="st-up" class="font-bold text-sky-600">--</span>
+                    </div>
+                  </div>
+
+                  <button onclick="startLocalSpeedtest()" id="btn-start-speedtest" class="w-full py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow">
+                    <i class="fa-solid fa-play"></i> Start Local Speed Test
+                  </button>
+                </div>
+
+              </div>
+
+              <!-- ============================================== -->
+              <!-- APP SCREEN 4: COMMUNITY OUTAGES & STATUS       -->
+              <!-- ============================================== -->
+              <div id="app-tab-screen-status" class="app-screen hidden space-y-3">
+
+                <!-- Community Header & Toggle (Bangladesh vs Your ISP) -->
+                <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
+                  <div class="flex items-center justify-between mb-2.5">
+                    <div>
+                      <h3 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                        <i class="fa-solid fa-satellite-dish text-indigo-600"></i> Community Outage Board
+                      </h3>
+                      <p class="text-[9px] text-slate-400">লাইভ গেম ও অ্যাপস স্ট্যাটাস</p>
+                    </div>
+                    <a href="https://ispfinder.com/status" target="_blank" onclick="event.preventDefault(); showToast('Opening ispfinder.com/status web view...', 'info')" class="text-[9px] font-bold text-indigo-600 hover:underline">
+                      Web View <i class="fa-solid fa-arrow-up-right-from-square text-[8px]"></i>
+                    </a>
+                  </div>
+
+                  <!-- Bangladesh vs Your ISP Toggle -->
+                  <div class="bg-slate-100 p-1 rounded-xl flex border border-slate-200 text-center">
+                    <button onclick="setOutageFilter('bd')" id="btn-outage-bd" class="flex-1 py-1 rounded-lg text-[10px] font-bold transition bg-white text-indigo-700 shadow-sm">
+                      Bangladesh (সারাদেশ)
+                    </button>
+                    <button onclick="setOutageFilter('isp')" id="btn-outage-isp" class="flex-1 py-1 rounded-lg text-[10px] font-bold transition text-slate-600 hover:text-slate-800">
+                      Your ISP (Torongo)
+                    </button>
+                  </div>
+
+                  <!-- 24-Hour Graph Visualizer -->
+                  <div class="mt-3">
+                    <div class="flex justify-between text-[10px] mb-1 text-slate-500">
+                      <span class="font-bold text-slate-700">24-Hour Incident Reports</span>
+                      <span id="outage-reports-count" class="text-rose-600 font-bold">38 reports today</span>
+                    </div>
+                    <div class="h-12 w-full bg-slate-50 rounded-xl p-1.5 flex items-end gap-1 border border-slate-100">
+                      <!-- 12 hourly mini bars -->
+                      <div class="flex-1 bg-emerald-400/80 rounded-t-sm" style="height: 15%"></div>
+                      <div class="flex-1 bg-emerald-400/80 rounded-t-sm" style="height: 20%"></div>
+                      <div class="flex-1 bg-emerald-400/80 rounded-t-sm" style="height: 12%"></div>
+                      <div class="flex-1 bg-emerald-400/80 rounded-t-sm" style="height: 25%"></div>
+                      <div class="flex-1 bg-amber-400/80 rounded-t-sm" style="height: 45%"></div>
+                      <div class="flex-1 bg-amber-400/80 rounded-t-sm" style="height: 55%"></div>
+                      <div class="flex-1 bg-rose-500/80 rounded-t-sm" style="height: 85%"></div>
+                      <div class="flex-1 bg-rose-500/80 rounded-t-sm" style="height: 95%"></div>
+                      <div class="flex-1 bg-amber-400/80 rounded-t-sm" style="height: 60%"></div>
+                      <div class="flex-1 bg-emerald-400/80 rounded-t-sm" style="height: 35%"></div>
+                      <div class="flex-1 bg-emerald-400/80 rounded-t-sm" style="height: 22%"></div>
+                      <div class="flex-1 bg-emerald-400/80 rounded-t-sm" style="height: 18%"></div>
+                    </div>
+                  </div>
+
+                  <!-- Top Issue Breakdown Bars -->
+                  <div class="mt-3 pt-2.5 border-t border-slate-100 space-y-1.5">
+                    <span class="text-[10px] font-bold text-slate-600 block">Top Reported Issues:</span>
+                    <div>
+                      <div class="flex justify-between text-[9px] text-slate-500">
+                        <span>High In-Game Ping (999+)</span>
+                        <span class="font-bold">48%</span>
+                      </div>
+                      <div class="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full bg-rose-500 rounded-full" style="width: 48%"></div>
+                      </div>
+                    </div>
+                    <div>
+                      <div class="flex justify-between text-[9px] text-slate-500">
+                        <span>Server Login / Authentication</span>
+                        <span class="font-bold">32%</span>
+                      </div>
+                      <div class="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full bg-amber-500 rounded-full" style="width: 32%"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Games & Social Media Live Status Grid -->
+                <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200">
+                  <h4 class="text-xs font-bold text-slate-800 mb-2 flex items-center gap-1.5">
+                    <i class="fa-solid fa-gamepad text-emerald-600"></i> Games & Apps Live Status
+                  </h4>
+                  <div id="app-services-grid" class="grid grid-cols-2 gap-2">
+                    <!-- Injected via JS -->
+                  </div>
+                </div>
+
+                <!-- Report a Problem Action -->
+                <button onclick="openReportProblemModal()" class="w-full py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition flex items-center justify-center gap-2 shadow-sm">
+                  <i class="fa-solid fa-triangle-exclamation"></i> Report a Problem / Outage
+                </button>
+
+                <!-- Live Community Comments Feed -->
+                <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <h4 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                      <i class="fa-solid fa-comments text-indigo-600"></i> Community Comments Feed
+                    </h4>
+                    <span class="text-[9px] text-slate-400">Live Player Notes</span>
+                  </div>
+                  <div id="app-comments-feed" class="space-y-2">
+                    <!-- Injected via JS -->
+                  </div>
+                </div>
+
+              </div>
+
+              <!-- ============================================== -->
+              <!-- APP SCREEN 5: ISP & REMOTE SERVICES            -->
+              <!-- ============================================== -->
+              <div id="app-tab-screen-isp" class="app-screen hidden space-y-3">
+
+                <!-- 1. Direct SIP VoIP Call to ISP -->
+                <div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-2xl p-3.5 shadow-sm">
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <span class="text-[10px] uppercase font-extrabold tracking-wider text-emerald-200">Instant Helpdesk</span>
+                      <h3 class="text-xs font-bold mt-0.5">Direct SIP Call to ISP (Free VoIP)</h3>
+                      <p class="text-[10px] text-emerald-100 mt-0.5">সরাসরি ISP-র PBX সার্ভারে সরাসরি কল</p>
+                    </div>
+                    <button onclick="startSipCall()" class="w-10 h-10 rounded-full bg-white text-emerald-700 flex items-center justify-center text-sm shadow hover:bg-emerald-50 transition shrink-0">
+                      <i class="fa-solid fa-phone"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- 2. One-Click Remote Router Login (30:00 Timer) -->
+                <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
+                  <div class="flex items-center justify-between mb-1">
+                    <h3 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                      <i class="fa-solid fa-shield-halved text-amber-600"></i> 1-Click Remote Router Access
+                    </h3>
+                    <span id="remote-timer-badge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">30:00</span>
+                  </div>
+                  <p class="text-[10px] text-slate-500 mb-2.5">অস্থায়ী লিংক দিয়ে ISP ইঞ্জিনিয়ারকে নিরাপদ রাউটার অ্যাক্সেস দিন।</p>
+
+                  <div id="remote-link-box" class="p-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-1 text-[11px] font-mono text-indigo-700">
+                    <span id="remote-url-text" class="truncate">https://ispfindr.com/rr/torongo-sec-8841</span>
+                    <button onclick="copyRemoteUrl()" class="px-2 py-1 bg-indigo-50 text-indigo-700 rounded text-[10px] font-sans font-bold hover:bg-indigo-100 shrink-0">
+                      Copy
+                    </button>
+                  </div>
+
+                  <div class="flex gap-2 mt-2">
+                    <button onclick="generateRemoteRouterLink()" class="flex-1 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition">
+                      Start 30m Access
+                    </button>
+                    <button onclick="revokeRemoteRouterLink()" class="py-1.5 px-3 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold transition">
+                      Stop Now
+                    </button>
+                  </div>
+                </div>
+
+                <!-- 3. Zero-Internet / Reset Router Provisioning -->
+                <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
+                  <div class="flex items-center justify-between mb-1">
+                    <h3 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                      <i class="fa-solid fa-wand-magic-sparkles text-indigo-600"></i> Zero-Internet Provisioning
+                    </h3>
+                    <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700">Reset Router</span>
+                  </div>
+                  <p class="text-[10px] text-slate-500 mb-2">রাউটার রিসেট হলে Wi-Fi তে নেট না থাকলেও মোবাইল ডেটা অন রেখে 1-ট্যাপে সেটআপ শেয়ার করুন।</p>
+
+                  <button onclick="shareProvisioningLink()" class="w-full py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-share-nodes"></i> Share ispfindr.com/rh/tok_8824
+                  </button>
+                </div>
+
+                <!-- 4. My Location & Fiber Distance Dispatch -->
+                <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <h3 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                      <i class="fa-solid fa-location-dot text-rose-600"></i> My Location & Fiber Distance
+                    </h3>
+                    <span class="text-[9px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">GPS Locked</span>
+                  </div>
+                  <p class="text-[10px] text-slate-500 mb-2">নতুন কানেকশন, শিফটিং বা ফল্টের জন্য আনুমানিক ফাইবার দূরত্ব যাচাই করুন।</p>
+
+                  <div class="p-2 bg-slate-50 rounded-xl border border-slate-200/80 space-y-1 text-[10px]">
+                    <div class="flex justify-between">
+                      <span class="text-slate-500">GPS Coordinates:</span>
+                      <span class="font-mono font-bold text-slate-700">23.8103° N, 90.4125° E</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="text-slate-500">Area & ASN:</span>
+                      <span class="font-bold text-slate-700">Mirpur-10 (ASN 139128)</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="text-slate-500">Nearest OLT Splitter:</span>
+                      <span class="font-bold text-emerald-600">~180m (Est. Loss: -19.4 dBm)</span>
+                    </div>
+                  </div>
+
+                  <div class="flex gap-2 mt-2.5">
+                    <button onclick="copyLocationGmapsLink()" class="flex-1 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                      <i class="fa-regular fa-copy"></i> Copy Maps
+                    </button>
+                    <button onclick="requestFieldDispatch()" class="flex-1 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                      <i class="fa-solid fa-truck-fast"></i> Dispatch Team
+                    </button>
+                  </div>
+                </div>
+
+              </div>
+
+              <!-- ============================================== -->
+              <!-- APP SCREEN GUEST: REGISTRATION VIEW            -->
+              <!-- ============================================== -->
+              <div id="app-guest-view" class="hidden space-y-3">
+                <div id="guest-disabled-notice" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-4 text-center">
+                  <i class="fa-solid fa-ban text-rose-500 text-2xl mb-1"></i>
+                  <p class="text-xs font-bold text-rose-800">Guest Registration Disabled</p>
+                  <p class="text-[11px] text-rose-600 mt-1">New connection requests are temporarily closed by ISP admin.</p>
+                </div>
+
+                <form id="guest-request-form" onsubmit="handleGuestSubmit(event)" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+                  <div class="border-b border-slate-100 pb-2">
+                    <h3 class="text-sm font-bold text-slate-800">নতুন ইন্টারনেট সংযোগের আবেদন</h3>
+                    <p class="text-[11px] text-slate-500">ফর্মটি পূরণ করুন, আমাদের প্রতিনিধি আপনার সাথে দ্রুত যোগাযোগ করবে।</p>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">প্যাকেজ নির্বাচন করুন</label>
+                    <select id="guest-package" required class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">আপনার পূর্ণ নাম</label>
+                    <input type="text" id="guest-name" required placeholder="যেমন: মো: তানভীর আহমেদ" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-700 mb-1">মোবাইল নম্বর</label>
+                      <input type="tel" id="guest-phone" required placeholder="017XXXXXXXX" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-700 mb-1">NID নম্বর</label>
+                      <input type="text" id="guest-nid" required placeholder="NID Number" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">সংযোগের পূর্ণ ঠিকানা</label>
+                    <textarea id="guest-address" rows="2" required placeholder="বাসা, রোড, এলাকা, শহর" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">NID কার্ডের ছবি (ঐচ্ছিক)</label>
+                    <input type="file" id="guest-nid-file" accept="image/*" onchange="previewNidImage(event)" class="w-full text-[11px] text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100" />
+                    <img id="guest-nid-preview" class="hidden mt-2 w-full h-24 object-cover rounded-xl border border-slate-200" alt="NID Preview" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">অগ্রিম ফি TrxID (bKash / Nagad)</label>
+                    <input type="text" id="guest-trxid" required placeholder="e.g. TXN98A7B6C5" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  </div>
+                  <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition shadow-sm">
+                    আবেদন জমা দিন (Submit Request)
+                  </button>
+                </form>
+              </div>
+
+            </div>
+
+            <!-- CUSTOMER APP BOTTOM NAVIGATION (5 TABS) -->
+            <div id="app-bottom-nav" class="absolute bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 flex justify-around items-center z-20">
+              <button onclick="setAppTab('home')" id="app-nav-btn-home" class="app-nav-item flex flex-col items-center justify-center text-indigo-600 transition">
+                <i class="fa-solid fa-house text-sm"></i>
+                <span class="text-[9px] font-bold mt-0.5">Home</span>
+              </button>
+              <button onclick="setAppTab('wifi')" id="app-nav-btn-wifi" class="app-nav-item flex flex-col items-center justify-center text-slate-400 hover:text-slate-600 transition">
+                <i class="fa-solid fa-wifi text-sm"></i>
+                <span class="text-[9px] font-bold mt-0.5">Wi-Fi</span>
+              </button>
+              <button onclick="setAppTab('tracker')" id="app-nav-btn-tracker" class="app-nav-item flex flex-col items-center justify-center text-slate-400 hover:text-slate-600 transition">
+                <i class="fa-solid fa-crosshairs text-sm"></i>
+                <span class="text-[9px] font-bold mt-0.5">Tracker</span>
+              </button>
+              <button onclick="setAppTab('status')" id="app-nav-btn-status" class="app-nav-item flex flex-col items-center justify-center text-slate-400 hover:text-slate-600 transition relative">
+                <i class="fa-solid fa-satellite-dish text-sm"></i>
+                <span class="text-[9px] font-bold mt-0.5">Status</span>
+                <span class="w-1.5 h-1.5 rounded-full bg-rose-500 absolute top-0 right-1"></span>
+              </button>
+              <button onclick="setAppTab('isp')" id="app-nav-btn-isp" class="app-nav-item flex flex-col items-center justify-center text-slate-400 hover:text-slate-600 transition">
+                <i class="fa-solid fa-headset text-sm"></i>
+                <span class="text-[9px] font-bold mt-0.5">ISP</span>
+              </button>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- MODALS & OVERLAYS                                         -->
+  <!-- ========================================================= -->
+
+  <!-- 1. BILL PAYMENT MODAL -->
+  <div id="pay-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-4 shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 id="pay-modal-title" class="font-bold text-sm">Payment</h3>
+        <button onclick="closePayModal()" class="text-slate-400 hover:text-slate-600 text-sm"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="handlePaymentSubmit(event)" class="space-y-3 mt-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Amount (BDT)</label>
+          <input type="number" id="pay-amount" required min="1" class="w-full px-3 py-2 text-sm font-bold rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Payment Gateway</label>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="flex flex-col items-center p-2 rounded-xl border border-slate-200 cursor-pointer hover:border-pink-500">
+              <input type="radio" name="gateway" value="bKash" checked class="sr-only peer" />
+              <span class="text-xs font-bold text-pink-600 peer-checked:text-pink-700">bKash</span>
+            </label>
+            <label class="flex flex-col items-center p-2 rounded-xl border border-slate-200 cursor-pointer hover:border-orange-500">
+              <input type="radio" name="gateway" value="Nagad" class="sr-only peer" />
+              <span class="text-xs font-bold text-orange-600 peer-checked:text-orange-700">Nagad</span>
+            </label>
+            <label class="flex flex-col items-center p-2 rounded-xl border border-slate-200 cursor-pointer hover:border-indigo-500">
+              <input type="radio" name="gateway" value="Rocket" class="sr-only peer" />
+              <span class="text-xs font-bold text-indigo-600 peer-checked:text-indigo-700">Rocket</span>
+            </label>
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-sm">
+          Pay Now
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. IN-APP ROUTER WEBVIEW MODAL -->
+  <div id="router-webview-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200 flex flex-col h-[520px]">
+      <div class="bg-slate-900 text-white px-4 py-2.5 flex items-center justify-between text-xs font-bold">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-lock text-emerald-400"></i>
+          <span>In-App Router Web Portal (192.168.0.1)</span>
+        </div>
+        <button onclick="closeInAppRouterModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <!-- Simulated Router Admin UI -->
+      <div class="flex-1 bg-slate-50 p-4 flex flex-col justify-center items-center text-center">
+        <div class="w-16 h-16 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-2xl mb-3 shadow-inner">
+          <i class="fa-solid fa-wifi"></i>
+        </div>
+        <h3 class="text-sm font-bold text-slate-800">TP-Link Archer AX1500 Admin</h3>
+        <p class="text-xs text-slate-500 mb-4">Firmware v1.3.2 • WAN Connected (PPPoE: torongo_rakib)</p>
+
+        <div class="w-full max-w-xs space-y-2 text-left text-xs bg-white p-3 rounded-xl border border-slate-200">
+          <div class="flex justify-between py-1 border-b border-slate-100">
+            <span class="text-slate-500">LAN IP:</span>
+            <span class="font-mono font-bold">192.168.0.1</span>
+          </div>
+          <div class="flex justify-between py-1 border-b border-slate-100">
+            <span class="text-slate-500">Wi-Fi 5G SSID:</span>
+            <span class="font-bold text-slate-800">Torongo-Fiber-5G</span>
+          </div>
+          <div class="flex justify-between py-1 border-b border-slate-100">
+            <span class="text-slate-500">Wi-Fi Channel:</span>
+            <span class="font-bold text-emerald-600">CH 44 (80MHz, Clean)</span>
+          </div>
+          <div class="flex justify-between py-1">
+            <span class="text-slate-500">Wireless Security:</span>
+            <span class="font-bold text-slate-800">WPA3-Personal</span>
+          </div>
+        </div>
+        <button onclick="showToast('Router settings reboot requested!', 'info'); closeInAppRouterModal();" class="mt-4 px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 transition">
+          Reboot Router Remotely
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. FULL CHECK SHAREABLE REPORT MODAL -->
+  <div id="report-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-md w-full p-4 shadow-2xl border border-slate-200 flex flex-col max-h-[580px]">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+        <h3 class="font-bold text-sm text-slate-800 flex items-center gap-1.5">
+          <i class="fa-solid fa-file-lines text-indigo-600"></i>
+          <span>Background Full Check Diagnostic Report</span>
+        </h3>
+        <button onclick="closeReportModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="flex-1 overflow-y-auto custom-scroll py-3 text-xs space-y-2.5">
+        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1">
+          <p class="font-bold text-slate-800">Client: <span class="font-normal text-slate-600">torongo_rakib (Mirpur-10, ASN 139128)</span></p>
+          <p class="font-bold text-slate-800">Target Server: <span class="font-normal text-slate-600">Free Fire SG (128.199.202.45)</span></p>
+          <p class="font-bold text-slate-800">Duration Recorded: <span class="font-normal text-emerald-600" id="rep-duration">08 min 24 sec</span></p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-center text-xs">
+          <div class="p-2 bg-emerald-50 rounded-xl border border-emerald-100">
+            <span class="text-[10px] text-emerald-700 block">Router Ping</span>
+            <b class="text-emerald-800 text-sm">1.8 ms</b>
+          </div>
+          <div class="p-2 bg-sky-50 rounded-xl border border-sky-100">
+            <span class="text-[10px] text-sky-700 block">ISP Core Ping</span>
+            <b class="text-sky-800 text-sm">4.2 ms</b>
+          </div>
+          <div class="p-2 bg-amber-50 rounded-xl border border-amber-100">
+            <span class="text-[10px] text-amber-700 block">Game Server Ping</span>
+            <b class="text-amber-800 text-sm">38.4 ms</b>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="font-bold text-slate-800 mb-1 text-[11px]">Log Timestamp Timeline:</h4>
+          <div class="bg-slate-900 text-slate-200 p-2.5 rounded-xl font-mono text-[10px] space-y-1 max-h-36 overflow-y-auto custom-scroll">
+            <p><span class="text-slate-400">[18:20:02]</span> Gateway 192.168.0.1: 2ms | Drops: 0% | CPU: 32% | OK</p>
+            <p><span class="text-slate-400">[18:21:15]</span> Upstream 103.148.x.x: 4ms | Loss: 0% | RAM: 45% | OK</p>
+            <p><span class="text-amber-400">[18:23:40]</span> Submarine SG Hop: 42ms | Jitter: 2ms (Foreign latency)</p>
+            <p><span class="text-emerald-400">[18:25:12]</span> Verdict: Network Loss 0.0%, Phone Normal, No ISP packet drop.</p>
+          </div>
+        </div>
+      </div>
+      <div class="pt-2 border-t border-slate-100 flex gap-2">
+        <button onclick="copyShareableReport()" class="flex-1 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5 shadow">
+          <i class="fa-regular fa-copy"></i> Copy for ISP Support
+        </button>
+        <button onclick="closeReportModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs transition">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. DIRECT SIP PBX VOIP CALL MODAL -->
+  <div id="sip-call-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-md z-50 hidden items-center justify-center p-4">
+    <div class="bg-slate-900 text-white rounded-3xl max-w-xs w-full p-5 shadow-2xl border border-slate-800 flex flex-col items-center text-center">
+      <div class="w-20 h-20 rounded-full bg-emerald-500/20 border-2 border-emerald-400 flex items-center justify-center text-2xl mb-3 text-emerald-400 animate-pulse">
+        <i class="fa-solid fa-headset"></i>
+      </div>
+      <h3 class="text-base font-bold">Torongo ISP Helpdesk</h3>
+      <p id="sip-call-status" class="text-xs text-emerald-400 mt-1">Connecting to SIP PBX...</p>
+      <p id="sip-call-timer" class="text-lg font-mono font-bold mt-1 text-slate-300">00:14</p>
+
+      <div class="grid grid-cols-3 gap-3 w-full my-6 text-xs text-slate-400">
+        <button onclick="toggleCallMute(this)" class="flex flex-col items-center p-2 rounded-2xl bg-slate-800 hover:bg-slate-700">
+          <i class="fa-solid fa-microphone-slash text-base mb-1"></i>
+          <span>Mute</span>
+        </button>
+        <button onclick="toggleCallSpeaker(this)" class="flex flex-col items-center p-2 rounded-2xl bg-slate-800 hover:bg-slate-700">
+          <i class="fa-solid fa-volume-high text-base mb-1"></i>
+          <span>Speaker</span>
+        </button>
+        <button onclick="showToast('Keypad DTMF tone sent', 'info')" class="flex flex-col items-center p-2 rounded-2xl bg-slate-800 hover:bg-slate-700">
+          <i class="fa-solid fa-braille text-base mb-1"></i>
+          <span>Keypad</span>
+        </button>
+      </div>
+
+      <button onclick="endSipCall()" class="w-14 h-14 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center text-xl shadow-lg transition">
+        <i class="fa-solid fa-phone-slash"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- 5. REPORT A PROBLEM BOTTOM SHEET MODAL -->
+  <div id="report-problem-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-4 shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+        <h3 class="font-bold text-sm text-slate-800 flex items-center gap-1.5">
+          <i class="fa-solid fa-triangle-exclamation text-rose-600"></i>
+          <span>Report a Problem / Outage</span>
+        </h3>
+        <button onclick="closeReportProblemModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="handleReportProblemSubmit(event)" class="space-y-2.5 mt-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Affected Service or Game</label>
+          <select id="report-service-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+            <option value="Free Fire">Free Fire</option>
+            <option value="PUBG Mobile">PUBG Mobile</option>
+            <option value="Call of Duty">Call of Duty</option>
+            <option value="eFootball">eFootball</option>
+            <option value="YouTube">YouTube</option>
+            <option value="Facebook & Messenger">Facebook & Messenger</option>
+            <option value="Whole ISP Internet">Whole ISP Internet Down</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Issue Category</label>
+          <select id="report-issue-category" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+            <option value="High Ping (999+)">High Ping / Lag Spikes (999+)</option>
+            <option value="Cannot Log In">Cannot Log In / Server Timeout</option>
+            <option value="Packet Loss">Packet Loss / Voice Glitch</option>
+            <option value="Completely Down">Completely Down / Red Alert</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Your Comment / Area Info</label>
+          <textarea id="report-comment-input" rows="2" required placeholder="যেমন: মিরপুর ১০ এ গত ২০ মিনিট ধরে ফ্রি ফায়ারে হাই পিং..." class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
+        </div>
+        <div class="text-[10px] text-slate-500">
+          <i class="fa-solid fa-info-circle text-indigo-500"></i> Auto-tagged with your ISP: <b>Torongo Net (ASN 139128)</b>
+        </div>
+        <button type="submit" class="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl transition shadow-sm">
+          Submit Report to Community
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 6. FULL-SCREEN LIVE MIKROTIK & BANDWIDTH SPEED MONITOR MODAL -->
+  <div id="bandwidth-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 hidden items-center justify-center p-3">
+    <div class="bg-slate-900 text-white rounded-3xl max-w-md w-full p-5 shadow-2xl border border-slate-800 flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400 text-sm">
+            <i class="fa-solid fa-gauge-high"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-sm">Live MikroTik & Bandwidth Speed Monitor</h3>
+            <p class="text-[10px] text-slate-400">Torongo Core CCR2004 • Queue: torongo_rakib</p>
+          </div>
+        </div>
+        <button onclick="closeBandwidthModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <!-- Real-Time Speedometer Canvas / Gauge -->
+      <div class="py-4 text-center relative flex flex-col items-center justify-center">
+        <div class="relative w-44 h-24 overflow-hidden flex items-end justify-center">
+          <svg class="w-44 h-44 -rotate-90" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="42" stroke="currentColor" stroke-width="10" fill="none" class="text-slate-800" stroke-dasharray="132, 200" stroke-linecap="round" />
+            <circle id="gauge-speed-ring" cx="50" cy="50" r="42" stroke="currentColor" stroke-width="10" fill="none" class="text-emerald-400 transition-all duration-500" stroke-dasharray="132, 200" stroke-dashoffset="65" stroke-linecap="round" />
+          </svg>
+          <div class="absolute bottom-1 flex flex-col items-center">
+            <span id="modal-live-speed" class="text-3xl font-black text-white tracking-tight">18.4</span>
+            <span class="text-[10px] font-bold text-emerald-400 uppercase tracking-widest -mt-1">Mbps Down</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 mt-2">
+          <span class="text-[11px] font-semibold text-sky-400"><i class="fa-solid fa-arrow-up text-[9px]"></i> <span id="modal-up-speed">6.2</span> Mbps Up</span>
+          <span class="text-slate-600">•</span>
+          <span class="text-[11px] font-semibold text-amber-400"><i class="fa-solid fa-bolt text-[9px]"></i> <span id="modal-ping-speed">5</span> ms Latency</span>
+        </div>
+      </div>
+
+      <!-- Live Dual Rx/Tx Throughput Grid -->
+      <div class="grid grid-cols-2 gap-2 text-xs bg-slate-800/80 p-3 rounded-2xl border border-white/5">
+        <div>
+          <span class="text-slate-400 text-[10px] block">Allocated Plan</span>
+          <p class="font-extrabold text-white text-sm">20 Mbps Duplex</p>
+          <span class="text-[9px] text-emerald-400">MikroTik Max-Limit 20M/20M</span>
+        </div>
+        <div>
+          <span class="text-slate-400 text-[10px] block">Queue Token Bucket</span>
+          <p class="font-extrabold text-emerald-400 text-sm">Burst Allowed (25M)</p>
+          <span class="text-[9px] text-slate-400">Queue Loss: 0.0% (0 drops)</span>
+        </div>
+      </div>
+
+      <!-- Traffic Composition Split -->
+      <div class="mt-3 space-y-1.5 text-xs">
+        <span class="text-slate-400 text-[10px] font-bold block">Live Traffic Classification (Layer-7 Match):</span>
+        <div class="space-y-1">
+          <div>
+            <div class="flex justify-between text-[10px]">
+              <span class="text-emerald-300">BDIX / YouTube / FB / Netflix CDN</span>
+              <span class="font-mono font-bold">13.6 Mbps (74%)</span>
+            </div>
+            <div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+              <div class="bg-emerald-400 h-full" style="width: 74%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-[10px]">
+              <span class="text-sky-300">International IIG Web & Cloud</span>
+              <span class="font-mono font-bold">3.9 Mbps (21%)</span>
+            </div>
+            <div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+              <div class="bg-sky-400 h-full" style="width: 21%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-[10px]">
+              <span class="text-amber-300">Fast UDP Gaming / Voice Traffic</span>
+              <span class="font-mono font-bold">0.9 Mbps (5%)</span>
+            </div>
+            <div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+              <div class="bg-amber-400 h-full" style="width: 5%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-slate-800 flex justify-between items-center text-xs">
+        <div class="text-[10px] text-slate-400">
+          <i class="fa-solid fa-circle-check text-emerald-400"></i> CCR2004 FastPath Engine: Active
+        </div>
+        <button onclick="closeBandwidthModal()" class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold transition">
+          Close Monitor
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ========================================================= -->
+  <!-- JAVASCRIPT LOGIC & SIMULATION ENGINES                      -->
+  <!-- ========================================================= -->
+  <script>
+    const STORAGE_KEY = 'TORONGO_NETFINDER_V2_STATE';
+
+    // Default Prototype State
+    const defaultState = {
+      viewMode: 'split', // app, split, admin
+      adminTab: 'toggles',
+      appTab: 'home', // home, wifi, tracker, status, isp
+      userMode: 'pppoe', // pppoe, hotspot, guest
+      outageFilter: 'bd', // bd, isp
+      walletBalance: 450,
+      dueAmount: 800,
+      currentPppoePackageId: 1,
+      currentHotspotPackageId: 5,
+      hotspotLoggedOut: false,
+      notice: 'জরুরি নোটিশ: ২৪ ডিসেম্বর রাত ২টা থেকে ভোর ৫টা পর্যন্ত BDIX আপস্ট্রিম মেইনটেন্যান্স চলবে।',
+      terms: '১. বিল প্রতি মাসের ১০ তারিখের মধ্যে পরিশোধযোগ্য। ২. ফেয়ার ইউসেজ পলিসি BTRC নিয়মাবলী অনুযায়ী প্রযোজ্য। ৩. রাউটার কনফিগারেশন সাপোর্ট ফ্রি।',
+      policy: 'গ্রাহকের ইন্টারনেট অ্যাক্টিভিটি ডেটা এনক্রিপ্টেড এবং BTRC নিয়মাবলি অনুসারে লগ সংরক্ষিত থাকে। অবৈধ কোনো কনটেন্ট নিষিদ্ধ।',
+      disasterActive: false,
+      disasterMessage: 'জরুরি নোটিশ: সাবমেরিন ক্যাবল মেইনটেন্যান্স চলছে। আন্তর্জাতিক গেমিং পিং সাময়িক হাই থাকতে পারে।',
+      highLoadMode: false,
+      remoteSessionActive: false,
+      remoteTimeLeft: 1800, // 30:00
+
+      // Dynamic Feature Toggles
+      toggles: {
+        showPPPoE: { label: 'PPPoE Mode', desc: 'Enable PPPoE customer view', enabled: true },
+        showHotspot: { label: 'Hotspot Mode', desc: 'Enable Hotspot voucher mode', enabled: true },
+        showGuest: { label: 'Guest Reg', desc: 'Enable New Connection Form', enabled: true },
+        showHealthRings: { label: 'Device Health Rings', desc: 'RAM, Storage, CPU 3-ring monitor', enabled: true },
+        showDecisionRules: { label: 'Diagnostic Decision Rules', desc: 'AI lag root-cause advice engine', enabled: true },
+        showRemaining: { label: 'Validity / Days Left', desc: 'Show remaining days badge', enabled: true },
+        showBandwidth: { label: 'Live Bandwidth', desc: 'Show live throughput and ping graph', enabled: true },
+        showDuePay: { label: 'Due Bill Pay', desc: 'Show Due payment quick action', enabled: true },
+        showRecharge: { label: 'Recharge Wallet', desc: 'Show wallet recharge quick action', enabled: true },
+        showWifiAdvisor: { label: 'Wi-Fi & Channel Advisor', desc: 'Signal meter and channel crowding', enabled: true },
+        showConnectedDevices: { label: 'Connected Devices List', desc: 'List active devices on Wi-Fi', enabled: true },
+        showRouterAccess: { label: 'In-App Router Page', desc: 'One-tap router web access', enabled: true },
+        showBgRecorder: { label: 'Background Full Check', desc: 'Lag record & shareable report', enabled: true },
+        showIpTracker: { label: 'Match Server IP Tracker', desc: 'Traffic rank and game IP tracer', enabled: true },
+        showTraceroute: { label: 'Hop-by-Hop Traceroute', desc: 'Live hop latency & UDP notes', enabled: true },
+        showSpeedtest: { label: 'ASN Local Speedtest', desc: 'Host Torongo Net ASN 139128 test', enabled: true },
+        showOutagesBoard: { label: 'Community Outages', desc: 'Game/App status & 24h reports', enabled: true },
+        showSipCall: { label: 'Direct SIP VoIP Call', desc: 'Free VoIP call to ISP PBX', enabled: true },
+        showRemoteRouter: { label: '30m Remote Router Link', desc: '1-click remote login with killswitch', enabled: true },
+        showZeroInternet: { label: 'Zero-Internet Provisioning', desc: 'Dual-network reset router setup', enabled: true },
+        showGisDispatch: { label: 'FTTH Distance & Dispatch', desc: 'GPS location & OLT splitter map', enabled: true },
+        showMikroTikMonitor: { label: 'Live MikroTik Monitor', desc: 'CCR2004 CPU, interfaces, and queues', enabled: true },
+        showBandwidthSpeedMonitor: { label: 'Bandwidth Speed Monitor', desc: 'Live throughput & traffic split', enabled: true },
+        showMovies: { label: 'BDIX Movies', desc: 'Show BDIX Movie & FTP servers', enabled: true },
+        showPackages: { label: 'Upgrade Packages', desc: 'Show package switcher', enabled: true },
+        showHistory: { label: 'Payment History', desc: 'Show bill invoices', enabled: true }
+      },
+
+      // Live MikroTik RouterOS Monitor Data
+      mikrotik: {
+        identity: 'Torongo-Core-CCR2004',
+        model: 'MikroTik CCR2004-16G-2S+',
+        version: 'RouterOS v7.16.2 (Stable)',
+        uptime: '42d 18h 24m 10s',
+        cpuTotal: 17.4,
+        cores: [16, 21, 14, 19],
+        ramFree: '3.4 GB',
+        ramTotal: '4.0 GB',
+        temp: '41°C',
+        voltage: '24.2V',
+        activePppoe: 1284,
+        activeHotspot: 348,
+        interfaces: [
+          { name: 'sfp-sfpplus1', role: 'WAN-Upstream-IIG-10G', speed: '10 Gbps SFP+', rx: '8.42 Gbps', tx: '1.12 Gbps', pps: '642 kpps', util: '84%', color: 'emerald' },
+          { name: 'sfp-sfpplus2', role: 'BDIX-Peering-10G', speed: '10 Gbps SFP+', rx: '6.18 Gbps', tx: '5.42 Gbps', pps: '480 kpps', util: '62%', color: 'sky' },
+          { name: 'ether1', role: 'OLT-Core-Trunk-GE', speed: '1 Gbps Copper', rx: '1.25 Gbps', tx: '9.84 Gbps', pps: '720 kpps', util: '98%', color: 'indigo' },
+          { name: 'ether2', role: 'Hotspot-Voucher-Bridge', speed: '1 Gbps Copper', rx: '420 Mbps', tx: '1.24 Gbps', pps: '110 kpps', util: '42%', color: 'amber' },
+          { name: 'ether3', role: 'Management-WinBox-Safe', speed: '1 Gbps Copper', rx: '4.2 Mbps', tx: '8.5 Mbps', pps: '2.1 kpps', util: '1%', color: 'slate' }
+        ],
+        queues: [
+          { user: 'torongo_rakib', ip: '192.168.10.45', mac: '84:C5:A6:22:11:4F', profile: 'Gamer-20M', limit: '20M/20M', rx: '18.4 Mbps', tx: '6.2 Mbps', drops: '0 drops', uptime: '14h 22m' },
+          { user: 'torongo_sumon', ip: '192.168.10.82', mac: 'B8:27:EB:4A:12:33', profile: 'Turbo-35M', limit: '35M/35M', rx: '32.1 Mbps', tx: '11.4 Mbps', drops: '0 drops', uptime: '02d 08h' },
+          { user: 'torongo_khalid', ip: '192.168.10.12', mac: '40:B0:76:D1:44:88', profile: 'Ultra-50M', limit: '50M/50M', rx: '48.2 Mbps', tx: '14.8 Mbps', drops: '2 drops', uptime: '06h 15m' },
+          { user: 'hs_voucher_84c', ip: '10.5.50.88', mac: '7C:49:EB:18:99:AA', profile: 'HS-10M', limit: '10M/10M', rx: '8.2 Mbps', tx: '2.1 Mbps', drops: '0 drops', uptime: '45m 12s' }
+        ],
+        logs: [
+          { time: '18:31:02', tag: 'system,info', msg: '<pppoe-torongo_rakib>: authenticated via RADIUS, assigned 192.168.10.45' },
+          { time: '18:30:45', tag: 'interface,info', msg: 'sfp-sfpplus1 link up (speed 10Gbps, full duplex, auto-negotiation)' },
+          { time: '18:29:12', tag: 'firewall,info', msg: 'BDIX direct peer ASN 139128 fast-path route active' },
+          { time: '18:28:50', tag: 'queue,info', msg: 'simple queue torongo_rakib burst threshold 20M normalized' },
+          { time: '18:27:10', tag: 'hotspot,info', msg: 'hs_voucher_84c: logged in from 10.5.50.88 (MAC 7C:49:EB:18:99:AA)' }
+        ]
+      },
+
+      // Services Status Catalog
+      services: [
+        { id: 'ff', name: 'Free Fire', icon: 'fa-fire', status: 'Operational', ping: '38 ms', bdStatus: 'Operational', ispStatus: 'Operational' },
+        { id: 'pubg', name: 'PUBG Mobile', icon: 'fa-crosshairs', status: 'Operational', ping: '42 ms', bdStatus: 'Operational', ispStatus: 'Operational' },
+        { id: 'cod', name: 'Call of Duty', icon: 'fa-shield-halved', status: 'Operational', ping: '44 ms', bdStatus: 'Operational', ispStatus: 'Operational' },
+        { id: 'efootball', name: 'eFootball', icon: 'fa-futbol', status: 'Degraded', ping: '88 ms', bdStatus: 'Degraded', ispStatus: 'Degraded' },
+        { id: 'yt', name: 'YouTube', icon: 'fa-brands fa-youtube', status: 'Operational', ping: '4 ms', bdStatus: 'Operational', ispStatus: 'Operational' },
+        { id: 'fb', name: 'Facebook', icon: 'fa-brands fa-facebook', status: 'Operational', ping: '6 ms', bdStatus: 'Operational', ispStatus: 'Operational' },
+        { id: 'msg', name: 'Messenger', icon: 'fa-brands fa-facebook-messenger', status: 'Operational', ping: '8 ms', bdStatus: 'Operational', ispStatus: 'Operational' },
+        { id: 'tiktok', name: 'TikTok', icon: 'fa-brands fa-tiktok', status: 'Operational', ping: '12 ms', bdStatus: 'Operational', ispStatus: 'Operational' },
+        { id: 'wa', name: 'WhatsApp', icon: 'fa-brands fa-whatsapp', status: 'Operational', ping: '10 ms', bdStatus: 'Operational', ispStatus: 'Operational' },
+        { id: 'insta', name: 'Instagram', icon: 'fa-brands fa-instagram', status: 'Operational', ping: '8 ms', bdStatus: 'Operational', ispStatus: 'Operational' },
+        { id: 'google', name: 'Google & Play', icon: 'fa-brands fa-google', status: 'Operational', ping: '4 ms', bdStatus: 'Operational', ispStatus: 'Operational' }
+      ],
+
+      // Community Comments
+      comments: [
+        { id: 1, user: 'Shakib_Gamer', service: 'Free Fire', text: 'মিরপুর ১০ এ পিং আলহামদুলিল্লাহ ৩৭ms একদম স্ট্যাবল। কোনো ড্রপ নাই।', isp: 'Torongo Net', upvotes: 12, time: '10 min ago' },
+        { id: 2, user: 'Tanvir_PUBG', service: 'PUBG Mobile', text: 'বিকেল থেকে মুম্বাই সার্ভারে পিং একটু স্পাইক করতেছিল, এখন ঠিক হইছে।', isp: 'Torongo Net', upvotes: 8, time: '25 min ago' },
+        { id: 3, user: 'Naimul_Dhk', service: 'eFootball', text: 'eFootball সার্ভার ম্যাচমেকিংয়ে হালকা ডিলে হচ্ছে, সম্ভবত কোণামি সার্ভার ইস্যু।', isp: 'All BD', upvotes: 15, time: '40 min ago' }
+      ],
+
+      // FTTH Dispatches Inbox
+      dispatches: [
+        { id: 'DSP-1082', client: 'কামরুল হাসান', area: 'Mirpur-10, Block C', type: 'Shifting', distance: '~180m', status: 'Dispatched', tech: 'MD Kawsar (Lineman #04)' },
+        { id: 'DSP-1081', client: 'আরিফুল ইসলাম', area: 'Mirpur-10, Road 4', type: 'New Line', distance: '~210m', status: 'Checking Coverage', tech: 'Pending' }
+      ],
+
+      // SIP CDR Logs
+      sipLogs: [
+        { id: 'CDR-9912', client: 'torongo_rakib', tech: 'Engr. Tanvir Ahmed', duration: '03m 12s', mos: '4.4 (HD Voice)', status: 'Completed' },
+        { id: 'CDR-9911', client: 'torongo_sumon', tech: 'NOC L2 Support', duration: '01m 45s', mos: '4.2 (Good)', status: 'Completed' }
+      ],
+
+      // Connected Wi-Fi Devices
+      devices: [
+        { id: 1, name: 'Samsung Galaxy S23 (This Phone)', ip: '192.168.0.105', mac: '84:C5:A6:22:11:4F', usage: '1.2 MB/s', ping: '2 ms', type: 'Mobile' },
+        { id: 2, name: 'MacBook Air M2', ip: '192.168.0.112', mac: 'B8:27:EB:4A:88:99', usage: '420 KB/s', ping: '3 ms', type: 'Laptop' },
+        { id: 3, name: 'Sony Bravia 4K Android TV', ip: '192.168.0.120', mac: '40:B0:76:D1:90:22', usage: '2.8 MB/s', ping: '4 ms', type: 'Smart TV' },
+        { id: 4, name: 'Xiaomi Smart Bulb', ip: '192.168.0.145', mac: '7C:49:EB:18:77:A1', usage: '4 KB/s', ping: '8 ms', type: 'IoT' }
+      ],
+
+      // Match IPs
+      matchIps: [
+        { name: 'Free Fire Match Server (SG)', ip: '128.199.202.45', location: 'Singapore', rate: '1.4 MB/s', ping: '38 ms' },
+        { name: 'PUBG Mobile India (AWS BOM)', ip: '43.254.12.89', location: 'Mumbai', rate: '820 KB/s', ping: '44 ms' },
+        { name: 'YouTube BDIX Cache', ip: '172.217.160.14', location: 'Dhaka BDIX', rate: '3.1 MB/s', ping: '4 ms' },
+        { name: 'Discord Voice SG Node', ip: '162.159.130.233', location: 'Singapore', rate: '110 KB/s', ping: '35 ms' }
+      ],
+
+      // BDIX Movies
+      movies: [
+        { id: 1, name: 'Sam Online BDIX', thumb: 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=300&auto=format&fit=crop&q=60', url: 'http://172.16.50.4' },
+        { id: 2, name: 'Circle Network FTP', thumb: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=300&auto=format&fit=crop&q=60', url: 'http://172.27.27.27' },
+        { id: 3, name: 'AmberIT Movie Hub', thumb: 'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?w=300&auto=format&fit=crop&q=60', url: 'http://10.16.100.244' }
+      ],
+
+      // Packages
+      packages: [
+        { id: 1, name: 'Gamer Pro 20M', type: 'PPPoE', speed: '20 Mbps', price: 800, validity: '30 Days' },
+        { id: 2, name: 'Turbo 35M BDIX', type: 'PPPoE', speed: '35 Mbps', price: 1000, validity: '30 Days' },
+        { id: 3, name: 'Ultra 50M ZeroLag', type: 'PPPoE', speed: '50 Mbps', price: 1500, validity: '30 Days' },
+        { id: 4, name: 'Hotspot 1 Day Pack', type: 'Hotspot', speed: '10 Mbps', price: 30, validity: '24 Hours' },
+        { id: 5, name: 'Hotspot 7 Day Pack', type: 'Hotspot', speed: '15 Mbps', price: 150, validity: '7 Days' },
+        { id: 6, name: 'Hotspot 30 Day Unlimited', type: 'Hotspot', speed: '15 Mbps', price: 400, validity: '30 Days' }
+      ],
+
+      // Billing History
+      history: [
+        { id: 'INV-4421', type: 'PPPoE', title: 'PPPoE Monthly Bill (20 Mbps)', date: '12 Dec 2026', amount: 800, gateway: 'bKash', status: 'Paid' },
+        { id: 'INV-3980', type: 'PPPoE', title: 'PPPoE Monthly Bill (20 Mbps)', date: '12 Nov 2026', amount: 800, gateway: 'Nagad', status: 'Paid' },
+        { id: 'VCH-8821', type: 'Hotspot', title: 'Hotspot 7-Day Voucher Card', date: '22 Dec 2026', amount: 150, gateway: 'bKash', status: 'Active' },
+        { id: 'VCH-7102', type: 'Hotspot', title: 'Hotspot 1-Day Voucher Card', date: '15 Dec 2026', amount: 30, gateway: 'Nagad', status: 'Expired' }
+      ],
+
+      // Guest requests
+      requests: []
+    };
+
+    let state = { ...defaultState };
+    let bgRecorderInterval = null;
+    let bgRecSeconds = 0;
+    let bgRecCount = 0;
+    let bgRecDrops = 0;
+    let remoteCountdownInterval = null;
+    let sipCallTimerInterval = null;
+    let sipCallSeconds = 0;
+    let currentPayType = 'due';
+    let guestNidPhotoData = '';
+
+    // Load / Save
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state = { ...defaultState, ...parsed };
+        }
+      } catch (e) {
+        state = { ...defaultState };
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+    }
+
+    function resetDemoData() {
+      if (confirm('Reset prototype state to default?')) {
+        localStorage.removeItem(STORAGE_KEY);
+        state = JSON.parse(JSON.stringify(defaultState));
+        saveState();
+        showToast('Demo data reset to factory default!');
+      }
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-900 text-white'
+      };
+      el.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-xl shadow-xl text-xs font-semibold flex items-center gap-2 transition transform translate-y-2 opacity-0 pointer-events-auto`;
+      el.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check' : type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-info'}"></i><span>${msg}</span>`;
+      container.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    // View Mode Switcher
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      const adminWrap = document.getElementById('admin-panel-wrapper');
+      const appWrap = document.getElementById('app-preview-wrapper');
+
+      document.querySelectorAll('.view-btn').forEach(btn => {
+        btn.classList.remove('bg-indigo-600', 'text-white', 'shadow');
+        btn.classList.add('text-slate-300', 'hover:text-white');
+      });
+      const activeBtn = document.getElementById(`btn-view-${mode}`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow');
+        activeBtn.classList.remove('text-slate-300');
+      }
+
+      if (mode === 'split') {
+        adminWrap.classList.remove('hidden', 'lg:col-span-12');
+        adminWrap.classList.add('lg:col-span-7', 'xl:col-span-8');
+        appWrap.classList.remove('hidden', 'lg:col-span-12');
+        appWrap.classList.add('lg:col-span-5', 'xl:col-span-4');
+      } else if (mode === 'admin') {
+        adminWrap.classList.remove('hidden', 'lg:col-span-7', 'xl:col-span-8');
+        adminWrap.classList.add('lg:col-span-12');
+        appWrap.classList.add('hidden');
+      } else {
+        adminWrap.classList.add('hidden');
+        appWrap.classList.remove('hidden', 'lg:col-span-5', 'xl:col-span-4');
+        appWrap.classList.add('lg:col-span-12');
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    // Admin Tab Switcher
+    function setAdminTab(tab) {
+      state.adminTab = tab;
+      document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+        btn.classList.remove('border-indigo-600', 'text-indigo-700', 'bg-white');
+        btn.classList.add('border-transparent', 'text-slate-500', 'hover:text-slate-700');
+      });
+      const active = document.getElementById(`admin-tab-${tab}`);
+      if (active) {
+        active.classList.add('border-indigo-600', 'text-indigo-700', 'bg-white');
+        active.classList.remove('border-transparent', 'text-slate-500');
+      }
+      document.querySelectorAll('.admin-tab-content').forEach(c => c.classList.add('hidden'));
+      const content = document.getElementById(`admin-content-${tab}`);
+      if (content) content.classList.remove('hidden');
+    }
+
+    // Customer App Bottom Navigation Switcher
+    function setAppTab(tab) {
+      state.appTab = tab;
+      document.querySelectorAll('.app-nav-item').forEach(btn => {
+        btn.classList.remove('text-indigo-600');
+        btn.classList.add('text-slate-400');
+      });
+      const activeBtn = document.getElementById(`app-nav-btn-${tab}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('text-slate-400');
+        activeBtn.classList.add('text-indigo-600');
+      }
+
+      document.querySelectorAll('.app-screen').forEach(s => s.classList.add('hidden'));
+      const activeScreen = document.getElementById(`app-tab-screen-${tab}`);
+      if (activeScreen) activeScreen.classList.remove('hidden');
+    }
+
+    // User Mode (PPPoE / Hotspot / Guest)
+    function setUserMode(mode) {
+      state.userMode = mode;
+      saveState();
+    }
+
+    // Feature Toggles
+    function toggleFeature(key) {
+      if (state.toggles[key]) {
+        state.toggles[key].enabled = !state.toggles[key].enabled;
+        saveState();
+        showToast(`${state.toggles[key].label} is now ${state.toggles[key].enabled ? 'ON' : 'OFF'}`);
+      }
+    }
+
+    function bulkToggleFeatures(enable) {
+      Object.keys(state.toggles).forEach(k => state.toggles[k].enabled = enable);
+      saveState();
+      showToast(enable ? 'All features enabled' : 'All features disabled', 'info');
+    }
+
+    // Device High Load Simulation
+    function toggleHighLoadSimulation() {
+      state.highLoadMode = !state.highLoadMode;
+      const btn = document.getElementById('btn-high-load');
+      if (state.highLoadMode) {
+        btn.classList.add('bg-amber-600', 'text-white');
+        btn.classList.remove('bg-slate-800', 'text-amber-300');
+        showToast('High Device Load Simulated! (Rings turn Red/Yellow)', 'info');
+      } else {
+        btn.classList.remove('bg-amber-600', 'text-white');
+        btn.classList.add('bg-slate-800', 'text-amber-300');
+        showToast('Device Load back to Normal (Green Rings)');
+      }
+      renderHealthRings();
+      renderDecisionRules();
+    }
+
+    function runInstantDiagnostic() {
+      showToast('Running 3-sec AI diagnostic check...', 'info');
+      setTimeout(() => {
+        if (state.highLoadMode) {
+          showToast('Rule Triggered: Ping OK but CPU/RAM High -> Phone Thermal Throttle!', 'error');
+        } else {
+          showToast('Rule Triggered: Ping 5ms, 0% Gateway Loss -> Network Perfect!', 'success');
+        }
+      }, 1200);
+    }
+
+    // Background Full Check Recorder
+    function toggleBackgroundRecorder(active) {
+      if (active) {
+        bgRecSeconds = 0;
+        bgRecCount = 0;
+        bgRecDrops = 0;
+        bgRecorderInterval = setInterval(() => {
+          bgRecSeconds++;
+          bgRecCount += Math.floor(1 + Math.random() * 2);
+          if (Math.random() < 0.05) bgRecDrops++;
+
+          const hrs = String(Math.floor(bgRecSeconds / 3600)).padStart(2, '0');
+          const mins = String(Math.floor((bgRecSeconds % 3600) / 60)).padStart(2, '0');
+          const secs = String(bgRecSeconds % 60).padStart(2, '0');
+
+          const elTime = document.getElementById('bg-rec-time');
+          const elCount = document.getElementById('bg-rec-count');
+          const elDrops = document.getElementById('bg-rec-drops');
+          if (elTime) elTime.innerText = `${hrs}:${mins}:${secs}`;
+          if (elCount) elCount.innerText = bgRecCount;
+          if (elDrops) elDrops.innerText = bgRecDrops;
+        }, 1000);
+        showToast('Background check recording started! Play game or work freely.', 'info');
+      } else {
+        clearInterval(bgRecorderInterval);
+        showToast('Background recording stopped.');
+      }
+    }
+
+    function generateShareableReport() {
+      document.getElementById('chk-bg-recorder').checked = false;
+      toggleBackgroundRecorder(false);
+
+      const modal = document.getElementById('report-modal');
+      const mins = Math.floor(bgRecSeconds / 60);
+      const secs = bgRecSeconds % 60;
+      document.getElementById('rep-duration').innerText = `${mins} min ${secs} sec (${bgRecCount} samples)`;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeReportModal() {
+      const modal = document.getElementById('report-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function copyShareableReport() {
+      const text = `TORONGO NETFINDER FULL CHECK REPORT\nUser: torongo_rakib | ASN 139128\nDuration: ${document.getElementById('rep-duration').innerText}\nRouter Gateway Ping: 1.8 ms (0% Loss)\nISP Core Ping: 4.2 ms (0% Loss)\nGame Server SG: 38.4 ms\nDrops Detected: ${bgRecDrops}\nVerdict: Network Perfect. No ISP-side packet drops.`;
+      navigator.clipboard?.writeText(text);
+      showToast('Report copied to clipboard! Ready to send to ISP Support.');
+      closeReportModal();
+    }
+
+    // Wi-Fi Walkthrough Simulation
+    function simulateWalkthrough() {
+      const bar = document.getElementById('wifi-signal-bar');
+      const badge = document.getElementById('wifi-rssi-badge');
+      badge.innerText = 'Scanning signal...';
+      badge.className = 'text-[9px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+
+      setTimeout(() => {
+        bar.style.width = '45%';
+        badge.innerText = '-68 dBm (Fair / Distance Wall)';
+        badge.className = 'text-[9px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+        showToast('Far bedroom: Signal drops to -68 dBm (Wall obstruction)');
+      }, 1000);
+
+      setTimeout(() => {
+        bar.style.width = '88%';
+        badge.innerText = '-42 dBm (Excellent)';
+        badge.className = 'text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        showToast('Near Router: Signal back to -42 dBm (5 GHz Optimal)');
+      }, 2600);
+    }
+
+    function scanConnectedDevices() {
+      showToast('Scanning 192.168.0.0/24 subnet...', 'info');
+      setTimeout(() => {
+        showToast('Found 4 active connected devices!');
+      }, 800);
+    }
+
+    // In-App Router Webview Modal
+    function openInAppRouterModal() {
+      const modal = document.getElementById('router-webview-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeInAppRouterModal() {
+      const modal = document.getElementById('router-webview-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Live Hop-by-Hop Traceroute
+    function runTracerouteTest() {
+      showToast('Running hop-by-hop traceroute to 128.199.202.45...', 'info');
+      renderTracerouteHops(true);
+      setTimeout(() => {
+        renderTracerouteHops(false);
+        showToast('Traceroute complete: 5 hops traversed (38 ms)');
+      }, 1200);
+    }
+
+    // Local ASN Speedtest
+    function startLocalSpeedtest() {
+      const btn = document.getElementById('btn-start-speedtest');
+      const display = document.getElementById('st-speed-display');
+      const stage = document.getElementById('st-stage-label');
+      const down = document.getElementById('st-down');
+      const up = document.getElementById('st-up');
+
+      btn.disabled = true;
+      stage.innerText = 'Connecting to ASN 139128 BDIX Node...';
+
+      let count = 0;
+      const interval = setInterval(() => {
+        count++;
+        const simulated = (20 + Math.random() * 65).toFixed(1);
+        display.innerText = simulated;
+
+        if (count === 8) {
+          stage.innerText = 'Testing Download Speed (BDIX)...';
+          down.innerText = '82.4 Mbps';
+        }
+        if (count === 16) {
+          stage.innerText = 'Testing Upload Speed (BDIX)...';
+          up.innerText = '74.8 Mbps';
+        }
+        if (count > 20) {
+          clearInterval(interval);
+          btn.disabled = false;
+          display.innerText = '82.4';
+          stage.innerText = 'Completed: Torongo Local Node 10G';
+          showToast('Speedtest Complete: 82.4 Mbps Down / 74.8 Mbps Up!');
+        }
+      }, 120);
+    }
+
+    // Direct SIP PBX Call
+    function startSipCall() {
+      const modal = document.getElementById('sip-call-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const status = document.getElementById('sip-call-status');
+      const timer = document.getElementById('sip-call-timer');
+      status.innerText = 'SIP Signaling... Ringing PBX';
+      timer.innerText = '00:00';
+      sipCallSeconds = 0;
+
+      setTimeout(() => {
+        status.innerText = 'Connected: Engr. Tanvir Ahmed (Level 2 NOC)';
+        sipCallTimerInterval = setInterval(() => {
+          sipCallSeconds++;
+          const m = String(Math.floor(sipCallSeconds / 60)).padStart(2, '0');
+          const s = String(sipCallSeconds % 60).padStart(2, '0');
+          timer.innerText = `${m}:${s}`;
+        }, 1000);
+      }, 1500);
+    }
+
+    function endSipCall() {
+      clearInterval(sipCallTimerInterval);
+      const modal = document.getElementById('sip-call-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      showToast('SIP Call Ended. MOS Audio Quality: 4.4 HD');
+    }
+
+    function toggleCallMute(btn) {
+      btn.classList.toggle('bg-rose-600');
+      btn.classList.toggle('text-white');
+      showToast('Microphone toggled');
+    }
+
+    function toggleCallSpeaker(btn) {
+      btn.classList.toggle('bg-indigo-600');
+      btn.classList.toggle('text-white');
+      showToast('Speakerphone toggled');
+    }
+
+    // Remote Router Link (30:00 Countdown)
+    function generateRemoteRouterLink() {
+      state.remoteSessionActive = true;
+      state.remoteTimeLeft = 1800;
+      clearInterval(remoteCountdownInterval);
+      remoteCountdownInterval = setInterval(() => {
+        if (state.remoteTimeLeft > 0) {
+          state.remoteTimeLeft--;
+          const m = String(Math.floor(state.remoteTimeLeft / 60)).padStart(2, '0');
+          const s = String(state.remoteTimeLeft % 60).padStart(2, '0');
+          const badge = document.getElementById('remote-timer-badge');
+          if (badge) badge.innerText = `${m}:${s}`;
+        } else {
+          revokeRemoteRouterLink();
+        }
+      }, 1000);
+      showToast('30-Minute Temporary Remote Router Link generated!');
+      saveState();
+    }
+
+    function revokeRemoteRouterLink() {
+      state.remoteSessionActive = false;
+      clearInterval(remoteCountdownInterval);
+      const badge = document.getElementById('remote-timer-badge');
+      if (badge) badge.innerText = 'Revoked';
+      showToast('Remote Router Access Instantly Revoked / Kill-switch activated!', 'error');
+      saveState();
+    }
+
+    function copyRemoteUrl() {
+      const url = document.getElementById('remote-url-text').innerText;
+      navigator.clipboard?.writeText(url);
+      showToast('Remote Router Access Link copied!');
+    }
+
+    // Zero-Internet Provisioning
+    function shareProvisioningLink() {
+      const tokenUrl = 'https://ispfindr.com/rh/tok_8824';
+      navigator.clipboard?.writeText(tokenUrl);
+      showToast('Zero-Internet Provisioning Link copied: ispfindr.com/rh/tok_8824');
+    }
+
+    // Location & Dispatch
+    function copyLocationGmapsLink() {
+      const link = 'https://maps.google.com/?q=23.8103,90.4125';
+      navigator.clipboard?.writeText(link);
+      showToast('Google Maps coordinates link copied!');
+    }
+
+    function requestFieldDispatch() {
+      state.dispatches.unshift({
+        id: 'DSP-' + Math.floor(1000 + Math.random() * 9000),
+        client: 'রাকিব হাসান (You)',
+        area: 'Mirpur-10, Block C',
+        type: 'Fault Check',
+        distance: '~180m',
+        status: 'Checking Coverage',
+        tech: 'MD Kawsar (Lineman #04)'
+      });
+      saveState();
+      showToast('Field Team Dispatch Requested! Lineman assigned.');
+    }
+
+    // Outages Filter (BD vs ISP)
+    function setOutageFilter(filter) {
+      state.outageFilter = filter;
+      const btnBd = document.getElementById('btn-outage-bd');
+      const btnIsp = document.getElementById('btn-outage-isp');
+
+      if (filter === 'bd') {
+        btnBd.className = 'flex-1 py-1 rounded-lg text-[10px] font-bold transition bg-white text-indigo-700 shadow-sm';
+        btnIsp.className = 'flex-1 py-1 rounded-lg text-[10px] font-bold transition text-slate-600 hover:text-slate-800';
+      } else {
+        btnIsp.className = 'flex-1 py-1 rounded-lg text-[10px] font-bold transition bg-white text-indigo-700 shadow-sm';
+        btnBd.className = 'flex-1 py-1 rounded-lg text-[10px] font-bold transition text-slate-600 hover:text-slate-800';
+      }
+      renderCommunityServices();
+    }
+
+    // Disaster Broadcast
+    function triggerDisasterBroadcast() {
+      const msg = document.getElementById('admin-disaster-input').value.trim();
+      state.disasterActive = true;
+      state.disasterMessage = msg;
+      saveState();
+      showToast('Emergency Disaster Broadcast Sent to All Users!', 'error');
+    }
+
+    function clearDisasterBroadcast() {
+      state.disasterActive = false;
+      saveState();
+      showToast('Disaster Broadcast Cleared', 'info');
+    }
+
+    function dismissDisasterBanner() {
+      document.getElementById('global-disaster-banner').classList.add('hidden');
+    }
+
+    // Report a Problem Modal
+    function openReportProblemModal() {
+      const m = document.getElementById('report-problem-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeReportProblemModal() {
+      const m = document.getElementById('report-problem-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function handleReportProblemSubmit(e) {
+      e.preventDefault();
+      const service = document.getElementById('report-service-select').value;
+      const category = document.getElementById('report-issue-category').value;
+      const comment = document.getElementById('report-comment-input').value.trim();
+
+      state.comments.unshift({
+        id: Date.now(),
+        user: 'Rakib_Hasan (You)',
+        service,
+        text: `[${category}] ${comment}`,
+        isp: 'Torongo Net',
+        upvotes: 1,
+        time: 'Just now'
+      });
+      e.target.reset();
+      closeReportProblemModal();
+      saveState();
+      showToast('Problem reported to community outage board!');
+    }
+
+    // Payment Modal (PPPoE vs Hotspot aware)
+    function openPayModal(type) {
+      currentPayType = type;
+      const modal = document.getElementById('pay-modal');
+      const isHotspot = state.userMode === 'hotspot';
+
+      if (isHotspot) {
+        document.getElementById('pay-modal-title').innerText = 'Buy Hotspot Voucher Card (হটস্পট ভাউচার)';
+        document.getElementById('pay-amount').value = 150;
+      } else {
+        document.getElementById('pay-modal-title').innerText = type === 'due' ? 'PPPoE Due Bill Pay (বকেয়া বিল)' : 'PPPoE Wallet Recharge (রিচার্জ)';
+        document.getElementById('pay-amount').value = type === 'due' ? (state.dueAmount > 0 ? state.dueAmount : 800) : 500;
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePayModal() {
+      const modal = document.getElementById('pay-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handlePaymentSubmit(e) {
+      e.preventDefault();
+      const amount = Number(document.getElementById('pay-amount').value);
+      const gateway = document.querySelector('input[name="gateway"]:checked').value;
+      const dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+      const isHotspot = state.userMode === 'hotspot';
+
+      if (isHotspot) {
+        const vchId = 'VCH-' + Math.floor(1000 + Math.random() * 9000);
+        state.history.unshift({
+          id: vchId,
+          type: 'Hotspot',
+          title: `Hotspot Voucher Card (৳${amount})`,
+          date: dateStr,
+          amount,
+          gateway,
+          status: 'Active'
+        });
+        showToast(`Hotspot Voucher Card (৳${amount}) purchased via ${gateway}!`);
+      } else {
+        const invId = 'INV-' + Math.floor(1000 + Math.random() * 9000);
+        if (currentPayType === 'due') {
+          state.dueAmount = Math.max(0, state.dueAmount - amount);
+          showToast(`PPPoE Due bill ৳${amount} paid via ${gateway}!`);
+          state.history.unshift({
+            id: invId,
+            type: 'PPPoE',
+            title: `PPPoE Monthly Bill Due Pay`,
+            date: dateStr,
+            amount,
+            gateway,
+            status: 'Paid'
+          });
+        } else {
+          state.walletBalance += amount;
+          showToast(`PPPoE Wallet recharged ৳${amount} via ${gateway}!`);
+          state.history.unshift({
+            id: invId,
+            type: 'PPPoE',
+            title: `PPPoE Wallet Recharge`,
+            date: dateStr,
+            amount,
+            gateway,
+            status: 'Paid'
+          });
+        }
+      }
+
+      closePayModal();
+      saveState();
+    }
+
+    // CRUD: Movies
+    function handleAddMovieServer(e) {
+      e.preventDefault();
+      const name = document.getElementById('movie-name').value.trim();
+      const thumb = document.getElementById('movie-thumb').value.trim() || `https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?w=300&auto=format&fit=crop&q=60`;
+      const url = document.getElementById('movie-url').value.trim();
+      state.movies.unshift({ id: Date.now(), name, thumb, url });
+      e.target.reset();
+      saveState();
+      showToast('BDIX Server added!');
+    }
+
+    function deleteMovieServer(id) {
+      state.movies = state.movies.filter(m => m.id !== id);
+      saveState();
+      showToast('Server removed', 'info');
+    }
+
+    // CRUD: Packages
+    function handleAddPackage(e) {
+      e.preventDefault();
+      state.packages.push({
+        id: Date.now(),
+        name: document.getElementById('pkg-name').value.trim(),
+        type: document.getElementById('pkg-type').value,
+        speed: document.getElementById('pkg-speed').value.trim(),
+        validity: '30 Days',
+        price: Number(document.getElementById('pkg-price').value)
+      });
+      e.target.reset();
+      saveState();
+      showToast('Package created!');
+    }
+
+    function deletePackage(id) {
+      state.packages = state.packages.filter(p => p.id !== id);
+      saveState();
+      showToast('Package removed', 'info');
+    }
+
+    function switchCustomerPackage(id) {
+      const pkg = state.packages.find(p => p.id === id);
+      if (!pkg) return;
+      if (pkg.type === 'PPPoE') {
+        state.currentPppoePackageId = id;
+        showToast(`PPPoE Package switched to ${pkg.name}!`);
+      } else {
+        state.currentHotspotPackageId = id;
+        state.history.unshift({
+          id: 'VCH-' + Math.floor(1000 + Math.random() * 9000),
+          type: 'Hotspot',
+          title: pkg.name,
+          date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+          amount: pkg.price,
+          gateway: 'bKash',
+          status: 'Active'
+        });
+        showToast(`Hotspot Voucher Card purchased: ${pkg.name} (৳${pkg.price})!`);
+      }
+      saveState();
+    }
+
+    function toggleHotspotAuth() {
+      state.hotspotLoggedOut = !state.hotspotLoggedOut;
+      saveState();
+      showToast(state.hotspotLoggedOut ? 'Hotspot Voucher session logged out from MikroTik!' : 'Hotspot Voucher re-authenticated with MikroTik CCR2004!');
+    }
+
+    function savePolicies() {
+      state.notice = document.getElementById('editor-notice').value.trim();
+      state.terms = document.getElementById('editor-terms').value.trim();
+      state.policy = document.getElementById('editor-policy').value.trim();
+      saveState();
+      showToast('Notice & policies updated in app!');
+    }
+
+    // Guest NID Preview & Submit
+    function previewNidImage(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        guestNidPhotoData = evt.target.result;
+        const img = document.getElementById('guest-nid-preview');
+        img.src = guestNidPhotoData;
+        img.classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleGuestSubmit(e) {
+      e.preventDefault();
+      state.requests.unshift({
+        id: 'REQ-' + Math.floor(100 + Math.random() * 900),
+        name: document.getElementById('guest-name').value.trim(),
+        phone: document.getElementById('guest-phone').value.trim(),
+        nid: document.getElementById('guest-nid').value.trim(),
+        address: document.getElementById('guest-address').value.trim(),
+        packageName: document.getElementById('guest-package').value,
+        trxId: document.getElementById('guest-trxid').value.trim(),
+        status: 'Pending',
+        photo: guestNidPhotoData
+      });
+      e.target.reset();
+      guestNidPhotoData = '';
+      document.getElementById('guest-nid-preview').classList.add('hidden');
+      saveState();
+      showToast('New Connection Request submitted! Check Admin Panel.');
+    }
+
+    function updateRequestStatus(id, status) {
+      const req = state.requests.find(r => r.id === id);
+      if (req) req.status = status;
+      saveState();
+      showToast(`Request ${id} marked as ${status}`);
+    }
+
+    // =========================================================
+    // RENDER FUNCTIONS
+    // =========================================================
+    function renderAll() {
+      setViewMode(state.viewMode);
+      setAdminTab(state.adminTab);
+      setAppTab(state.appTab);
+
+      // Disaster Banner
+      const disBanner = document.getElementById('global-disaster-banner');
+      if (state.disasterActive) {
+        disBanner.classList.remove('hidden');
+        document.getElementById('disaster-banner-text').innerText = state.disasterMessage;
+      } else {
+        disBanner.classList.add('hidden');
+      }
+
+      // Admin Renders
+      renderAdminToggles();
+      renderAdminServices();
+      renderAdminDispatches();
+      renderAdminRemoteSessions();
+      renderAdminSipCdr();
+      renderAdminMikrotik();
+      renderAdminMovies();
+      renderAdminPackages();
+      renderAdminPolicies();
+      renderAdminRequests();
+
+      // Customer App Renders
+      renderHealthRings();
+      renderDecisionRules();
+      renderCustomerApp();
+      renderConnectedDevices();
+      renderMatchIps();
+      renderTracerouteHops(false);
+      renderCommunityServices();
+      renderCommunityComments();
+    }
+
+    function renderAdminToggles() {
+      const grid = document.getElementById('toggles-grid');
+      grid.innerHTML = Object.entries(state.toggles).map(([key, item]) => `
+        <div class="flex items-center justify-between p-3 rounded-xl border ${item.enabled ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200 bg-slate-50'} transition">
+          <div class="pr-2">
+            <p class="text-xs font-bold text-slate-800">${item.label}</p>
+            <p class="text-[10px] text-slate-500">${item.desc}</p>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input type="checkbox" class="sr-only peer" ${item.enabled ? 'checked' : ''} onchange="toggleFeature('${key}')">
+            <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+          </label>
+        </div>
+      `).join('');
+    }
+
+    function renderAdminServices() {
+      const grid = document.getElementById('admin-services-grid');
+      if (!grid) return;
+      grid.innerHTML = state.services.map(s => `
+        <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between text-xs">
+          <div class="flex items-center gap-2">
+            <i class="${s.icon} text-indigo-600 w-4"></i>
+            <div>
+              <p class="font-bold text-slate-800">${s.name}</p>
+              <p class="text-[10px] text-slate-400">Ping: ${s.ping}</p>
+            </div>
+          </div>
+          <select onchange="overrideServiceStatus('${s.id}', this.value)" class="text-[10px] font-bold px-2 py-1 rounded-lg border border-slate-300 bg-white">
+            <option value="Operational" ${s.status === 'Operational' ? 'selected' : ''}>Operational (Green)</option>
+            <option value="Degraded" ${s.status === 'Degraded' ? 'selected' : ''}>Degraded (Yellow)</option>
+            <option value="Outage" ${s.status === 'Outage' ? 'selected' : ''}>Outage (Red)</option>
+          </select>
+        </div>
+      `).join('');
+    }
+
+    function overrideServiceStatus(id, newStatus) {
+      const s = state.services.find(item => item.id === id);
+      if (s) {
+        s.status = newStatus;
+        s.bdStatus = newStatus;
+        s.ispStatus = newStatus;
+        saveState();
+        showToast(`Status for ${s.name} set to ${newStatus}`);
+      }
+    }
+
+    function renderAdminDispatches() {
+      const list = document.getElementById('admin-dispatch-list');
+      if (!list) return;
+      list.innerHTML = state.dispatches.map(d => `
+        <div class="p-3 rounded-xl border border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-bold text-slate-800">${d.client}</span>
+              <span class="text-[9px] px-1.5 py-0.2 rounded font-bold bg-slate-100 text-slate-600">${d.id}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${d.status === 'Dispatched' ? 'bg-indigo-100 text-indigo-700' : 'bg-amber-100 text-amber-700'}">${d.status}</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5"><i class="fa-solid fa-location-dot text-slate-400"></i> ${d.area} • Drop Cable: <b class="text-emerald-600">${d.distance}</b></p>
+          </div>
+          <div class="text-right">
+            <p class="text-[11px] font-semibold text-slate-700">Tech: ${d.tech}</p>
+            <button onclick="showToast('Technician dispatched update sent!', 'info')" class="mt-1 px-2.5 py-1 bg-emerald-50 text-emerald-700 font-bold rounded-lg text-[10px] hover:bg-emerald-100">
+              Update Status
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderAdminRemoteSessions() {
+      const list = document.getElementById('admin-remote-sessions-list');
+      if (!list) return;
+      list.innerHTML = `
+        <div class="p-3 rounded-xl border border-amber-200 bg-amber-50/40 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div>
+            <p class="font-bold text-slate-800 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+              Client: torongo_rakib (192.168.0.1)
+            </p>
+            <p class="text-[11px] text-indigo-700 font-mono mt-0.5">ispfindr.com/rr/torongo-sec-8841</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-mono font-bold text-amber-700">TTL: 28:14</span>
+            <button onclick="revokeRemoteRouterLink()" class="px-2.5 py-1 bg-rose-600 text-white rounded-lg text-[10px] font-bold hover:bg-rose-700 transition">
+              Revoke Kill-Switch
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminSipCdr() {
+      const tbody = document.getElementById('admin-sip-cdr-tbody');
+      if (!tbody) return;
+      tbody.innerHTML = state.sipLogs.map(l => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-2 font-mono text-[11px] text-slate-600">${l.id}</td>
+          <td class="p-2 font-bold text-slate-800">${l.client}</td>
+          <td class="p-2 text-slate-600">${l.tech}</td>
+          <td class="p-2 font-mono text-slate-700">${l.duration}</td>
+          <td class="p-2 text-emerald-600 font-semibold">${l.mos}</td>
+          <td class="p-2"><span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-700">${l.status}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAdminMovies() {
+      const list = document.getElementById('admin-movies-list');
+      list.innerHTML = state.movies.map(m => `
+        <div class="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-sm group">
+          <div class="relative h-24 bg-slate-100">
+            <img src="${m.thumb}" alt="${m.name}" class="w-full h-full object-cover" />
+            <button onclick="deleteMovieServer(${m.id})" class="absolute top-2 right-2 w-7 h-7 rounded-lg bg-rose-600/90 hover:bg-rose-700 text-white text-xs flex items-center justify-center shadow transition">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
+          <div class="p-2.5">
+            <p class="text-xs font-bold text-slate-800 truncate">${m.name}</p>
+            <p class="text-[10px] text-indigo-600 truncate mt-0.5">${m.url}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderAdminPackages() {
+      const tbody = document.getElementById('admin-packages-tbody');
+      tbody.innerHTML = state.packages.map(p => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="px-4 py-2.5 font-semibold text-slate-800">${p.name}</td>
+          <td class="px-4 py-2.5">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.type === 'PPPoE' ? 'bg-indigo-100 text-indigo-700' : 'bg-amber-100 text-amber-700'}">${p.type}</span>
+          </td>
+          <td class="px-4 py-2.5 text-slate-600">${p.speed}</td>
+          <td class="px-4 py-2.5 text-slate-600">${p.validity}</td>
+          <td class="px-4 py-2.5 font-bold text-emerald-600">৳ ${p.price}</td>
+          <td class="px-4 py-2.5 text-right">
+            <button onclick="deletePackage(${p.id})" class="text-rose-500 hover:text-rose-700 text-xs p-1"><i class="fa-solid fa-trash"></i></button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAdminPolicies() {
+      document.getElementById('editor-notice').value = state.notice;
+      document.getElementById('editor-terms').value = state.terms;
+      document.getElementById('editor-policy').value = state.policy;
+    }
+
+    function renderAdminRequests() {
+      const pendingCount = state.requests.filter(r => r.status === 'Pending').length;
+      const badge = document.getElementById('admin-req-badge');
+      if (pendingCount > 0) {
+        badge.innerText = pendingCount;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      const list = document.getElementById('admin-requests-list');
+      if (state.requests.length === 0) {
+        list.innerHTML = `<p class="text-xs text-slate-500 text-center py-8">No new connection requests yet.</p>`;
+        return;
+      }
+
+      list.innerHTML = state.requests.map(r => `
+        <div class="border border-slate-200 rounded-xl p-4 bg-white shadow-sm flex flex-wrap gap-3 justify-between items-start">
+          <div class="space-y-1 flex-1 min-w-[200px]">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-sm text-slate-800">${r.name}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${r.status === 'Approved' ? 'bg-emerald-100 text-emerald-700' : r.status === 'Rejected' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'}">${r.status}</span>
+            </div>
+            <p class="text-xs text-slate-600"><i class="fa-solid fa-phone w-4 text-slate-400"></i> ${r.phone} &nbsp;|&nbsp; NID: ${r.nid}</p>
+            <p class="text-xs text-slate-600"><i class="fa-solid fa-location-dot w-4 text-slate-400"></i> ${r.address}</p>
+            <p class="text-xs font-semibold text-indigo-700"><i class="fa-solid fa-box w-4"></i> ${r.packageName} &nbsp;|&nbsp; TrxID: ${r.trxId}</p>
+            ${r.photo ? `<img src="${r.photo}" class="w-32 h-20 object-cover rounded-lg border border-slate-200 mt-2" alt="NID" />` : ''}
+          </div>
+          ${r.status === 'Pending' ? `
+            <div class="flex gap-2">
+              <button onclick="updateRequestStatus('${r.id}', 'Approved')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">Approve</button>
+              <button onclick="updateRequestStatus('${r.id}', 'Rejected')" class="px-3 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-semibold transition">Reject</button>
+            </div>
+          ` : ''}
+        </div>
+      `).join('');
+    }
+
+    // Health Rings Render
+    function renderHealthRings() {
+      const cpuVal = state.highLoadMode ? 92 : 35;
+      const ramVal = state.highLoadMode ? 88 : 48;
+      const storageVal = 62;
+
+      document.getElementById('txt-cpu-val').innerText = `${cpuVal}%`;
+      document.getElementById('txt-ram-val').innerText = `${ramVal}%`;
+      document.getElementById('txt-storage-val').innerText = `${storageVal}%`;
+
+      // Set Dashoffsets
+      document.getElementById('ring-cpu').style.strokeDashoffset = 100 - cpuVal;
+      document.getElementById('ring-ram').style.strokeDashoffset = 100 - ramVal;
+      document.getElementById('ring-storage').style.strokeDashoffset = 100 - storageVal;
+
+      // Color coding: Green = <60, Yellow = 60-85, Red = >85
+      const getRingColor = val => val > 85 ? 'text-rose-500' : val > 60 ? 'text-amber-500' : 'text-emerald-500';
+
+      document.getElementById('ring-cpu').setAttribute('class', `ring-circle ${getRingColor(cpuVal)}`);
+      document.getElementById('ring-ram').setAttribute('class', `ring-circle ${getRingColor(ramVal)}`);
+      document.getElementById('ring-storage').setAttribute('class', `ring-circle ${getRingColor(storageVal)}`);
+
+      const badge = document.getElementById('health-overall-badge');
+      const adviceIcon = document.getElementById('health-advice-icon');
+      const adviceText = document.getElementById('health-advice-text');
+
+      if (state.highLoadMode) {
+        badge.innerText = 'High Load!';
+        badge.className = 'text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-800';
+        adviceIcon.className = 'fa-solid fa-triangle-exclamation text-rose-600 mt-0.5 shrink-0';
+        adviceText.innerText = 'সতর্কতা: ফোনের CPU ও RAM অতিরিক্ত লোডেড! ব্যাকগ্রাউন্ড অ্যাপ বা অটো-আপডেট ল্যাগ তৈরি করছে।';
+      } else {
+        badge.innerText = 'Normal';
+        badge.className = 'text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        adviceIcon.className = 'fa-solid fa-circle-check text-emerald-600 mt-0.5 shrink-0';
+        adviceText.innerText = 'ফোন রিল্যাক্সড আছে। ব্যাকগ্রাউন্ড অটো-আপডেট বা ক্লাউড ব্যাকআপের কোনো ল্যাগ প্রেসার নেই।';
+      }
+    }
+
+    // Diagnostic Decision Rules Render
+    function renderDecisionRules() {
+      const box = document.getElementById('decision-rule-verdict');
+      if (state.highLoadMode) {
+        box.innerHTML = `
+          <p class="font-bold text-rose-300 flex items-center gap-1.5">
+            <i class="fa-solid fa-triangle-exclamation"></i> ডায়াগনোসিস: ডিভাইস ওভারলোড ইস্যু
+          </p>
+          <p class="text-[10px] text-slate-200 mt-0.5">
+            পিং ঠিক আছে (5 ms) কিন্তু CPU/RAM লাল = ল্যাগ হচ্ছে ফোন/গ্রাফিক্স/ব্যাকগ্রাউন্ড অ্যাপের কারণে, ISP লাইনে কোনো সমস্যা নেই।
+          </p>
+        `;
+      } else {
+        box.innerHTML = `
+          <p class="font-bold text-emerald-300 flex items-center gap-1.5">
+            <i class="fa-solid fa-shield-check"></i> নেটওয়ার্ক ও পিং মসৃণ (5 ms)
+          </p>
+          <p class="text-[10px] text-slate-300 mt-0.5">
+            গেটওয়ে লস 0%। ব্যাকগ্রাউন্ড ফুল চেক চালু রেখে গেম খেলতে পারেন।
+          </p>
+        `;
+      }
+    }
+
+    function renderCustomerApp() {
+      const t = state.toggles;
+
+      // Mode buttons
+      ['pppoe', 'hotspot', 'guest'].forEach(m => {
+        const btn = document.getElementById(`mode-btn-${m}`);
+        const isActive = state.userMode === m;
+        btn.className = `flex-1 py-1 rounded-lg text-[10px] font-semibold transition ${isActive ? 'bg-white text-indigo-700 shadow-sm' : 'text-indigo-100 hover:bg-white/10'}`;
+      });
+
+      document.getElementById('mode-btn-pppoe').classList.toggle('hidden', !t.showPPPoE.enabled);
+      document.getElementById('mode-btn-hotspot').classList.toggle('hidden', !t.showHotspot.enabled);
+      document.getElementById('mode-btn-guest').classList.toggle('hidden', !t.showGuest.enabled);
+
+      const isPppoe = state.userMode === 'pppoe';
+      const isHotspot = state.userMode === 'hotspot';
+      const isGuest = state.userMode === 'guest';
+
+      document.getElementById('app-guest-view').classList.toggle('hidden', !isGuest);
+      document.getElementById('guest-request-form').classList.toggle('hidden', isGuest && !t.showGuest.enabled);
+      document.getElementById('guest-disabled-notice').classList.toggle('hidden', !(isGuest && !t.showGuest.enabled));
+
+      // Hide/Show main screens based on Guest mode
+      if (isGuest) {
+        document.querySelectorAll('.app-screen').forEach(s => s.classList.add('hidden'));
+        document.getElementById('app-bottom-nav').classList.add('hidden');
+        document.getElementById('app-user-greeting').innerText = 'অতিথি / নতুন আবেদন';
+        document.getElementById('app-user-sub').innerText = 'New Connection Portal';
+        document.getElementById('app-status-badge').innerHTML = `<i class="fa-solid fa-user-plus text-[9px]"></i> New`;
+      } else {
+        document.getElementById('app-bottom-nav').classList.remove('hidden');
+        document.getElementById('app-status-badge').innerHTML = `<i class="fa-solid fa-circle-check text-[9px]"></i> Active`;
+        setAppTab(state.appTab);
+      }
+
+      // Feature Toggles application
+      document.getElementById('sec-device-health').classList.toggle('hidden', !t.showHealthRings.enabled);
+      document.getElementById('sec-decision-rules').classList.toggle('hidden', !t.showDecisionRules.enabled);
+      document.getElementById('sec-remaining').classList.toggle('hidden', !t.showRemaining.enabled);
+      document.getElementById('sec-bandwidth').classList.toggle('hidden', !t.showBandwidth.enabled);
+      document.getElementById('sec-movies').classList.toggle('hidden', !t.showMovies.enabled);
+      document.getElementById('sec-packages').classList.toggle('hidden', !t.showPackages.enabled);
+      document.getElementById('sec-history').classList.toggle('hidden', !t.showHistory.enabled);
+
+      // PPPoE vs Hotspot Plan Details & Billing Separation
+      const pppoePkg = state.packages.find(p => p.id === state.currentPppoePackageId && p.type === 'PPPoE') || state.packages.find(p => p.type === 'PPPoE');
+      const hotspotPkg = state.packages.find(p => p.id === state.currentHotspotPackageId && p.type === 'Hotspot') || state.packages.find(p => p.type === 'Hotspot');
+
+      if (isHotspot) {
+        // Hotspot ONLY
+        document.getElementById('app-user-greeting').innerText = 'হটস্পট ইউজার';
+        document.getElementById('app-user-sub').innerText = 'Hotspot Voucher • MAC: 84:C5:A6:22:11:4F';
+        document.getElementById('app-plan-label').innerText = 'Active Hotspot Voucher';
+        document.getElementById('app-userid').innerText = `HS-VCH-84C5 (${hotspotPkg ? hotspotPkg.name : 'Hotspot 7-Day'})`;
+        document.getElementById('app-days-label').innerText = 'Time Left';
+        document.getElementById('app-days-left').innerText = '48h';
+        document.getElementById('app-expiry-date').innerHTML = `<i class="fa-regular fa-clock text-amber-500"></i> মেয়াদ: 29 Dec 2026 (48 Hours Left)`;
+        document.getElementById('app-badge-status-mode').innerText = state.hotspotLoggedOut ? 'Logged Out' : 'Online';
+        document.getElementById('app-badge-status-mode').className = state.hotspotLoggedOut ? 'text-[9px] font-bold text-rose-600' : 'text-[9px] font-bold text-emerald-600';
+
+        // Hotspot has NO monthly due bill
+        document.getElementById('app-due-container').classList.add('hidden');
+        document.getElementById('app-wallet-label').innerText = 'Voucher Balance:';
+        document.getElementById('app-wallet-balance').innerText = '0';
+
+        // Quick Actions for Hotspot
+        document.getElementById('btn-due-pay').classList.add('hidden');
+        document.getElementById('btn-recharge').classList.remove('hidden');
+        document.getElementById('btn-recharge-title').innerText = 'Buy Voucher Card';
+        document.getElementById('btn-recharge-sub').innerText = 'কার্ড রিচার্জ (৳৩০/৳১৫০)';
+        document.getElementById('btn-hotspot-logout').classList.remove('hidden');
+        document.getElementById('btn-hotspot-logout').querySelector('p').innerText = state.hotspotLoggedOut ? 'Voucher Re-Login' : 'Hotspot Logout';
+      } else if (isPppoe) {
+        // PPPoE ONLY
+        document.getElementById('app-user-greeting').innerText = 'রাকিব হাসান';
+        document.getElementById('app-user-sub').innerText = 'PPPoE User • ID: torongo_rakib';
+        document.getElementById('app-plan-label').innerText = 'PPPoE Monthly Plan';
+        document.getElementById('app-userid').innerText = `torongo_rakib (${pppoePkg ? pppoePkg.name : 'Gamer Pro 20M'})`;
+        document.getElementById('app-days-label').innerText = 'Days Left';
+        document.getElementById('app-days-left').innerText = '15';
+        document.getElementById('app-expiry-date').innerHTML = `<i class="fa-regular fa-calendar text-indigo-500"></i> বিল সাইকেল মেয়াদ: 12 Jan 2027`;
+        document.getElementById('app-badge-status-mode').innerText = 'Active';
+        document.getElementById('app-badge-status-mode').className = 'text-[9px] font-bold text-emerald-600';
+
+        // Show Due Bill and Wallet for PPPoE
+        document.getElementById('app-due-container').classList.remove('hidden');
+        document.getElementById('app-due-label').innerText = 'Due Bill:';
+        document.getElementById('app-due-amount').innerText = state.dueAmount;
+        document.getElementById('app-wallet-label').innerText = 'Wallet:';
+        document.getElementById('app-wallet-balance').innerText = state.walletBalance;
+
+        // Quick Actions for PPPoE
+        document.getElementById('btn-due-pay').classList.remove('hidden');
+        document.getElementById('btn-due-title').innerText = 'Pay Due Bill';
+        document.getElementById('btn-due-sub').innerText = `বকেয়া বিল (৳ ${state.dueAmount})`;
+        document.getElementById('btn-recharge').classList.remove('hidden');
+        document.getElementById('btn-recharge-title').innerText = 'Recharge Wallet';
+        document.getElementById('btn-recharge-sub').innerText = 'ব্যালেন্স রিচার্জ';
+        document.getElementById('btn-hotspot-logout').classList.add('hidden');
+      }
+
+      document.getElementById('app-notice-text').innerText = state.notice;
+      document.getElementById('app-notice-banner').classList.toggle('hidden', !state.notice);
+
+      // Render Movies
+      document.getElementById('app-movies-grid').innerHTML = state.movies.map(m => `
+        <a href="${m.url}" target="_blank" rel="noopener noreferrer" onclick="showToast('Opening ${m.name}...', 'info')" class="min-w-[130px] max-w-[130px] bg-white rounded-xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-md transition shrink-0 block">
+          <div class="h-16 bg-slate-200 relative">
+            <img src="${m.thumb}" alt="${m.name}" class="w-full h-full object-cover" />
+            <div class="absolute inset-0 bg-black/20 flex items-center justify-center">
+              <span class="w-6 h-6 rounded-full bg-white/90 text-indigo-700 flex items-center justify-center text-[9px] shadow"><i class="fa-solid fa-play ml-0.5"></i></span>
+            </div>
+          </div>
+          <p class="p-1.5 text-[10px] font-bold text-slate-800 truncate">${m.name}</p>
+        </a>
+      `).join('');
+
+      // Render Packages: ONLY PPPoE in PPPoE mode, ONLY Hotspot in Hotspot mode!
+      const filteredPackages = state.packages.filter(p => isHotspot ? p.type === 'Hotspot' : p.type === 'PPPoE');
+      const activePackageId = isHotspot ? state.currentHotspotPackageId : state.currentPppoePackageId;
+
+      const titleEl = document.getElementById('sec-packages-title');
+      if (titleEl) {
+        titleEl.innerText = isHotspot ? 'Hotspot Voucher Packages (ভাউচার প্যাকেজ)' : 'PPPoE Monthly Packages (প্যাকেজ পরিবর্তন)';
+      }
+
+      document.getElementById('app-packages-list').innerHTML = filteredPackages.map(p => {
+        const isCurrent = p.id === activePackageId;
+        return `
+          <div class="bg-white rounded-xl p-2.5 border ${isCurrent ? 'border-indigo-500 ring-1 ring-indigo-500/20' : 'border-slate-200'} shadow-sm flex items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1">
+                <p class="text-[11px] font-bold text-slate-800">${p.name}</p>
+                <span class="text-[8px] font-bold px-1.5 py-0.2 rounded-full ${p.type === 'PPPoE' ? 'bg-indigo-100 text-indigo-700' : 'bg-amber-100 text-amber-700'}">${p.type}</span>
+                ${isCurrent ? `<span class="text-[8px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-700">Active</span>` : ''}
+              </div>
+              <p class="text-[10px] text-slate-500">${p.speed} • ${p.validity}</p>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="text-xs font-extrabold text-indigo-700">৳ ${p.price}</p>
+              ${!isCurrent ? `<button onclick="switchCustomerPackage(${p.id})" class="mt-0.5 text-[9px] font-bold px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">${isHotspot ? 'Buy Card' : 'Switch'}</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Guest Package Dropdown (PPPoE packages with fiber line setup)
+      document.getElementById('guest-package').innerHTML = state.packages.filter(p => p.type === 'PPPoE').map(p => `
+        <option value="${p.name} (৳${p.price}/Month)">${p.name} — ${p.speed} (৳${p.price}/Month) + Optical Fiber Line Setup</option>
+      `).join('');
+
+      // Render History: ONLY PPPoE invoices in PPPoE mode, ONLY Hotspot vouchers in Hotspot mode!
+      const filteredHistory = state.history.filter(h => isHotspot ? h.type === 'Hotspot' : (h.type === 'PPPoE' || !h.type));
+      const histTitleEl = document.getElementById('sec-history-title');
+      if (histTitleEl) {
+        histTitleEl.innerText = isHotspot ? 'Hotspot Voucher Purchase History' : 'PPPoE Monthly Bill Invoices';
+      }
+
+      document.getElementById('app-history-list').innerHTML = filteredHistory.length ? filteredHistory.slice(0, 4).map(h => `
+        <div class="flex items-center justify-between text-xs py-1 border-b border-slate-100 last:border-0">
+          <div>
+            <p class="font-bold text-slate-700 text-[11px]">${h.title || h.id} <span class="font-normal text-slate-400">• ${h.gateway}</span></p>
+            <p class="text-[9px] text-slate-400 font-mono">${h.id} &bull; ${h.date}</p>
+          </div>
+          <div class="text-right">
+            <p class="font-bold text-emerald-600 text-[11px]">৳ ${h.amount}</p>
+            <span class="text-[8px] font-bold px-1.5 py-0.2 rounded-full ${h.status === 'Paid' || h.status === 'Active' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}">${h.status}</span>
+          </div>
+        </div>
+      `).join('') : `<p class="text-[10px] text-slate-400 text-center py-2">No transaction history found.</p>`;
+    }
+
+    function renderConnectedDevices() {
+      const list = document.getElementById('wifi-devices-list');
+      if (!list) return;
+      document.getElementById('devices-count').innerText = state.devices.length;
+      list.innerHTML = state.devices.map(d => `
+        <div class="p-2 rounded-xl border border-slate-100 bg-slate-50/60 flex items-center justify-between text-xs">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid ${d.type === 'Mobile' ? 'fa-mobile-screen' : d.type === 'Laptop' ? 'fa-laptop' : d.type === 'Smart TV' ? 'fa-tv' : 'fa-lightbulb'} text-indigo-600"></i>
+            <div>
+              <p class="font-bold text-slate-800 text-[11px]">${d.name}</p>
+              <p class="text-[9px] text-slate-400 font-mono">${d.ip} • ${d.mac}</p>
+            </div>
+          </div>
+          <div class="text-right">
+            <p class="font-bold text-emerald-600 text-[10px]">${d.usage}</p>
+            <span class="text-[9px] text-slate-400">${d.ping}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderMatchIps() {
+      const list = document.getElementById('match-ips-list');
+      if (!list) return;
+      list.innerHTML = state.matchIps.map(m => `
+        <div class="p-2 rounded-xl border border-slate-100 bg-slate-50/60 flex items-center justify-between">
+          <div>
+            <p class="font-bold text-slate-800 text-[11px]">${m.name}</p>
+            <p class="text-[9px] text-indigo-600 font-mono">${m.ip} (${m.location})</p>
+          </div>
+          <div class="text-right">
+            <p class="font-bold text-slate-700 text-[10px]">${m.rate}</p>
+            <span class="text-[9px] font-bold text-emerald-600">${m.ping}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderTracerouteHops(isTracing) {
+      const container = document.getElementById('traceroute-hops-container');
+      if (!container) return;
+
+      const hops = [
+        { hop: 1, name: 'Local Router (192.168.0.1)', latency: '1.2 ms', status: 'Good' },
+        { hop: 2, name: 'Torongo ISP Gateway (103.148.24.1)', latency: '3.8 ms', status: 'Good' },
+        { hop: 3, name: 'Dhaka BDIX Core Exchange (182.16.12.1)', latency: '4.5 ms', status: 'Good' },
+        { hop: 4, name: 'SeaMeWe-5 Submarine Cable SG (202.4.12.8)', latency: '34.2 ms', status: 'Intl' },
+        { hop: 5, name: 'Free Fire Game SG Cluster (128.199.202.45)', latency: '38.1 ms', status: 'Target' }
+      ];
+
+      container.innerHTML = hops.map(h => `
+        <div class="flex items-center justify-between p-1.5 rounded-lg border border-slate-100 bg-slate-50 text-[10px]">
+          <div class="flex items-center gap-1.5">
+            <span class="w-4 h-4 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-[9px]">${h.hop}</span>
+            <span class="font-semibold text-slate-700 truncate max-w-[180px]">${h.name}</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-mono font-bold ${h.status === 'Intl' ? 'text-amber-600' : 'text-emerald-600'}">${isTracing ? '...' : h.latency}</span>
+            <span class="w-2 h-2 rounded-full ${h.status === 'Intl' ? 'bg-amber-400' : 'bg-emerald-500'}"></span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderCommunityServices() {
+      const grid = document.getElementById('app-services-grid');
+      if (!grid) return;
+      grid.innerHTML = state.services.map(s => {
+        const isDegraded = s.status === 'Degraded';
+        const isOutage = s.status === 'Outage';
+        const color = isOutage ? 'bg-rose-100 text-rose-800 border-rose-200' : isDegraded ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-emerald-100 text-emerald-800 border-emerald-200';
+        return `
+          <div class="p-2 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between text-xs">
+            <div class="flex items-center gap-1.5">
+              <i class="${s.icon} text-indigo-600 text-xs"></i>
+              <span class="font-bold text-[11px] text-slate-800">${s.name}</span>
+            </div>
+            <span class="text-[8px] font-bold px-1.5 py-0.2 rounded-full border ${color}">${s.status}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCommunityComments() {
+      const feed = document.getElementById('app-comments-feed');
+      if (!feed) return;
+      feed.innerHTML = state.comments.map(c => `
+        <div class="p-2 rounded-xl border border-slate-100 bg-slate-50 text-xs space-y-1">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1">
+              <span class="font-bold text-slate-800 text-[10px]">${c.user}</span>
+              <span class="text-[8px] px-1 py-0.2 rounded bg-indigo-50 text-indigo-700 font-bold">${c.service}</span>
+            </div>
+            <span class="text-[9px] text-slate-400">${c.time}</span>
+          </div>
+          <p class="text-[10px] text-slate-600">${c.text}</p>
+          <div class="flex items-center justify-between pt-1 text-[9px] text-slate-400">
+            <span>ISP: <b class="text-slate-600">${c.isp}</b></span>
+            <button onclick="showToast('Comment upvoted!')" class="text-slate-500 hover:text-indigo-600 font-bold">
+              <i class="fa-regular fa-thumbs-up"></i> ${c.upvotes}
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // RENDER: LIVE MIKROTIK MONITOR (ADMIN)
+    function renderAdminMikrotik(queueFilter = '') {
+      const ifTbody = document.getElementById('admin-mtk-interfaces-tbody');
+      const qTbody = document.getElementById('admin-mtk-queues-tbody');
+      const logConsole = document.getElementById('admin-mtk-logs-console');
+
+      if (!state.mikrotik) return;
+
+      // Render Interfaces
+      if (ifTbody) {
+        ifTbody.innerHTML = state.mikrotik.interfaces.map(iface => `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="p-2.5 font-mono font-bold text-slate-800">${iface.name}</td>
+            <td class="p-2.5 font-semibold text-slate-700">${iface.role}</td>
+            <td class="p-2.5 text-slate-500 font-mono text-[11px]">${iface.speed}</td>
+            <td class="p-2.5 font-mono font-bold text-emerald-600">${iface.rx}</td>
+            <td class="p-2.5 font-mono font-bold text-sky-600">${iface.tx}</td>
+            <td class="p-2.5 font-mono text-slate-600">${iface.pps}</td>
+            <td class="p-2.5">
+              <div class="flex items-center gap-2">
+                <div class="w-16 bg-slate-200 h-1.5 rounded-full overflow-hidden">
+                  <div class="bg-${iface.color}-500 h-full" style="width: ${iface.util}"></div>
+                </div>
+                <span class="text-[10px] font-bold text-slate-600">${iface.util}</span>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // Render Subscriber Queues
+      if (qTbody) {
+        const filtered = queueFilter
+          ? state.mikrotik.queues.filter(q => q.user.toLowerCase().includes(queueFilter.toLowerCase()) || q.ip.includes(queueFilter))
+          : state.mikrotik.queues;
+
+        qTbody.innerHTML = filtered.map(q => `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="p-2.5 font-bold text-slate-800">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span>${q.user}</span>
+              </div>
+            </td>
+            <td class="p-2.5 font-mono text-[11px] text-slate-600">${q.ip}<br/><span class="text-slate-400 text-[10px]">${q.mac}</span></td>
+            <td class="p-2.5">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700">${q.profile} (${q.limit})</span>
+            </td>
+            <td class="p-2.5 font-mono text-slate-800">
+              <span class="text-emerald-600 font-bold">↓ ${q.rx}</span> • <span class="text-sky-600 font-bold">↑ ${q.tx}</span>
+            </td>
+            <td class="p-2.5 font-mono text-[11px] text-slate-500">${q.drops}</td>
+            <td class="p-2.5 text-slate-600 text-[11px]">${q.uptime}</td>
+            <td class="p-2.5 text-right">
+              <button onclick="kickPppoeUser('${q.user}')" class="px-2.5 py-1 bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold rounded-lg text-[10px] transition" title="Kick and re-bind session">
+                <i class="fa-solid fa-power-off mr-0.5"></i> Kick
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // Render Logs Console
+      if (logConsole) {
+        logConsole.innerHTML = state.mikrotik.logs.map(l => `
+          <p><span class="text-slate-500">[${l.time}]</span> <span class="text-amber-400 font-bold">[${l.tag}]</span> ${l.msg}</p>
+        `).join('');
+      }
+    }
+
+    function filterMtkQueues(val) {
+      renderAdminMikrotik(val);
+    }
+
+    function kickPppoeUser(username) {
+      if (confirm(`Kick active PPPoE session for user "${username}" from MikroTik CCR2004?`)) {
+        state.mikrotik.logs.unshift({
+          time: new Date().toLocaleTimeString(),
+          tag: 'pppoe,warning',
+          msg: `<pppoe-${username}>: session terminated by admin request, re-authenticating...`
+        });
+        saveState();
+        showToast(`PPPoE session for ${username} terminated and re-bound!`, 'info');
+      }
+    }
+
+    function flushMikrotikDns() {
+      state.mikrotik.logs.unshift({
+        time: new Date().toLocaleTimeString(),
+        tag: 'dns,info',
+        msg: 'DNS cache flushed via API /ip/dns/cache/flush (2,410 records purged)'
+      });
+      saveState();
+      showToast('MikroTik DNS Cache flushed successfully!');
+    }
+
+    function clearMtkLogs() {
+      state.mikrotik.logs = [];
+      saveState();
+      showToast('MikroTik logs console cleared');
+    }
+
+    // Bandwidth Modal Handlers
+    function openBandwidthModal() {
+      const modal = document.getElementById('bandwidth-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeBandwidthModal() {
+      const modal = document.getElementById('bandwidth-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Live Bandwidth Graph Sparklines & Real-time MikroTik Speed Sync
+    function initBandwidthGraph() {
+      const graph = document.getElementById('bw-graph');
+      if (graph) {
+        graph.innerHTML = Array.from({ length: 14 }).map(() => `<div class="bw-bar w-full bg-gradient-to-t from-emerald-500 to-sky-400 rounded-t-sm" style="height: 30%"></div>`).join('');
+      }
+
+      setInterval(() => {
+        const down = (16 + Math.random() * 5.5).toFixed(1);
+        const up = (4.5 + Math.random() * 2.8).toFixed(1);
+        const ping = Math.floor(4 + Math.random() * 3);
+
+        // Update Customer App In-Card View
+        const elD = document.getElementById('bw-down');
+        const elU = document.getElementById('bw-up');
+        const elP = document.getElementById('bw-ping');
+        if (elD) elD.innerText = down;
+        if (elU) elU.innerText = up;
+        if (elP) elP.innerText = ping;
+
+        // Update Sparkline Bars
+        if (graph) {
+          const bars = graph.querySelectorAll('.bw-bar');
+          bars.forEach(bar => {
+            bar.style.height = `${25 + Math.floor(Math.random() * 75)}%`;
+          });
+        }
+
+        // Update Modal Speedometer Readouts
+        const modalSpeed = document.getElementById('modal-live-speed');
+        const modalUp = document.getElementById('modal-up-speed');
+        const modalPing = document.getElementById('modal-ping-speed');
+        const speedRing = document.getElementById('gauge-speed-ring');
+
+        if (modalSpeed) modalSpeed.innerText = down;
+        if (modalUp) modalUp.innerText = up;
+        if (modalPing) modalPing.innerText = ping;
+        if (speedRing) {
+          // 25 Mbps max scale -> offset from 132 to 0
+          const offset = Math.max(0, 132 - (Number(down) / 25) * 132);
+          speedRing.style.strokeDashoffset = offset;
+        }
+
+        // Update MikroTik Admin Total CPU slight jitter
+        const cpuEl = document.getElementById('mtk-cpu-total');
+        if (cpuEl) {
+          cpuEl.innerText = `${(15 + Math.random() * 4).toFixed(1)}%`;
+        }
+      }, 1400);
+    }
+
+    // Window Init
+    window.onload = function() {
+      loadState();
+      renderAll();
+      initBandwidthGraph();
+    };
+  </script>
+</body>
+</html>
