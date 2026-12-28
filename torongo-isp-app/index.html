@@ -166,6 +166,9 @@
           <button onclick="setAdminTab('sip')" id="admin-tab-sip" class="admin-tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 transition flex items-center gap-1.5">
             <i class="fa-solid fa-headset"></i> SIP PBX & ASN Speedtest
           </button>
+          <button onclick="setAdminTab('mikrotik')" id="admin-tab-mikrotik" class="admin-tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-server text-emerald-500"></i> Live MikroTik Monitor
+          </button>
           <button onclick="setAdminTab('movies')" id="admin-tab-movies" class="admin-tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 transition flex items-center gap-1.5">
             <i class="fa-solid fa-film"></i> BDIX Movies
           </button>
@@ -388,6 +391,163 @@
                     <!-- Injected by JS -->
                   </tbody>
                 </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB MIKROTIK: LIVE MIKROTIK MONITOR -->
+          <div id="admin-content-mikrotik" class="admin-tab-content hidden space-y-5">
+            <!-- RouterOS Core Hardware & Health Status -->
+            <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-2xl p-4 shadow-sm border border-slate-800">
+              <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
+                <div class="flex items-center gap-3">
+                  <div class="w-12 h-12 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400 text-xl shadow-inner">
+                    <i class="fa-solid fa-server"></i>
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <h3 class="font-bold text-sm sm:text-base leading-tight">Torongo-Core-CCR2004</h3>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 flex items-center gap-1">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> RouterOS v7.16.2
+                      </span>
+                    </div>
+                    <p class="text-xs text-slate-300 mt-0.5">MikroTik CCR2004-16G-2S+ • ARM64 4 Cores @ 1700 MHz • API-SSL 8729 Connected</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 text-xs">
+                  <button onclick="flushMikrotikDns()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition flex items-center gap-1">
+                    <i class="fa-solid fa-broom"></i> Flush DNS
+                  </button>
+                  <button onclick="showToast('RouterOS .rsc backup script generated!', 'success')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold transition flex items-center gap-1">
+                    <i class="fa-solid fa-download"></i> Backup .rsc
+                  </button>
+                </div>
+              </div>
+
+              <!-- CPU, Memory, Temp, Uptime Grid -->
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-3 text-xs">
+                <div class="bg-white/5 p-2.5 rounded-xl border border-white/10">
+                  <span class="text-slate-400 block text-[10px]">Overall CPU Load</span>
+                  <p class="text-sm font-extrabold text-emerald-400 mt-0.5" id="mtk-cpu-total">17.4%</p>
+                  <div class="flex gap-1 mt-1.5">
+                    <div class="flex-1 bg-slate-800 h-1.5 rounded-full overflow-hidden"><div class="bg-emerald-400 h-full" style="width: 16%"></div></div>
+                    <div class="flex-1 bg-slate-800 h-1.5 rounded-full overflow-hidden"><div class="bg-emerald-400 h-full" style="width: 21%"></div></div>
+                    <div class="flex-1 bg-slate-800 h-1.5 rounded-full overflow-hidden"><div class="bg-emerald-400 h-full" style="width: 14%"></div></div>
+                    <div class="flex-1 bg-slate-800 h-1.5 rounded-full overflow-hidden"><div class="bg-emerald-400 h-full" style="width: 19%"></div></div>
+                  </div>
+                  <span class="text-[9px] text-slate-400 block mt-1">4 Cores Active</span>
+                </div>
+
+                <div class="bg-white/5 p-2.5 rounded-xl border border-white/10">
+                  <span class="text-slate-400 block text-[10px]">Free RAM / Total</span>
+                  <p class="text-sm font-extrabold text-sky-400 mt-0.5">3.4 GB / 4.0 GB</p>
+                  <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden mt-1.5">
+                    <div class="bg-sky-400 h-full" style="width: 15%"></div>
+                  </div>
+                  <span class="text-[9px] text-slate-400 block mt-1">15% Memory Used</span>
+                </div>
+
+                <div class="bg-white/5 p-2.5 rounded-xl border border-white/10">
+                  <span class="text-slate-400 block text-[10px]">Active PPPoE Sessions</span>
+                  <p class="text-sm font-extrabold text-indigo-300 mt-0.5">1,284 Online</p>
+                  <span class="text-[9px] text-emerald-400 block mt-1"><i class="fa-solid fa-circle-check"></i> 0 Dropped Packets</span>
+                </div>
+
+                <div class="bg-white/5 p-2.5 rounded-xl border border-white/10">
+                  <span class="text-slate-400 block text-[10px]">Active Hotspot Hosts</span>
+                  <p class="text-sm font-extrabold text-amber-300 mt-0.5">348 Users</p>
+                  <span class="text-[9px] text-slate-400 block mt-1">Bridge VLAN 602</span>
+                </div>
+
+                <div class="bg-white/5 p-2.5 rounded-xl border border-white/10 col-span-2 sm:col-span-1">
+                  <span class="text-slate-400 block text-[10px]">Hardware Temp & Uptime</span>
+                  <p class="text-xs font-extrabold text-slate-200 mt-0.5">41°C • 24.2V</p>
+                  <span class="text-[9px] font-mono text-emerald-400 block mt-1">Up: 42d 18h 24m</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Real-Time Interface Traffic Monitor (Rx / Tx) -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-network-wired text-indigo-600"></i> Real-time Interface Traffic Monitor (10G SFP+ / OLT / BDIX)
+                  </h4>
+                  <p class="text-xs text-slate-500">Live throughput streaming directly from MikroTik RouterOS interface counters.</p>
+                </div>
+                <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> Live 1s Polling
+                </span>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                    <tr>
+                      <th class="p-2.5 font-bold">Interface</th>
+                      <th class="p-2.5 font-bold">Role / Target</th>
+                      <th class="p-2.5 font-bold">Link Speed</th>
+                      <th class="p-2.5 font-bold">Download (Rx)</th>
+                      <th class="p-2.5 font-bold">Upload (Tx)</th>
+                      <th class="p-2.5 font-bold">Packets (PPS)</th>
+                      <th class="p-2.5 font-bold">Utilization</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-mtk-interfaces-tbody" class="divide-y divide-slate-100">
+                    <!-- Injected by JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Live PPPoE & Simple Queue Subscribers Monitor -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-emerald-600"></i> Live PPPoE Sessions & Simple Queue Real-time Monitor
+                  </h4>
+                  <p class="text-xs text-slate-500">Inspect real-time subscriber queues, token buckets, and one-click session reset.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <input type="text" id="mtk-queue-search" oninput="filterMtkQueues(this.value)" placeholder="Search username or IP..." class="px-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 w-48" />
+                </div>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                    <tr>
+                      <th class="p-2.5 font-bold">Subscriber</th>
+                      <th class="p-2.5 font-bold">Framed IP & MAC</th>
+                      <th class="p-2.5 font-bold">Profile / Queue Target</th>
+                      <th class="p-2.5 font-bold">Current Speed (Rx/Tx)</th>
+                      <th class="p-2.5 font-bold">Packet Drops</th>
+                      <th class="p-2.5 font-bold">Uptime</th>
+                      <th class="p-2.5 font-bold text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-mtk-queues-tbody" class="divide-y divide-slate-100">
+                    <!-- Injected by JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Live MikroTik RouterOS Terminal & System Log Console -->
+            <div class="bg-slate-950 text-slate-200 rounded-2xl p-4 shadow-sm border border-slate-800 space-y-2">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <div class="w-3 h-3 rounded-full bg-rose-500"></div>
+                  <div class="w-3 h-3 rounded-full bg-amber-500"></div>
+                  <div class="w-3 h-3 rounded-full bg-emerald-500"></div>
+                  <span class="text-xs font-mono font-bold text-slate-400 ml-1">Terminal: /log print follow • RouterOS Terminal</span>
+                </div>
+                <button onclick="clearMtkLogs()" class="text-[10px] text-slate-400 hover:text-white px-2 py-0.5 rounded bg-slate-800">Clear</button>
+              </div>
+              <div id="admin-mtk-logs-console" class="font-mono text-[11px] space-y-1 max-h-48 overflow-y-auto custom-scroll bg-black/40 p-3 rounded-xl border border-slate-800">
+                <!-- Injected by JS -->
               </div>
             </div>
           </div>
@@ -676,29 +836,56 @@
                   </div>
                 </div>
 
-                <!-- 4. LIVE BANDWIDTH GRAPH (Existing) -->
-                <div id="sec-bandwidth" class="bg-slate-900 text-white rounded-2xl p-3 shadow-sm">
+                <!-- 4. LIVE MIKROTIK & BANDWIDTH SPEED MONITOR -->
+                <div id="sec-bandwidth" class="bg-slate-900 text-white rounded-2xl p-3 shadow-sm border border-slate-800">
                   <div class="flex items-center justify-between mb-1.5">
-                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> Live Bandwidth
+                    <span class="text-[10px] font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> Live MikroTik & Bandwidth Speed Monitor
                     </span>
-                    <span class="text-[9px] font-bold text-indigo-300">ASN Peered</span>
+                    <button onclick="openBandwidthModal()" class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 hover:bg-indigo-500/30 transition flex items-center gap-1">
+                      <i class="fa-solid fa-gauge-high"></i> Full Monitor
+                    </button>
                   </div>
-                  <div class="grid grid-cols-3 gap-1.5 mb-2 text-center bg-slate-800/80 p-1.5 rounded-xl">
+
+                  <!-- Real-time Speed Gauges -->
+                  <div class="grid grid-cols-3 gap-1.5 mb-2 text-center bg-slate-800/80 p-2 rounded-xl border border-white/5">
                     <div>
-                      <span class="text-[9px] text-slate-400 block">Download</span>
-                      <p class="text-xs font-bold text-emerald-400"><span id="bw-down">18.4</span> <span class="text-[9px]">M</span></p>
+                      <span class="text-[9px] text-slate-400 block font-medium">Download (Rx)</span>
+                      <p class="text-xs font-black text-emerald-400"><span id="bw-down">18.4</span> <span class="text-[9px] font-normal">Mbps</span></p>
                     </div>
                     <div>
-                      <span class="text-[9px] text-slate-400 block">Upload</span>
-                      <p class="text-xs font-bold text-sky-400"><span id="bw-up">6.2</span> <span class="text-[9px]">M</span></p>
+                      <span class="text-[9px] text-slate-400 block font-medium">Upload (Tx)</span>
+                      <p class="text-xs font-black text-sky-400"><span id="bw-up">6.2</span> <span class="text-[9px] font-normal">Mbps</span></p>
                     </div>
                     <div>
-                      <span class="text-[9px] text-slate-400 block">Ping</span>
-                      <p class="text-xs font-bold text-amber-400"><span id="bw-ping">5</span> <span class="text-[9px]">ms</span></p>
+                      <span class="text-[9px] text-slate-400 block font-medium">Router Ping</span>
+                      <p class="text-xs font-black text-amber-400"><span id="bw-ping">5</span> <span class="text-[9px] font-normal">ms</span></p>
                     </div>
                   </div>
-                  <div id="bw-graph" class="h-8 flex items-end justify-between gap-1 px-1"></div>
+
+                  <!-- Streaming Sparkline Graph -->
+                  <div id="bw-graph" class="h-9 flex items-end justify-between gap-1 px-1"></div>
+
+                  <!-- MikroTik Queue & Traffic Split Details -->
+                  <div class="mt-2.5 pt-2 border-t border-slate-800 space-y-1.5 text-[10px]">
+                    <div class="flex items-center justify-between">
+                      <span class="text-slate-400 flex items-center gap-1"><i class="fa-solid fa-server text-emerald-400 text-[9px]"></i> MikroTik Queue:</span>
+                      <span class="font-mono font-bold text-emerald-400">torongo_rakib [20M/20M]</span>
+                    </div>
+
+                    <!-- Traffic Composition Bar -->
+                    <div>
+                      <div class="flex justify-between text-[9px] text-slate-400 mb-0.5">
+                        <span>Traffic Split: <b class="text-emerald-400">BDIX 74%</b> • <b class="text-sky-400">IIG 21%</b> • <b class="text-amber-400">Game 5%</b></span>
+                        <span class="font-mono text-slate-300">1,420 PPS</span>
+                      </div>
+                      <div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden flex">
+                        <div class="bg-emerald-400 h-full" style="width: 74%"></div>
+                        <div class="bg-sky-400 h-full" style="width: 21%"></div>
+                        <div class="bg-amber-400 h-full" style="width: 5%"></div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
                 <!-- 5. QUICK ACTIONS -->
@@ -1481,6 +1668,100 @@
     </div>
   </div>
 
+  <!-- 6. FULL-SCREEN LIVE MIKROTIK & BANDWIDTH SPEED MONITOR MODAL -->
+  <div id="bandwidth-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 hidden items-center justify-center p-3">
+    <div class="bg-slate-900 text-white rounded-3xl max-w-md w-full p-5 shadow-2xl border border-slate-800 flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400 text-sm">
+            <i class="fa-solid fa-gauge-high"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-sm">Live MikroTik & Bandwidth Speed Monitor</h3>
+            <p class="text-[10px] text-slate-400">Torongo Core CCR2004 • Queue: torongo_rakib</p>
+          </div>
+        </div>
+        <button onclick="closeBandwidthModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <!-- Real-Time Speedometer Canvas / Gauge -->
+      <div class="py-4 text-center relative flex flex-col items-center justify-center">
+        <div class="relative w-44 h-24 overflow-hidden flex items-end justify-center">
+          <svg class="w-44 h-44 -rotate-90" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="42" stroke="currentColor" stroke-width="10" fill="none" class="text-slate-800" stroke-dasharray="132, 200" stroke-linecap="round" />
+            <circle id="gauge-speed-ring" cx="50" cy="50" r="42" stroke="currentColor" stroke-width="10" fill="none" class="text-emerald-400 transition-all duration-500" stroke-dasharray="132, 200" stroke-dashoffset="65" stroke-linecap="round" />
+          </svg>
+          <div class="absolute bottom-1 flex flex-col items-center">
+            <span id="modal-live-speed" class="text-3xl font-black text-white tracking-tight">18.4</span>
+            <span class="text-[10px] font-bold text-emerald-400 uppercase tracking-widest -mt-1">Mbps Down</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 mt-2">
+          <span class="text-[11px] font-semibold text-sky-400"><i class="fa-solid fa-arrow-up text-[9px]"></i> <span id="modal-up-speed">6.2</span> Mbps Up</span>
+          <span class="text-slate-600">•</span>
+          <span class="text-[11px] font-semibold text-amber-400"><i class="fa-solid fa-bolt text-[9px]"></i> <span id="modal-ping-speed">5</span> ms Latency</span>
+        </div>
+      </div>
+
+      <!-- Live Dual Rx/Tx Throughput Grid -->
+      <div class="grid grid-cols-2 gap-2 text-xs bg-slate-800/80 p-3 rounded-2xl border border-white/5">
+        <div>
+          <span class="text-slate-400 text-[10px] block">Allocated Plan</span>
+          <p class="font-extrabold text-white text-sm">20 Mbps Duplex</p>
+          <span class="text-[9px] text-emerald-400">MikroTik Max-Limit 20M/20M</span>
+        </div>
+        <div>
+          <span class="text-slate-400 text-[10px] block">Queue Token Bucket</span>
+          <p class="font-extrabold text-emerald-400 text-sm">Burst Allowed (25M)</p>
+          <span class="text-[9px] text-slate-400">Queue Loss: 0.0% (0 drops)</span>
+        </div>
+      </div>
+
+      <!-- Traffic Composition Split -->
+      <div class="mt-3 space-y-1.5 text-xs">
+        <span class="text-slate-400 text-[10px] font-bold block">Live Traffic Classification (Layer-7 Match):</span>
+        <div class="space-y-1">
+          <div>
+            <div class="flex justify-between text-[10px]">
+              <span class="text-emerald-300">BDIX / YouTube / FB / Netflix CDN</span>
+              <span class="font-mono font-bold">13.6 Mbps (74%)</span>
+            </div>
+            <div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+              <div class="bg-emerald-400 h-full" style="width: 74%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-[10px]">
+              <span class="text-sky-300">International IIG Web & Cloud</span>
+              <span class="font-mono font-bold">3.9 Mbps (21%)</span>
+            </div>
+            <div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+              <div class="bg-sky-400 h-full" style="width: 21%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-[10px]">
+              <span class="text-amber-300">Fast UDP Gaming / Voice Traffic</span>
+              <span class="font-mono font-bold">0.9 Mbps (5%)</span>
+            </div>
+            <div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+              <div class="bg-amber-400 h-full" style="width: 5%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-slate-800 flex justify-between items-center text-xs">
+        <div class="text-[10px] text-slate-400">
+          <i class="fa-solid fa-circle-check text-emerald-400"></i> CCR2004 FastPath Engine: Active
+        </div>
+        <button onclick="closeBandwidthModal()" class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold transition">
+          Close Monitor
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST NOTIFICATION CONTAINER -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -1532,9 +1813,47 @@
         showRemoteRouter: { label: '30m Remote Router Link', desc: '1-click remote login with killswitch', enabled: true },
         showZeroInternet: { label: 'Zero-Internet Provisioning', desc: 'Dual-network reset router setup', enabled: true },
         showGisDispatch: { label: 'FTTH Distance & Dispatch', desc: 'GPS location & OLT splitter map', enabled: true },
+        showMikroTikMonitor: { label: 'Live MikroTik Monitor', desc: 'CCR2004 CPU, interfaces, and queues', enabled: true },
+        showBandwidthSpeedMonitor: { label: 'Bandwidth Speed Monitor', desc: 'Live throughput & traffic split', enabled: true },
         showMovies: { label: 'BDIX Movies', desc: 'Show BDIX Movie & FTP servers', enabled: true },
         showPackages: { label: 'Upgrade Packages', desc: 'Show package switcher', enabled: true },
         showHistory: { label: 'Payment History', desc: 'Show bill invoices', enabled: true }
+      },
+
+      // Live MikroTik RouterOS Monitor Data
+      mikrotik: {
+        identity: 'Torongo-Core-CCR2004',
+        model: 'MikroTik CCR2004-16G-2S+',
+        version: 'RouterOS v7.16.2 (Stable)',
+        uptime: '42d 18h 24m 10s',
+        cpuTotal: 17.4,
+        cores: [16, 21, 14, 19],
+        ramFree: '3.4 GB',
+        ramTotal: '4.0 GB',
+        temp: '41°C',
+        voltage: '24.2V',
+        activePppoe: 1284,
+        activeHotspot: 348,
+        interfaces: [
+          { name: 'sfp-sfpplus1', role: 'WAN-Upstream-IIG-10G', speed: '10 Gbps SFP+', rx: '8.42 Gbps', tx: '1.12 Gbps', pps: '642 kpps', util: '84%', color: 'emerald' },
+          { name: 'sfp-sfpplus2', role: 'BDIX-Peering-10G', speed: '10 Gbps SFP+', rx: '6.18 Gbps', tx: '5.42 Gbps', pps: '480 kpps', util: '62%', color: 'sky' },
+          { name: 'ether1', role: 'OLT-Core-Trunk-GE', speed: '1 Gbps Copper', rx: '1.25 Gbps', tx: '9.84 Gbps', pps: '720 kpps', util: '98%', color: 'indigo' },
+          { name: 'ether2', role: 'Hotspot-Voucher-Bridge', speed: '1 Gbps Copper', rx: '420 Mbps', tx: '1.24 Gbps', pps: '110 kpps', util: '42%', color: 'amber' },
+          { name: 'ether3', role: 'Management-WinBox-Safe', speed: '1 Gbps Copper', rx: '4.2 Mbps', tx: '8.5 Mbps', pps: '2.1 kpps', util: '1%', color: 'slate' }
+        ],
+        queues: [
+          { user: 'torongo_rakib', ip: '192.168.10.45', mac: '84:C5:A6:22:11:4F', profile: 'Gamer-20M', limit: '20M/20M', rx: '18.4 Mbps', tx: '6.2 Mbps', drops: '0 drops', uptime: '14h 22m' },
+          { user: 'torongo_sumon', ip: '192.168.10.82', mac: 'B8:27:EB:4A:12:33', profile: 'Turbo-35M', limit: '35M/35M', rx: '32.1 Mbps', tx: '11.4 Mbps', drops: '0 drops', uptime: '02d 08h' },
+          { user: 'torongo_khalid', ip: '192.168.10.12', mac: '40:B0:76:D1:44:88', profile: 'Ultra-50M', limit: '50M/50M', rx: '48.2 Mbps', tx: '14.8 Mbps', drops: '2 drops', uptime: '06h 15m' },
+          { user: 'hs_voucher_84c', ip: '10.5.50.88', mac: '7C:49:EB:18:99:AA', profile: 'HS-10M', limit: '10M/10M', rx: '8.2 Mbps', tx: '2.1 Mbps', drops: '0 drops', uptime: '45m 12s' }
+        ],
+        logs: [
+          { time: '18:31:02', tag: 'system,info', msg: '<pppoe-torongo_rakib>: authenticated via RADIUS, assigned 192.168.10.45' },
+          { time: '18:30:45', tag: 'interface,info', msg: 'sfp-sfpplus1 link up (speed 10Gbps, full duplex, auto-negotiation)' },
+          { time: '18:29:12', tag: 'firewall,info', msg: 'BDIX direct peer ASN 139128 fast-path route active' },
+          { time: '18:28:50', tag: 'queue,info', msg: 'simple queue torongo_rakib burst threshold 20M normalized' },
+          { time: '18:27:10', tag: 'hotspot,info', msg: 'hs_voucher_84c: logged in from 10.5.50.88 (MAC 7C:49:EB:18:99:AA)' }
+        ]
       },
 
       // Services Status Catalog
@@ -2258,6 +2577,7 @@
       renderAdminDispatches();
       renderAdminRemoteSessions();
       renderAdminSipCdr();
+      renderAdminMikrotik();
       renderAdminMovies();
       renderAdminPackages();
       renderAdminPolicies();
@@ -2741,26 +3061,170 @@
       `).join('');
     }
 
-    // Live Bandwidth Graph Sparklines
+    // RENDER: LIVE MIKROTIK MONITOR (ADMIN)
+    function renderAdminMikrotik(queueFilter = '') {
+      const ifTbody = document.getElementById('admin-mtk-interfaces-tbody');
+      const qTbody = document.getElementById('admin-mtk-queues-tbody');
+      const logConsole = document.getElementById('admin-mtk-logs-console');
+
+      if (!state.mikrotik) return;
+
+      // Render Interfaces
+      if (ifTbody) {
+        ifTbody.innerHTML = state.mikrotik.interfaces.map(iface => `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="p-2.5 font-mono font-bold text-slate-800">${iface.name}</td>
+            <td class="p-2.5 font-semibold text-slate-700">${iface.role}</td>
+            <td class="p-2.5 text-slate-500 font-mono text-[11px]">${iface.speed}</td>
+            <td class="p-2.5 font-mono font-bold text-emerald-600">${iface.rx}</td>
+            <td class="p-2.5 font-mono font-bold text-sky-600">${iface.tx}</td>
+            <td class="p-2.5 font-mono text-slate-600">${iface.pps}</td>
+            <td class="p-2.5">
+              <div class="flex items-center gap-2">
+                <div class="w-16 bg-slate-200 h-1.5 rounded-full overflow-hidden">
+                  <div class="bg-${iface.color}-500 h-full" style="width: ${iface.util}"></div>
+                </div>
+                <span class="text-[10px] font-bold text-slate-600">${iface.util}</span>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // Render Subscriber Queues
+      if (qTbody) {
+        const filtered = queueFilter
+          ? state.mikrotik.queues.filter(q => q.user.toLowerCase().includes(queueFilter.toLowerCase()) || q.ip.includes(queueFilter))
+          : state.mikrotik.queues;
+
+        qTbody.innerHTML = filtered.map(q => `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="p-2.5 font-bold text-slate-800">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span>${q.user}</span>
+              </div>
+            </td>
+            <td class="p-2.5 font-mono text-[11px] text-slate-600">${q.ip}<br/><span class="text-slate-400 text-[10px]">${q.mac}</span></td>
+            <td class="p-2.5">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700">${q.profile} (${q.limit})</span>
+            </td>
+            <td class="p-2.5 font-mono text-slate-800">
+              <span class="text-emerald-600 font-bold">↓ ${q.rx}</span> • <span class="text-sky-600 font-bold">↑ ${q.tx}</span>
+            </td>
+            <td class="p-2.5 font-mono text-[11px] text-slate-500">${q.drops}</td>
+            <td class="p-2.5 text-slate-600 text-[11px]">${q.uptime}</td>
+            <td class="p-2.5 text-right">
+              <button onclick="kickPppoeUser('${q.user}')" class="px-2.5 py-1 bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold rounded-lg text-[10px] transition" title="Kick and re-bind session">
+                <i class="fa-solid fa-power-off mr-0.5"></i> Kick
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // Render Logs Console
+      if (logConsole) {
+        logConsole.innerHTML = state.mikrotik.logs.map(l => `
+          <p><span class="text-slate-500">[${l.time}]</span> <span class="text-amber-400 font-bold">[${l.tag}]</span> ${l.msg}</p>
+        `).join('');
+      }
+    }
+
+    function filterMtkQueues(val) {
+      renderAdminMikrotik(val);
+    }
+
+    function kickPppoeUser(username) {
+      if (confirm(`Kick active PPPoE session for user "${username}" from MikroTik CCR2004?`)) {
+        state.mikrotik.logs.unshift({
+          time: new Date().toLocaleTimeString(),
+          tag: 'pppoe,warning',
+          msg: `<pppoe-${username}>: session terminated by admin request, re-authenticating...`
+        });
+        saveState();
+        showToast(`PPPoE session for ${username} terminated and re-bound!`, 'info');
+      }
+    }
+
+    function flushMikrotikDns() {
+      state.mikrotik.logs.unshift({
+        time: new Date().toLocaleTimeString(),
+        tag: 'dns,info',
+        msg: 'DNS cache flushed via API /ip/dns/cache/flush (2,410 records purged)'
+      });
+      saveState();
+      showToast('MikroTik DNS Cache flushed successfully!');
+    }
+
+    function clearMtkLogs() {
+      state.mikrotik.logs = [];
+      saveState();
+      showToast('MikroTik logs console cleared');
+    }
+
+    // Bandwidth Modal Handlers
+    function openBandwidthModal() {
+      const modal = document.getElementById('bandwidth-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeBandwidthModal() {
+      const modal = document.getElementById('bandwidth-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Live Bandwidth Graph Sparklines & Real-time MikroTik Speed Sync
     function initBandwidthGraph() {
       const graph = document.getElementById('bw-graph');
-      if (!graph) return;
-      graph.innerHTML = Array.from({ length: 14 }).map(() => `<div class="bw-bar w-full bg-gradient-to-t from-emerald-500 to-sky-400 rounded-t-sm" style="height: 30%"></div>`).join('');
+      if (graph) {
+        graph.innerHTML = Array.from({ length: 14 }).map(() => `<div class="bw-bar w-full bg-gradient-to-t from-emerald-500 to-sky-400 rounded-t-sm" style="height: 30%"></div>`).join('');
+      }
+
       setInterval(() => {
-        const down = (14 + Math.random() * 8.5).toFixed(1);
-        const up = (4 + Math.random() * 4).toFixed(1);
-        const ping = Math.floor(4 + Math.random() * 4);
+        const down = (16 + Math.random() * 5.5).toFixed(1);
+        const up = (4.5 + Math.random() * 2.8).toFixed(1);
+        const ping = Math.floor(4 + Math.random() * 3);
+
+        // Update Customer App In-Card View
         const elD = document.getElementById('bw-down');
         const elU = document.getElementById('bw-up');
         const elP = document.getElementById('bw-ping');
         if (elD) elD.innerText = down;
         if (elU) elU.innerText = up;
         if (elP) elP.innerText = ping;
-        const bars = graph.querySelectorAll('.bw-bar');
-        bars.forEach(bar => {
-          bar.style.height = `${25 + Math.floor(Math.random() * 75)}%`;
-        });
-      }, 1600);
+
+        // Update Sparkline Bars
+        if (graph) {
+          const bars = graph.querySelectorAll('.bw-bar');
+          bars.forEach(bar => {
+            bar.style.height = `${25 + Math.floor(Math.random() * 75)}%`;
+          });
+        }
+
+        // Update Modal Speedometer Readouts
+        const modalSpeed = document.getElementById('modal-live-speed');
+        const modalUp = document.getElementById('modal-up-speed');
+        const modalPing = document.getElementById('modal-ping-speed');
+        const speedRing = document.getElementById('gauge-speed-ring');
+
+        if (modalSpeed) modalSpeed.innerText = down;
+        if (modalUp) modalUp.innerText = up;
+        if (modalPing) modalPing.innerText = ping;
+        if (speedRing) {
+          // 25 Mbps max scale -> offset from 132 to 0
+          const offset = Math.max(0, 132 - (Number(down) / 25) * 132);
+          speedRing.style.strokeDashoffset = offset;
+        }
+
+        // Update MikroTik Admin Total CPU slight jitter
+        const cpuEl = document.getElementById('mtk-cpu-total');
+        if (cpuEl) {
+          cpuEl.innerText = `${(15 + Math.random() * 4).toFixed(1)}%`;
+        }
+      }, 1400);
     }
 
     // Window Init
