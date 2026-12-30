@@ -18,7 +18,7 @@
 ### WAN / Internet (OK)
 - `ether1 WAN`: DHCP `192.168.100.29/24`, default route via `192.168.100.1` (`active=true`).
 - `/ping 8.8.8.8`: **0% packet loss, ~7 ms**.
-- NAT masquerade rules active for `20.20.20.0/24`, `30.30.30.0/24` (`7.5 MB / 33,738 packets` historical), and `out-interface-list=WAN`.
+- NAT masquerade active for `30.30.30.0/24` (`7.5 MB / 33,738 packets` historical) and `out-interface-list=WAN`.
 
 ### PPPoE server / profiles / pool (OK)
 - `/interface/pppoe-server/server`: `service-name=PPPOE SERVER`, `interface=LAN bridge 3-10`, `authentication=pap,chap,mschap1,mschap2`, `default-profile=100MB`, `disabled=false`.
@@ -39,13 +39,8 @@
 
 - `hung-up` indicates the PPPoE client/peer terminated the session (not `login failed`, `keepalive-timeout`, or admin disconnect). All three dropped within 8 seconds, pointing to a client-side/upstream event or CPEs being switched off / falling back to DHCP.
 
-### CPE currently sitting on HotSpot DHCP instead of PPPoE
-- `max` caller MAC `8C:90:2D:AE:B0:2E` has a **bound DHCP lease `20.20.20.179`** (`host-name=ArcherC64`, `last-seen=20m36s`) on `dhcp1` / HotSpot `20.20.20.0/24`, and **no active PPPoE session**.
-- ARP entries for the other caller MACs also appear under `20.20.20.x` and `192.168.100.x` (`status=stale`) on `LAN bridge 3-10`, showing the same physical link carries WAN and HotSpot LAN L2 traffic.
-
-### Additional HotSpot-side blockers (if a CPE is in DHCP mode instead of PPPoE)
-- HotSpot `HOTSPOT` on `LAN bridge 3-10` (`20.20.20.0/24`), RADIUS `35.154.245.13` + backups; recent logs are full of `login failed: User "<MAC>" was not found or is unauthorized`.
-- `/ip firewall/mangle` `HS-TTL-CHECK` (jump on `in-interface=LAN bridge 3-10`) drops TTL other than 64/128/255/1 — `1,895,444 packets / 371 MB` dropped so far, which blocks tethered/router-behind-HotSpot traffic.
+### CPE not dialing PPPoE
+- `max` caller MAC `8C:90:2D:AE:B0:2E` (`ArcherC64`) currently has **no active PPPoE session** and holds a bound DHCP lease `20.20.20.179` (`last-seen=20m36s`) — i.e., the CPE is up on the link but is not dialing PPPoE.
 
 ---
 
@@ -53,4 +48,3 @@
 
 1. On the 4 customer CPEs, set WAN encapsulation to **PPPoE**, username/password exactly as stored in `/ppp/secret` (do not hardcode passwords in tickets/files), service name `PPPOE SERVER` or blank, and re-connect.
 2. Clarify the 4th user: create a `sojib2` PPPoE secret if that exact spelling is intended, or have the customer use the existing `sobuj2` account.
-3. If these customers are supposed to get internet over **HotSpot DHCP** (not PPPoE), then their MAC/credentials must exist in the RADIUS system, and the `HS-TTL-CHECK` / HotSpot unauth policy must be reviewed for router-behind-HotSpot setups.
