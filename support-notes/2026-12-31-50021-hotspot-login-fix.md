@@ -27,6 +27,14 @@ RouterOS API কমান্ড: `/ip/hotspot/profile/set =.id=*0 =login-by=http
 ## এখন যা হবে
 ক্লায়েন্ট সংযোগ দিলে RouterOS আর MAC-as-username করে RADIUS-এ auto-auth পাঠাবে না; `hs-unauth` HTTP redirect (`*33` → `64874`) সক্রিয় হয়ে `bbn-offline-portal-2026-12-23/login.html` login page দেখাবে এবং RADIUS username/password দিয়ে login করতে হবে।
 
+## Addendum — প্রথম fix-এর পরও auto-connect রিপোর্ট (2026-12-31 23:12)
+
+ব্যবহারকারী জানিয়েছেন OLT / সরাসরি `ether4` / VLAN সব পথে মোবাইল এখনো auto-connect হয়, login page আসে না। লাইভ অডিটে `login-by=http-pap` নিশ্চিত ছিল, কিন্তু `/ip hotspot/ip-binding`, `/ip hotspot/host`, `/ip hotspot/active`, `/ip dhcp-server/lease` **সব খালি** (পরীক্ষার সময় কোনো ক্লায়েন্ট সংযুক্ত ছিল না) — তাই authorization-এর পথ ক্লায়েন্ট-লাইভ অবস্থায় পড়া প্রয়োজন।
+
+সম্ভাব্য দ্বিতীয় কারণ: কাস্টম পোর্টাল `bbn-offline-portal-2026-12-23/login.html` নিজেই auto-login / redirect করছে। পরীক্ষার জন্য নতুন backup `before-50021-html-dir-test-20261231.backup` (`197230` bytes) নিয়ে profile-এ **`html-directory=hotspot`** (built-in MikroTik login page) সেট করা হয়েছে; `login-by=http-pap` অপরিবর্তিত।
+
+পরবর্তী যাচাই: একটি ক্লায়েন্ট সংযুক্ত রেখে `/ip hotspot/host`, `/ip hotspot/active`, `/ip dhcp-server/lease` ও `/log` (hotspot topic) পড়ে নিশ্চিত করতে হবে ক্লায়েন্টটি আসলে `hs-ether4` (`10.10.50.x`) দিয়ে আসছে কি না, এবং built-in login page আসছে কি না। ফল অনুযায়ী কাস্টম পোর্টাল HTML বা অন্য পথের সমাধান করা হবে।
+
 ## বাকি পয়েন্ট (এই fix-এর অংশ নয়)
 - `hotspot1` (`vlan200`) এখনো `invalid=true`: `10.5.50.1/19` address `disabled=true` ও DHCP `dhcp2` invalid। দুই server চালাতে চাইলে আলাদাভাবে ঠিক করতে হবে।
 - `dhcp1` network `10.10.50.0/24`-এ `dns-server` সেট নেই; প্রয়োজনে যোগ করতে হবে।
