@@ -51,6 +51,12 @@ RouterOS API কমান্ড: `/ip/hotspot/profile/set =.id=*0 =login-by=http
 
 পরবর্তী live টেস্টে ক্লায়েন্টকে সংযুক্ত রেখে `/ip hotspot/host`, `/ip dhcp-server/lease` ও `/log` পড়ে নিশ্চিত করতে হবে; এখনো কোনো portal page না আসলে ক্লায়েন্টের DHCP IP (`10.10.50.x` বা `10.5.32-63.x`) ও ডিভাইসের captive-portal probe যাচাই করা হবে।
 
+### Addendum 3 — সংযুক্ত OLT-এর public VPN forward (2026-12-31)
+
+`vlan200`-এ সংযুক্ত OLT (`10.5.50.0`, MAC `00:21:26:08:4D:92`, BDCOM Web UI) কে Hossain method-এ online করা হয়েছে: HotSpot `ip-binding *1 type=bypassed`, static DHCP lease (`OLT-BDCOM-50021`), client `dstnat *3A` (`Torongo-VPN` `20282` → `10.5.50.0:80`) + `srcnat *3B` (`out-interface=vlan200` masquerade), hub `dstnat *1F7` (`20282` → `10.10.0.22:20282`)। Full details: `hotspot/Tether Guard/deployments/torongo-core-vpn/Mikrotik-50021-OLT-VPN-forward-2026-12-31.md`।
+
+**নোট (গুরুত্বপূর্ণ):** client router-এর tunnel IP `10.10.0.22` (`#10165`), `10.10.0.21` নয় — `10.10.0.21` হলো `manik2026` (port `50020`)।
+
 ## বাকি পয়েন্ট (এই fix-এর অংশ নয়)
 - `hotspot1` (`vlan200`) এখনো `invalid=true`: `10.5.50.1/19` address `disabled=true` ও DHCP `dhcp2` invalid। দুই server চালাতে চাইলে আলাদাভাবে ঠিক করতে হবে।
 - `dhcp1` network `10.10.50.0/24`-এ `dns-server` সেট নেই; প্রয়োজনে যোগ করতে হবে।
