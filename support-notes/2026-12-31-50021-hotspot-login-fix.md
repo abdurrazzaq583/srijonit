@@ -35,6 +35,22 @@ RouterOS API কমান্ড: `/ip/hotspot/profile/set =.id=*0 =login-by=http
 
 পরবর্তী যাচাই: একটি ক্লায়েন্ট সংযুক্ত রেখে `/ip hotspot/host`, `/ip hotspot/active`, `/ip dhcp-server/lease` ও `/log` (hotspot topic) পড়ে নিশ্চিত করতে হবে ক্লায়েন্টটি আসলে `hs-ether4` (`10.10.50.x`) দিয়ে আসছে কি না, এবং built-in login page আসছে কি না। ফল অনুযায়ী কাস্টম পোর্টাল HTML বা অন্য পথের সমাধান করা হবে।
 
+### Addendum 2 — "auto-connect কিন্তু ইন্টারনেট নেই" (2026-12-31 23:20)
+
+ব্যবহারকারী জানিয়েছেন: ক্লায়েন্ট auto-connect দেখায় কিন্তু ইন্টারনেট পায় না, login-ও হয় না; পরে আর টেস্ট করা সম্ভব হয়নি। অডিটে দুটি অতিরিক্ত মূল বাধা ধরা পড়েছে:
+
+1. **`/ip dns allow-remote-requests=false`** — HotSpot-এর DNS redirect (`*2D`/`*2E`: client ট্রাফিক UDP/TCP 53 → `64872`) কাজ করতে RouterOS-এ remote DNS query allow থাকতে হয়। এটি না থাকলে ক্লায়েন্টের DNS উত্তর আসে না → captive portal probe চলে না → না login page, না ইন্টারনেট ("Connected, no internet")।
+   - **Fix:** নতুন backup `before-50021-dns-allow-remote-20261231.backup` (`197230` bytes) নিয়ে `/ip/dns/set =allow-remote-requests=yes` — verify: `allow-remote-requests=true`, `servers=8.8.8.8,1.1.1.1`।
+2. **`vlan200` / `hotspot1` সম্পূর্ণ invalid** — `10.5.50.1/19` address `disabled=true` থাকায় DHCP `dhcp2` ও HotSpot `hotspot1` দুটোই `invalid=true` ছিল; OLT/VLAN পথে ক্লায়েন্ট কোনো DHCP/HotSpot পেত না।
+   - **Fix:** `/ip/address/set =.id=*28F77 =disabled=no` — verify: `10.5.50.1/19` `invalid=false`, `dhcp2` `invalid=false`, `hotspot1` `invalid=false proxy-status=running`।
+
+**চূড়ান্ত অবস্থা (সব যাচাইকৃত):**
+- `login-by=http-pap`, `use-radius=true`, `html-directory=hotspot` (built-in login page), `ip-binding` খালি
+- `allow-remote-requests=true`
+- `hotspot1` (`vlan200`, `10.5.50.1/19`, pool `hs-pool-68`, DHCP `dhcp2`) ও `hs-ether4` (`ether4`, `10.10.50.1/24`, pool `hs-pool-6`, DHCP `dhcp1`) — **দুই server-ই `invalid=false`, `proxy-status=running`**; উভয় সাবনেটের masquerade NAT (`*19`, `*29`) আগে থেকেই আছে।
+
+পরবর্তী live টেস্টে ক্লায়েন্টকে সংযুক্ত রেখে `/ip hotspot/host`, `/ip dhcp-server/lease` ও `/log` পড়ে নিশ্চিত করতে হবে; এখনো কোনো portal page না আসলে ক্লায়েন্টের DHCP IP (`10.10.50.x` বা `10.5.32-63.x`) ও ডিভাইসের captive-portal probe যাচাই করা হবে।
+
 ## বাকি পয়েন্ট (এই fix-এর অংশ নয়)
 - `hotspot1` (`vlan200`) এখনো `invalid=true`: `10.5.50.1/19` address `disabled=true` ও DHCP `dhcp2` invalid। দুই server চালাতে চাইলে আলাদাভাবে ঠিক করতে হবে।
 - `dhcp1` network `10.10.50.0/24`-এ `dns-server` সেট নেই; প্রয়োজনে যোগ করতে হবে।
