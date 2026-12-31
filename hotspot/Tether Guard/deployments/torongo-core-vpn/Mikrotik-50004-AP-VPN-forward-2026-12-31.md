@@ -18,7 +18,7 @@ All 9 devices below had `DHCP status=bound` leases from `Hotsport` server; MAC-b
 
 | # | Hostname | Local IP | MAC | HotSpot ip-binding | Live ICMP | HTTP 80 / HTTPS 443 |
 |---|---|---|---|---|---|---|
-| 1 | `RAP62-6DC128` | `10.5.0.141` | `4C:49:68:6D:C1:28` | `*223` `type=bypassed` (static) | 0% loss (~0.5 ms) | **200 / 200** |
+| 1 | `RAP62-6DC128` | `10.5.0.141` | `4C:49:68:6D:C1:28` | ip-binding `*2E` `type=bypassed` (static); host `*223` `bypassed=true` | 0% loss (~0.5 ms) | **200 / 200** |
 | 2 | `RAP2260G-6D36F1` | `10.5.0.123` | `70:85:6C:6D:36:F1` | `*166` not bypassed | 100% loss | timeout / timeout |
 | 3 | `RAP2260G-6D13F1` | `10.5.0.125` | `70:85:6C:6D:13:F1` | `*16A` not bypassed | 100% loss | timeout |
 | 4 | `RAP2260G-6D3246` | `10.5.0.129` | `70:85:6C:6D:32:46` | `*131` not bypassed | 100% loss | timeout |
@@ -46,7 +46,7 @@ Router-side `/tool/fetch` probe on ports 80, 443 and 8080 confirmed that **only 
 
 `*15` is placed before the existing blanket `*1` `src-nat → 103.186.218.141`, so forwarded traffic reaches the AP with a `10.5.50.1` (HOTSPOT bridge) source address.
 
-**HotSpot exception:** `10.5.0.141` already had static `/ip hotspot/ip-binding *223 mac-address=4C:49:68:6D:C1:28 address=10.5.0.141 server=hotspot1 type=bypassed bypassed=true` — confirmed present in `/ip hotspot/host` with `bypassed=true`, so no HotSpot filter/binding change was needed.
+**HotSpot exception:** `10.5.0.141` already had static `/ip hotspot/ip-binding *2E address=10.5.0.141 server=all type=bypassed bypassed=true` — confirmed present in `/ip hotspot/host *223` with `bypassed=true`, so no HotSpot filter/binding change was needed.
 
 ### Hub `38.60.235.19` (`/ip/firewall/nat`)
 
